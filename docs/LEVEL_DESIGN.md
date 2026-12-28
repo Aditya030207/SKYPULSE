@@ -1,0 +1,2 @@
+# Routes
+Run toward negative Z. Use a broad safe apron for aiming and centered grapple brackets over gaps. Emerald starts at the garden arch and leads over falls to a relay, a side cache and a guardian terrace. Ironhaven uses a crossing deck between launch and extraction. Stormbelt chains wind and hazard lanes with two relays. The Crown opens with a pursuit and ends on a broad stage facing articulated weak points. Track grounded checkpoints independently from kill progress. Side ledges reward precision without requiring upgrades.

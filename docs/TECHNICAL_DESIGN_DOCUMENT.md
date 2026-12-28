@@ -1,0 +1,3 @@
+# Runtime
+Vite, TypeScript, Three.js. Simulate in metres with Y up at 120 Hz and interpolate display. Analytic swept feet against bounded decks plus obstacle bounds keep predictable ledge snaps and jumps on moving anchors. Use a custom solver instead of a separate WASM engine for a world without stacked dynamic bodies. Separate game model, render geometry, camera, sound and screens. Bundle local compressed music and textures. Versioned local storage is sufficient for a small single-slot JSON record.
+Target 16.7 ms frames, under 500 draws and 500k triangles at ordinary settings. Merge static scenery per chunk and dispose when changing maps. See performance report for measurements.

@@ -1,0 +1,2 @@
+# Gates
+Use Vitest for deterministic trajectories, jump windows, grapple, energy, blocking, deck travel, damage and progress. Repeat campaign via simulated inputs. Use Playwright against preview for cold start, control events, pause, resume, settings, save/load, failure requests and screenshots. Review lighting, aim, player read and frame pacing. Manually stress interrupted lock, resize, muted sound, checkpoint retries, repeated region loads, trial records and ending. Record coverage and gaps separately.

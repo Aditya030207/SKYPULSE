@@ -1,0 +1,1380 @@
+{
+  "assets": [
+    {
+      "id": "runner/sky-runner",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/outfit-a",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/outfit-b",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/outfit-c",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/stormblade",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/gauntlet",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/grapple",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/core",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/wings",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "runner/boots",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/idle",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/walk",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/run",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/sprint",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/turn",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/takeoff",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/rise",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/fall",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/double-jump",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/dash",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/attach",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/swing",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/release",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/glide",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/wall-run",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/mantle",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/land",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/hard-land",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/combo",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/aerial-hit",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/shoot",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/dodge",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/damage",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/death",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "clips/victory",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/drone",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/sentinel",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/ravager",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/warden",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/guardian",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/leviathan",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/armor-siphon",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "enemies/boss-core",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/scout",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/patrol",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/carrier",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/deck",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/rail",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/grapple-bracket",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/cargo",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/engine",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/turret",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ships/controls",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/island",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/cliff",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/rock",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/arch",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/boulder",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/grass",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/tree",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/shrub",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/flowers",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/roots",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/vine",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/moss",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/waterfall",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/river",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/ruin",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/path",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "wild/cloud",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/deck",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/walkway",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/bridge",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/stair",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/railing",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/column",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/wall",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/pipe",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/vent",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/engine",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/crate",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/crane",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/machine",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/hatch",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/door",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/conduit",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/beacon",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/dock",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "industrial/lift",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/pillar",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/temple-wall",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/platform",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/bridge",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/ornament",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/machine",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/gate",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/statue",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/rings",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/glyph",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ancient/arena",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/fragment",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/artifact",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/checkpoint",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/health",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/terminal",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/objective",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/upgrade-station",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/anchor",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/breakable",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "props/trial-marker",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/logo",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/menu",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/HUD",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/reticle",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/gear-icons",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/skill-icons",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/objectives",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/bindings",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/regions",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/loading",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/medals",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "ui/credits",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/grapple",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/dash",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/wind",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/pulse",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/charge",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/impact",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/spark",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/mist",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/lightning",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/debris",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/defeat",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "fx/boss-damage",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/footsteps",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/jump",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/landing",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/grapple-launch",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/latch",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/tension",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/release",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/wind",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/dash",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/glide",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/charge",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/abilities",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/melee",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/projectile",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/impact",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/enemy-alert",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/attack",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/damage",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/defeat",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/engines",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/machinery",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/waterfall",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/thunder",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/lightning",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/pickup",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/menu",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/mission",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/boss",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "sound/victory",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/menu",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/emerald",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/ironhaven",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/stormbelt",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/crown",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/combat",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/leviathan",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    },
+    {
+      "id": "music/ending",
+      "status": "planned",
+      "source": null,
+      "rights": null,
+      "path": null,
+      "verified": false
+    }
+  ],
+  "kitTargets": {
+    "islands": "8-12",
+    "rocks": "12-20",
+    "vegetation": "8-12",
+    "ruin": "10-15",
+    "industrial": "25-40",
+    "ancient": "20-30"
+  }
+}

@@ -1,0 +1,4 @@
+# The siphon
+The Runner's motion fuels a prototype reactor. Cross each route by choosing between safe landings, longer swings and exposed shortcuts. Jump twice and steer on empty. Reeling in keeps the arc short, releasing carries tangent speed. Dash costs 15, Strike 25, Anchor 30, Burst 40 and Overdrive a full meter. Mix ranged fire with close slashes and spend fragments on traversal, combat or core tuning.
+
+Wake the first relay. Defeat its guardian for wings. Intercept the ship, clear the deck and recover evidence from its recorder. Align the storm conduits to trace the power theft. Chase the guardian machine at the Crown, break its siphons and free the stolen charge. Finish with a return of light and a fresh attempt at a faster run. Optional fragments lure players from the main line. Threats escalate from drone fire to armored guards, charging flyers, targeted storm zones and moving weak points.
