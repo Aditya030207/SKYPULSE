@@ -1,0 +1,39 @@
+import {Box3} from 'three'
+import {deck,V,type Deck} from './movement'
+export const types={
+ Drone:[48,11,2.8,1.15],Guardian:[260,18,2.8,2.2],Sentinel:[97,16,2.1,1.55],Ravager:[74,16,3,1.65],Warden:[105,20,3.2,1.5],Engine:[58,0,0,1.2],Siphon:[102,16,2.4,1.85],Core:[244,22,1.85,2.55]}
+export type Kind=keyof typeof types
+export class Enemy{
+ hp:number;max:number;p=new V();start=new V();vel=new V();mark=new V();clock=0;flash=0;cool=0;phase='idle';active=true;hits=0
+ constructor(public id:string,public kind:Kind,public base:Deck,x:number,y:number,z:number){
+ this.hp=this.max=types[kind][0];this.start.set(x,y,z);this.p.copy(base.p).add(this.start);this.cool=1+Math.abs(x)*.17
+ }
+ get radius(){return types[this.kind][3]}
+}
+export class MapData{
+ decks:Deck[]=[];walls:Box3[]=[];anchors:V[]=[];mobs:Enemy[]=[];current:V[]=[];gems:V[]=[];shipAnchors:V[]=[];side:Deck[]=[]
+ constructor(public region:number){
+ const d=deck
+ if(region===0){
+ this.decks=[d(0,0,0,10,12),d(1,1,-35,11,11),d(-5,3,-69,10,10),d(3,4,-105,14,14),d(0,7,-145,13,12)]
+ this.side=[d(21,3,-50,6),d(-24,6,-85,7)]
+ this.enemy(1,'Drone',3,2,-1);this.enemy(2,'Drone',-4,3,-2);this.enemy(3,'Guardian',0,2,-3)
+ this.current.push(new V(0,-2,-18))
+ }
+ for(let i=1;i<this.decks.length;i++){
+ const b=this.decks[i],a=this.decks[i-1]
+ this.anchors.push(a.p.clone().lerp(b.p,.62).setY(Math.max(a.p.y,b.p.y)+8))
+ this.gems.push(b.p.clone().add(new V(i%2?-5:5,1,2)))
+ }
+ for(const s of this.side){this.gems.push(s.p.clone().add(new V(0,1,0)));this.anchors.push(s.p.clone().add(new V(0,7,0)))}
+ this.decks.push(...this.side)
+ for(const [i,b] of this.decks.entries()){
+ if(b.kind!=='isle'||this.side.includes(b))continue
+ for(const sign of [-1,1]){
+ const x=b.p.x+sign*(b.w-2),z=b.p.z-2
+ this.walls.push(new Box3(new V(x-1,b.p.y,z-3.8),new V(x+1,b.p.y+5+(i%3)*2,z+3.8)))
+ }}
+ }
+ get last(){return this.decks.length-this.side.length-1}
+ enemy(i:number,t:Kind,x:number,y:number,z:number){this.mobs.push(new Enemy('m'+this.mobs.length,t,this.decks[i],x,y,z))}
+}

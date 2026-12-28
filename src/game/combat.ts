@@ -1,0 +1,107 @@
+import {V,Runner,aim,dt,clearance,clamp,type Keys,inside} from './movement'
+import {type MapData,Enemy,types} from './levels'
+import {type Save,abilities,costs} from './progress'
+export interface Bolt{p:V;v:V;damage:number;time:number;bad:boolean}
+export interface Zone{p:V;t:number;r:number;damage:number}
+export class Combat{
+ bolts:Bolt[]=[];zones:Zone[]=[];shot=0;slash=0;combo=0;comboTime=0;power=0;anchor?:V;life=0;hurt=0;direction=0;freeze=0
+ constructor(public r:Runner,public map:MapData,public save:Save,public kill:(e:Enemy)=>void){}
+ get enemies(){return this.map.mobs.filter(m=>m.active&&m.hp>0)}
+ nearest(k:Keys){
+ const origin=this.r.chest,dir=aim(k);let best=.73,enemy:Enemy|undefined
+ for(const m of this.enemies){
+ const delta=m.p.clone().sub(origin),distance=delta.length(),score=delta.normalize().dot(dir)+m.radius/(distance+1)*.45-distance*.0015
+ if(distance<48&&score>best&&clearance(origin,m.p,this.map.walls)>=distance-.25){best=score;enemy=m}
+ }return enemy}
+ hit(m:Enemy,n:number,force=false){
+ if(m.hp<=0||!m.active)return
+ const {r}=this
+ if(!force&&((m.kind==='Sentinel'&&m.phase==='ready')||(m.kind==='Guardian'&&m.hp>m.max*.55)))n*=.55
+ if(m.phase==='recover')n*=1.35
+ m.hp=Math.max(0,m.hp-Math.round(n*(r.over?1.65:1)));m.flash=.12
+ if(force&&!['Siphon','Core','Engine'].includes(m.kind)){m.phase='recover';m.clock=1.25;m.vel.copy(m.p).sub(r.p).setY(0).normalize().multiplyScalar(8)}
+ r.fx(m.hp?'impact':'break',m.p)
+ if(!r.ground)r.gain(3)
+ if(!m.hp){this.kill(m);r.gain(13);r.hp=Math.min(100,r.hp+12)}
+ }
+ damage(n:number,source:V){
+ const r=this.r;if(r.immune||r.hp<=0)return
+ r.hp=Math.max(0,r.hp-Math.round(n*(r.skills.includes('Plating')?.7:1)));r.immune=.85;r.stun=.15;this.hurt=.42
+ this.direction=Math.atan2(source.x-r.p.x,r.p.z-source.z);r.fx('damage',r.p)
+ }
+ zone(p:V,damage=20,r=4){this.zones.push({p:p.clone(),damage,r,t:1.45});this.r.fx('warn',p)}
+ fire(p:V,dir:V,damage:number,bad:boolean){
+ this.bolts.push({p:p.clone(),v:dir.normalize().multiplyScalar(bad?16:63),damage,bad,time:bad?3:.8})
+ this.r.fx(bad?'enemy':'fire',p)
+ }
+ tick(k:Keys){
+ const {r,save,map}=this,{down,hit}=k,dir=aim(k),c=r.chest
+ for(const key of ['shot','slash','comboTime','power','life','hurt'] as const)this[key]=Math.max(0,this[key]-dt)
+ if(!this.life)this.anchor=undefined
+ if(down.has('blade')&&!this.slash){
+ this.combo=this.comboTime?(this.combo+1)%3:0;this.comboTime=.85;this.slash=this.combo===2?.44:.29;r.facing=k.yaw;r.fx('slash',c)
+ for(const m of this.enemies){const v=m.p.clone().sub(c)
+ if(v.length()<4.1+m.radius&&v.normalize().dot(dir)>-.3&&clearance(c,m.p,map.walls)>=m.p.distanceTo(c)-.3){this.hit(m,(this.combo===2?46:29)*(r.skills.includes('Edge')?1.5:1)+Math.min(18,r.speed),this.combo===2);this.freeze=.042}}
+ }
+ if(down.has('shoot')&&!this.shot){
+ this.shot=.21;r.facing=k.yaw
+ const target=this.nearest(k)
+ this.fire(c.clone().add(new V(0,.17,0)),target?target.p.clone().sub(c):dir.clone(),r.skills.includes('Barrel')?30:20,false)
+ }
+ if(hit.has('power')&&!this.power){
+ const a=save.ability
+ if(r.spend(a===3?r.max:costs[a])){
+ this.power=[1.25,3,4,10][a];r.fx(abilities[a],r.p)
+ if(a===3)r.over=6
+ else if(a===2){this.anchor=c.clone().addScaledVector(dir,19).setY(c.y+10);this.life=6}
+ else for(const m of this.enemies){
+ const range=a?14:r.skills.includes('Surge')?12:8
+ if(m.p.distanceTo(c)<range+m.radius)this.hit(m,a?(r.skills.includes('Cyclone')?80:50):60+clamp(r.speed*4,0,92),true)
+ }
+ }else r.fx('empty',r.p)
+ }
+ for(const m of this.enemies)this.ai(m)
+ for(const b of this.bolts){
+ b.time-=dt;const old=b.p.clone();b.p.addScaledVector(b.v,dt)
+ if(clearance(old,b.p,map.walls)<old.distanceTo(b.p)-.001){b.time=0;continue}
+ if(b.bad){if(b.p.distanceTo(c)<.97){this.damage(b.damage,old.sub(b.v));b.time=0}}
+ else for(const m of this.enemies)if(m.p.distanceTo(b.p)<m.radius+.38){this.hit(m,b.damage);b.time=0;break}
+ }
+ this.bolts=this.bolts.filter(b=>b.time>0)
+ for(const z of this.zones)if((z.t-=dt)<=0){if(r.p.distanceTo(z.p)<z.r)this.damage(z.damage,z.p);r.fx('thunder',z.p)}
+ this.zones=this.zones.filter(z=>z.t>0)
+ }
+ ai(m:Enemy){
+ const {r,map}=this,t=r.time,kind=m.kind,[,damage,delay]=types[kind]
+ m.flash=Math.max(0,m.flash-dt)
+ if(kind==='Engine'){m.p.copy(m.base.p).add(m.start);return}
+ const delta=r.chest.sub(m.p),dist=delta.length(),dir=delta.normalize(),boss=kind==='Core'||kind==='Siphon',guard=kind==='Guardian'||kind==='Sentinel',charge=kind==='Ravager'
+ m.cool-=dt;m.clock-=dt
+ if(!boss)m.p.addScaledVector(m.base.velocity,dt)
+ if(!boss&&!guard)m.p.y=m.base.p.y+m.start.y+Math.sin(t*2+m.start.x)*.55
+ if(dist>32||clearance(m.p,r.chest,map.walls)<dist-.1){
+ m.phase='idle';if(!boss){let home=m.base.p.clone().add(m.start);home.x+=Math.sin(t)*1.7;m.p.lerp(home,dt*2)}return}
+ if(m.phase==='recover'||m.phase==='charge'){
+ if(m.phase==='charge'){m.p.addScaledVector(m.vel,dt);if(dist<2.2)this.damage(damage,m.p)}
+ else{m.p.addScaledVector(m.vel,dt);m.vel.multiplyScalar(.95)}
+ if(m.clock<=0){if(m.phase==='charge'){m.phase='recover';m.clock=1.2;m.vel.setScalar(0)}else m.phase='ready'}return}
+ if(m.phase==='alert'){
+ if(m.clock>0)return
+ m.hits++;m.cool=delay;m.phase='recover';m.clock=.62
+ if(charge){m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(27);m.phase='charge';m.clock=.68}
+ else if(guard&&dist<5){if(dist<4.5)this.damage(damage,m.p);r.fx('slash',m.p)}
+ else if(kind==='Warden'||(kind==='Guardian'||boss)&&m.hits%2===0)this.zone(r.p,damage,kind==='Core'?5:3.8)
+ else {for(const a of kind==='Core'?[-.21,0,.21]:[0])this.fire(m.p,m.mark.clone().sub(m.p).applyAxisAngle(new V(0,1,0),a),damage,true)}
+ return}
+ m.phase='ready'
+ if(!boss){
+ const speed=guard?3:charge?6:4
+ const next=m.p.clone().addScaledVector(dir.setY(0),dt*speed*(dist>(guard?3:11)?1:guard?0:-.3))
+ if(!guard)next.addScaledVector(new V(-dir.z,0,dir.x),dt*speed*.8)
+ if(!guard||inside(next,m.base,-1.5))m.p.copy(next)
+ }
+ if(m.cool<=0&&(kind!=='Sentinel'||dist<4.4)&&this.enemies.filter(e=>e.phase==='alert').length<2){
+ m.phase='alert';m.clock=charge?1:.82;m.mark.copy(r.chest);r.fx('warn',m.p)
+ }
+ }
+}

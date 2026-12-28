@@ -1,0 +1,77 @@
+import {Runner,V,dt,type Keys} from './movement'
+import {MapData,type Enemy} from './levels'
+import {Combat} from './combat'
+import {type Save,regions} from './progress'
+export const clock=(t:number)=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')
+export class Game{
+ map:MapData;r:Runner;fight:Combat
+ notice='';noticeTime=0;state='play';trial=-1;gate=0;weather=4;boss=new V();phase=0;death=0;track=false;intro=0
+ constructor(public s:Save,public persist:()=>void=()=>{},public signal:(kind:string,p:V)=>void=()=>{}){
+ this.map=new MapData(s.region)
+ this.r=new Runner((kind,p)=>{if(kind==='empty')this.say('Low Pulse  /  Sprint to recharge');else if(kind==='miss')this.say('Aim toward a cyan ring',1);else this.signal(kind,p)})
+ this.r.skills=s.skills;this.r.wings=s.reach>0||this.has('wings')
+ this.fight=new Combat(this.r,this.map,s,m=>this.kill(m))
+ for(const m of this.map.mobs)if(this.has(m.id))m.hp=0
+ if(s.cp>this.map.last)s.cp=0
+ this.respawn()
+ this.say(['RUNNER   /   The islands are falling. Wake the relay.','CONTROL   /   Board the patrol ship. Find its recorder.','RECORDER   /   The conduits lead into the storm.','RUNNER   /   There it is. Chase the Leviathan.'][s.region],5)
+ }
+ get decks(){return this.map.decks}
+ get goal(){return this.decks[this.objective[0]].p}
+ get objective():[number,string,boolean]{
+ if(this.trial>=0)return [this.gate,'Land at gate '+this.gate+' / '+this.map.last,false]
+ if(!this.has('relay'))return [1,'Activate the sky relay',true]
+ if(this.alive('Guardian'))return [3,'Defeat the Heavy Guardian',false]
+ return [this.map.last,'Enter the gate to '+(regions[this.s.region+1]||'home'),true]
+ }
+ get interact(){return this.objective[2]&&this.r.p.distanceTo(this.goal)<4.5&&!!this.r.ground}
+ get anchors(){return [...this.map.anchors,...this.map.shipAnchors,...this.fight.enemies.filter(m=>['Ravager','Siphon','Core'].includes(m.kind)).map(m=>m.p),...(this.fight.anchor?[this.fight.anchor]:[])]}
+ alive(kind:string){return this.map.mobs.some(m=>m.kind===kind&&m.hp>0)}
+ has(id:string){return this.s.flags.includes(id)}
+ flag(id:string){if(!this.has(id)){this.s.flags.push(id);this.persist()}}
+ say(str:string,t=3){this.notice=str;this.noticeTime=t}
+ respawn(){this.r.reset(this.decks[this.trial>=0?Math.max(0,this.gate-1):this.s.cp]);this.fight.zones=[];this.fight.bolts=[];this.death=0;this.track=false}
+ kill(m:Enemy){
+ this.s.shards++;if(m.kind==='Guardian'){this.r.wings=true;this.flag('wings');this.say('Glide Wings online   /   Hold jump while falling',5)}
+ else this.say('Machine down   /   +1 fragment',1.4)
+ this.flag(m.id)
+ }
+ use(){
+ if(!this.interact)return
+ this.signal('success',this.goal)
+ if(this.objective[0]===this.map.last){this.s.reach=Math.max(this.s.reach,Math.min(this.s.region+1,3));this.state='clear';this.persist();return}
+ this.flag('relay');this.say('Relay awake   /   A guardian is draining the islands.')
+ }
+ tick(k:Keys){
+ const {r,s,map,fight}=this
+ if(this.state!=='play')return
+ if(this.death>0){if((this.death-=dt)<=0){this.respawn();k.yaw=0;k.pitch=-.15;this.say('Checkpoint restored',1.4)}return}
+ if(fight.freeze>0){fight.freeze-=dt;return}
+ this.noticeTime-=dt;s.elapsed+=dt
+ if(k.hit.has('trial')){
+ this.trial=0;this.gate=1;this.respawn();k.yaw=0;k.pitch=-.15;this.say('Time trial   /   Land on each marked island')
+ }
+ if(this.trial>=0)this.trial+=dt
+ this.updateWorld(k)
+ r.tick(k,this.decks,map.walls,this.anchors,map.current.some(v=>Math.hypot(v.x-r.p.x,v.z-r.p.z)<5&&r.p.y<v.y+5))
+ if(this.trial<0)fight.tick(k)
+ if(r.p.y< -14||r.hp<=0||!Number.isFinite(r.p.length())||Math.abs(r.p.x)>110||r.p.z>60||r.p.z<this.decks[map.last].p.z-95){
+ s.falls++;this.death=.8;this.signal('damage',r.p);this.persist();return
+ }
+ const i=r.ground?this.decks.indexOf(r.ground):-1
+ if(this.trial>=0){
+ if(i===this.gate){this.signal('gem',r.p);if(i===map.last){
+ const best=s.bests[s.region],t=this.trial
+ if(!best||t<best)s.bests[s.region]=t
+ const id='trial'+s.region;if(!s.loot.includes(id)){s.shards+=2;s.loot.push(id)}
+ this.state='result';this.persist()
+ }else this.gate++}return}
+ if(i>=0&&i<=map.last&&i!==s.cp&&i<=this.objective[0]&&r.p.distanceTo(this.decks[i].p)<6){
+ s.cp=i;r.hp=Math.min(100,r.hp+15);this.persist()
+ }
+ map.gems.forEach((v,i)=>{const id=s.region+'-'+i;if(!s.loot.includes(id)&&r.chest.distanceTo(v)<2.25){
+ s.loot.push(id);s.shards+=i>=map.last?3:1;this.signal('gem',v);this.say(i>=map.last?'Lost artifact   /   +3 fragments':'Pulse fragment   /   Open gear to upgrade');this.persist()}})
+ if(k.hit.has('use'))this.use()
+ }
+ updateWorld(k:Keys){}
+}
