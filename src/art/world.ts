@@ -227,10 +227,23 @@ export class World {
         });
         return;
       }
-      const land = isle(b, i, reg, map.last, q, g.key);
+      const { group: land, banks } = isle(b, i, reg, map.last, q, g.key);
       this.add(land, b.p, (t) => {
         land.position.copy(b.p);
         land.visible = b.p.distanceTo(r.p) < (q === 0 ? 78 : 124);
+        if (!land.visible || !banks.length) return;
+        const eye = this.camera.position;
+        for (const { side, material } of banks) {
+          const edge = b.p.x + side * (b.w + 0.5);
+          const gap = Math.max(
+            Math.abs(eye.x - edge) - 3,
+            Math.abs(eye.z - b.p.z) - b.d,
+            Math.abs(eye.y - b.p.y - 3) - 6,
+          );
+          material.opacity = T.MathUtils.smoothstep(gap, 0, 3.2);
+          material.visible = material.opacity > 0;
+          material.depthWrite = material.opacity >= 1;
+        }
       });
       if (reg === 0 || reg === 3) {
         const water = waterfall(b.w * 0.8);

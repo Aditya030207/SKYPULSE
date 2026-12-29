@@ -174,7 +174,7 @@ export class Runner {
     }
     this.coyote = 0;
   }
-  tick(k: Keys, anchors: V[], wind: boolean) {
+  tick(k: Keys, anchors: V[], wind: boolean, tracking = false) {
     const { down, hit, yaw } = k,
       { p, v } = this;
     this.prev.copy(p);
@@ -247,12 +247,14 @@ export class Runner {
       ((hit.has("sprint") && !this.ground) || hit.has("dodge"))
     ) {
       if (this.spend(15)) {
+        // Leave room to brake after a locked sidestep on a narrow deck.
+        const sidestep = tracking && this.ground && Math.abs(dir.dot(right)) > 0.9;
         this.release(false);
         this.lift();
         this.dash = 0.55;
         this.immune = Math.max(this.immune,0.28);
         const y = v.y;
-        v.copy(moving ? dir : flat(yaw)).multiplyScalar(28);
+        v.copy(moving ? dir : flat(yaw)).multiplyScalar(sidestep ? 18 : 28);
         v.y = Math.max(y, 2);
         this.move("dash");
       } else this.fx("empty", p);

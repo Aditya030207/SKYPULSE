@@ -1,5 +1,5 @@
 {
-  "passed": 92,
+  "passed": 93,
   "failed": 0,
   "tests": [
     {
@@ -72,6 +72,10 @@
     },
     {
       "name": "keeps the heavy Guardian in counter range after a blade finisher",
+      "result": "passed"
+    },
+    {
+      "name": "brakes a locked sidestep on a narrow deck and preserves the full air dash",
       "result": "passed"
     },
     {

@@ -292,6 +292,7 @@ export class Game {
       map.current.some(
         (v) => Math.hypot(v.x - r.p.x, v.z - r.p.z) < 5 && r.p.y < v.y + 5,
       ),
+      this.track,
     );
     if (this.trial < 0) fight.tick(k);
     if (

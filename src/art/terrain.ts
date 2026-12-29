@@ -488,14 +488,18 @@ export function isle(
       k.ring(gold, 0, 0.075, 0, w * (0.3 + i * 0.17), 0.072, Math.PI / 2);
     if (id !== last) arch(k, 0, 0, -d * 0.66, 5.5);
   }
+  // Decorative spires have no physics bodies. Keep each bank separate
+  // from solid cover so only foreground crystals dissolve near the boom.
+  const banks: Array<{ side: number; material: T.Material }> = [];
   if (region === 2) {
     for (const s of [-1, 1]) {
+      const crystals = new Kit();
       for (let j = 0; j < 17; j++) {
         const x = s * (w - 1 + r() * 3),
           z = (r() - 0.5) * d * 1.8,
           h = 2 + r() * 7;
-        k.rock(0x372747, x, h * 0.23, z, 1.3, h, 0.98, 0, s * r() * 2);
-        k.beam(
+        crystals.rock(0x372747, x, h * 0.23, z, 1.3, h, 0.98, 0, s * r() * 2);
+        crystals.beam(
           0xe455e3,
           new V(x, 0, z),
           new V(x - s * 1.1, h * 0.7, z),
@@ -503,6 +507,10 @@ export function isle(
           0.46,
         );
       }
+      const bank = crystals.mesh();
+      bank.material.transparent = true;
+      group.add(bank);
+      banks.push({ side: s, material: bank.material });
       for (let j = 0; j < 7; j++) {
         k.box(0xd272fe, s * 2.26, 0.09, -d + j * d * 0.3, 0.13, 0.05, 2);
         k.box(0x2f273d, s * 4, 0.01, -d + j * d * 0.3, 2.8, 0.17, 2.65);
@@ -684,7 +692,7 @@ export function isle(
   }
   group.add(k.mesh());
   group.position.copy(b.p);
-  return group;
+  return { group, banks };
 }
 export function horizon(region: number, seed = 0) {
   const k = new Kit(),

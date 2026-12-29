@@ -210,3 +210,33 @@ it("keeps the heavy Guardian in counter range after a blade finisher", () => {
   expect(guard.hp).toBeLessThan(hp);
   expect(r.hp).toBe(100);
 });
+it("brakes a locked sidestep on a narrow deck and preserves the full air dash", () => {
+  const b = deck(0, 0, 0, 10),
+    r = new Runner([b], []);
+  onTestFinished(() => r.physics.dispose());
+  for (const [tracking, air] of [
+    [true, false],
+    [true, true],
+    [false, false],
+  ]) {
+    const k = keys();
+    r.reset(b);
+    if (air) {
+      r.ground = undefined;
+      r.p.y = 4;
+    }
+    k.down.add("right");
+    k.hit.add("dodge");
+    r.tick(k, [], false, tracking);
+    k.hit.clear();
+    expect(r.v.x).toBeCloseTo(tracking && !air ? 18 : 28, 0);
+    if (!tracking || air) continue;
+    for (let i = 0; i < 88; i++) {
+      if (i === 30) k.down.clear();
+      r.tick(k, [], false, tracking);
+    }
+    expect(r.ground).toBe(b);
+    expect(r.p.x).toBeGreaterThan(4);
+    expect(r.p.x).toBeLessThan(6.9);
+  }
+});
