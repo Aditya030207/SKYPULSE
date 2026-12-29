@@ -118,6 +118,8 @@ export const newProfile = () => ({
 });
 export type Profile = ReturnType<typeof newProfile>;
 export const level = (p: Profile) => Math.min(16, 1 + Math.floor(p.xp / 100));
+// Attacking during recovery rewards timing even before points are spent.
+export const recoveryBonus = (p?: Profile) => 35 + (p ? 2 * (level(p) - 1) : 0);
 export const available = (p: Profile) =>
   2 * (level(p) - 1) - p.stats.reduce((a, b) => a + b, 0);
 export function spendPoint(p: Profile, i: number) {

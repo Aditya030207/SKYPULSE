@@ -250,7 +250,7 @@ export class Runner {
         this.release(false);
         this.lift();
         this.dash = 0.55;
-        this.immune = 0.28;
+        this.immune = Math.max(this.immune,0.28);
         const y = v.y;
         v.copy(moving ? dir : flat(yaw)).multiplyScalar(28);
         v.y = Math.max(y, 2);

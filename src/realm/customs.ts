@@ -1,6 +1,7 @@
 // Art direction, trade, local wildlife and terrain colours, in map order.
 export const customs = [
   {
+    level: 3,
     landmark: "Beacon piers",
     resident: "Sena",
     trade: "Lighthouse keeper",
@@ -15,6 +16,7 @@ export const customs = [
     tree: 0x396d69,
   },
   {
+    level: 6,
     landmark: "Astral orrery",
     resident: "Elio",
     trade: "Star reader",
@@ -29,6 +31,7 @@ export const customs = [
     tree: 0x58628f,
   },
   {
+    level: 9,
     landmark: "Wind foundries",
     resident: "Juno",
     trade: "Gearwright",
@@ -42,6 +45,7 @@ export const customs = [
     tree: 0x998543,
   },
   {
+    level: 4,
     landmark: "Hanging groves",
     resident: "Neve",
     trade: "Canopy tender",
@@ -56,6 +60,7 @@ export const customs = [
     tree: 0x459535,
   },
   {
+    level: 1,
     landmark: "Sun court",
     resident: "Idris",
     trade: "Sun herald",
@@ -70,6 +75,7 @@ export const customs = [
     tree: 0x497638,
   },
   {
+    level: 2,
     landmark: "Silk bazaars",
     resident: "Meera",
     trade: "Silk dyer",
@@ -84,6 +90,7 @@ export const customs = [
     tree: 0x818534,
   },
   {
+    level: 14,
     landmark: "Obsidian needles",
     resident: "Rune",
     trade: "Prism cutter",
@@ -98,6 +105,7 @@ export const customs = [
     tree: 0x544076,
   },
   {
+    level: 12,
     landmark: "Kiln district",
     resident: "Bran",
     trade: "Kiln master",
@@ -112,6 +120,7 @@ export const customs = [
     tree: 0xa44c29,
   },
   {
+    level: 8,
     landmark: "Lotus baths",
     resident: "Sora",
     trade: "Petal diver",

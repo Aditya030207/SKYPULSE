@@ -1309,3 +1309,39 @@ kbd {
   font-weight: 600;
   font-size: 14px;
 }
+
+.vitals .xpLine {
+  display: block;
+  font-size: 0.77rem;
+  margin-top: 0.24rem;
+  color: #9ae2f0;
+}
+.hostile b {
+  color: var(--gold);
+  margin-left: 0.3rem;
+}
+.hostile.preparing {
+  background: #4c170eee;
+  outline: 1px solid #ff8b4e;
+}
+.hostile.preparing em {
+  position: absolute;
+  height: 2px;
+  left: 0;
+  bottom: 0;
+  background: #ffcb62;
+}
+.hostile.exposed b {
+  color: #81ffe0;
+}
+
+.atlas .focusLine {
+  display: block;
+  color: #aed0dd;
+  font: 500 0.79rem var(--cap);
+  letter-spacing: 0.035em;
+  margin-top: 0.15rem;
+}
+.atlas .chip {
+  text-align: left;
+}

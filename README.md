@@ -31,6 +31,14 @@ Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its 
 
 Drag the hero in the selection screen to inspect the gear. Toggle the visor and switch between portrait and full body. Both runners enter play with the visor down. At street level, explore the market behind the main court. Lanterns and a gold fanlight mark the palace facade.
 
+### Combat and district levels
+
+The map shows the enemy level in each district. Start at High Aurel (level 1) or Dawnmarket (2). Mistwatch (3), Verdant Court (4) and Starfall Abbey (6) give room to practise. In Rosewater (8), Copper Reach (9), Ember Quay (12) and Blackglass (14), rooftop drones add a spread on every third attack. Enemy levels stay fixed as you improve.
+
+Lines show the paths of shots and charges. A semicircle marks a sweep and a full circle marks a blast. When the warning turns red, sidestep with **A** or **D** and tap **C**. Move clear of the circle before a blast lands. Watch the dash cooldown under your health. Attacking an enemy in recovery deals 35% extra damage at level 1. Every player level adds two percentage points, reaching 65% at level 16. Both pilots share the bonus.
+
+![A spread attack in Dawnmarket](evidence/33-spread.jpg)
+
 ### Open World controls
 
 | Input | Action |

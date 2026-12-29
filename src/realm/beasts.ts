@@ -229,17 +229,26 @@ function sculpture(id: number) {
   return {
     root,
     shadow,
-    animate(t: number, alert: boolean, charge: boolean, hit: boolean) {
+    animate(
+      t: number,
+      alert: boolean,
+      charge: boolean,
+      hit: boolean,
+      stride: number,
+      recovery: number,
+    ) {
       const phase = t * (charge ? 13 : 5);
       wings.forEach(
         (w, i) =>
           (w.rotation.z = (i ? 1 : -1) * (0.17 + Math.sin(phase) * 0.48)),
       );
       legs.forEach(
-        (l, i) => (l.rotation.x = Math.sin(phase + i * Math.PI) * 0.49),
+        (l, i) =>
+          (l.rotation.x = Math.sin(phase + i * Math.PI) * 0.49 * stride),
       );
       fan.rotation.y = id === 8 ? t * 0.8 : Math.sin(phase * 0.6) * 0.41;
-      body.rotation.x = alert ? -0.23 : charge ? 0.15 : 0;
+      body.rotation.x = alert ? -0.23 : charge ? 0.15 : 0.19 * recovery;
+      body.position.y = -0.18 * recovery;
       flare.scale.setScalar(hit ? 3.4 : alert ? 2.51 : 0.54);
       flare.material.color.set(hit ? ivory : alert ? 0xff462b : trim);
     },
@@ -263,8 +272,22 @@ export function bestiary(scene: T.Scene, g: Journey) {
       root.position.copy(e.p);
       shadow.position.set(e.p.x, 0.052, e.p.z);
       const to = e.phase === "alert" ? e.mark : g.r.p;
-      root.rotation.y = Math.atan2(to.x - e.p.x, to.z - e.p.z);
-      model.animate(t, e.phase === "alert", e.phase === "charge", e.flash > 0);
+      root.rotation.y =
+        e.phase === "charge"
+          ? Math.atan2(e.vel.x, e.vel.z)
+          : Math.atan2(to.x - e.p.x, to.z - e.p.z);
+      model.animate(
+        t,
+        e.phase === "alert",
+        e.phase === "charge",
+        e.flash > 0,
+        e.phase === "charge"
+          ? 1
+          : e.phase === "ready"
+            ? Math.min(1, e.steering.length() / 4)
+            : 0,
+        e.phase === "recover" ? Math.min(1, e.clock * 3) : 0,
+      );
     }
   };
 }

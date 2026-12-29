@@ -1,3 +1,4 @@
+import { warningLabel } from "../game/combat";
 import { icon } from "./icons";
 import { clock, type Game } from "../game/game";
 import { abilities, costs, defaults } from "../game/progress";
@@ -122,7 +123,7 @@ export function hud(g: Game, k: Keys, w: World) {
       mark(
         m.p.clone().add(new V(0, m.radius + 1, 0)),
         (m.phase === "alert"
-          ? '<b class="evade">DODGE</b>'
+          ? '<b class="evade">' + warningLabel[m.attack] + " · DODGE</b>"
           : aimed
             ? '<b class="lockName">' + m.kind + "</b>"
             : "") +

@@ -9,7 +9,7 @@ The [challenge rules](https://astragamechallenge.com/) list registration, Indian
 
 ## Evidence
 - The fresh-slot Chrome replay completed the game with two recoveries and no upgrades in 5 minutes 9.4 seconds of simulation plus the finale. The test harness drives synthetic inputs from a scripted pilot with a fixed clock. This is a speedrun measurement. New-player completion times have not been measured.
-- The evidence directory contains 32 gameplay and menu screenshots, four completion screens, per-browser JSON and campaign results. The local SKYPULSE.mp4 was captured before the Jolt update. It is a 40-second montage at 1280 × 720 and 20 fps with an edited original soundtrack. The title shot comes from the actual menu. No concept art substitutes for play footage.
+- The evidence directory contains 34 gameplay and menu screenshots, four completion screens, per-browser JSON and campaign results. The local SKYPULSE.mp4 was captured before the Jolt update. It is a 40-second montage at 1280 × 720 and 20 fps with an edited original soundtrack. The title shot comes from the actual menu. No concept art substitutes for play footage.
 - The build is a compact campaign. See KNOWN_ISSUES.md for remaining scope and TEST_PLAN.md for coverage.
 
 The separate local SKYPULSE-Open-World.mp4 is a silent 13.48-second WebGL capture at 1360 × 768, 25 fps. It cuts from the palace climb to a different skin and a glide over Rosewater.

@@ -1,3 +1,4 @@
+import { warningLabel } from "../game/combat";
 import { customs, residentsPerWard } from "./customs";
 import {
   type Gear,
@@ -6,6 +7,7 @@ import {
   level,
   attributes,
   health,
+  recoveryBonus,
   light,
   skins,
   weapons,
@@ -31,7 +33,7 @@ export function atlas(view: RealmView) {
   const { data, district } = view.g;
   return `<section class="panel wide"><div class="realmLabel">AUREL &nbsp; / &nbsp; ${data.visits.length} OF 9 DISTRICTS &nbsp; · &nbsp; ${data.seals.length} / 45 SEALS &nbsp; · &nbsp; ${data.letters.length} / 9 LETTERS</div>
  <h1>The Nine Isles</h1>
- <div class="isles">${names.map((n, i) => `<button class="chip ${i === district.id ? "active" : ""}" data-do="travel:${i}"><span>${n}<small>${i === data.delivery ? "Deliver here" : customs[i].landmark}</small></span><b>◇ ${data.seals.filter((x) => Math.floor(x / 5) === i).length}/5</b></button>`).join("")}</div>
+ <div class="isles">${names.map((n, i) => `<button class="chip ${i === district.id ? "active" : ""}" data-do="travel:${i}"><span>${n}<small>LV ${customs[i].level} · ${i === data.delivery ? "Deliver here" : customs[i].landmark}</small></span><b>◇ ${data.seals.filter((x) => Math.floor(x / 5) === i).length}/5</b></button>`).join("")}</div>
  <p>${names[district.id]} · ${customs[district.id].trade} ${customs[district.id].resident} at the gate &nbsp; / &nbsp; ${view.g.wildlife.length} ${customs[district.id].beast} encounters left</p>
  <div class="twins"><button data-do="roam">Resume</button><button data-do="forge">Armory</button><button data-do="street">Street level</button><button data-do="hunt" ${view.g.wildlife.length ? "" : "disabled"}>${view.g.wildlife.length ? "Track beast" : "Hunt clear"}</button><button data-do="choose">Change hero</button><button data-do="leave">Main menu</button></div></section>`;
 }
@@ -153,7 +155,7 @@ export function compass(view: RealmView, k: Keys) {
                       " Air dash &nbsp; " +
                       key("gear") +
                       " Map";
-  return `<div class="explore">${combatHud(view)}<div class="radar"><div style="transform:rotate(${-k.yaw}rad)">${dots}</div><em>▲</em></div><div class="place"><strong>${names[d.id]}</strong><small>${key("gear")} Map &nbsp; ◇ ${data.seals.length} / 45</small></div><div class="velocity">${Math.round(g.speed * 3.6)} <small>KM/H &nbsp; · &nbsp; ${Math.round(p.y)} M</small></div>${goal}<div class="flightKeys">${hint}</div>${g.ttl > 0 ? '<div class="dispatch">' + g.notice + "</div>" : ""}</div>`;
+  return `<div class="explore">${combatHud(view, k.yaw)}<div class="radar"><div style="transform:rotate(${-k.yaw}rad)">${dots}</div><em>▲</em></div><div class="place"><strong>${names[d.id]}</strong><small>${key("gear")} Map &nbsp; ◇ ${data.seals.length} / 45</small></div><div class="velocity">${Math.round(g.speed * 3.6)} <small>KM/H &nbsp; · &nbsp; ${Math.round(p.y)} M</small></div>${goal}<div class="flightKeys">${hint}</div>${g.ttl > 0 ? '<div class="dispatch">' + g.notice + "</div>" : ""}</div>`;
 }
 
 export function armory(view: RealmView) {
@@ -168,14 +170,14 @@ export function armory(view: RealmView) {
   };
   return `<section class="panel wide forge"><div class="realmLabel">${heroes[g.data.hero]} &nbsp; / &nbsp; SHARED PROGRESSION &nbsp; · &nbsp; LEVEL ${lv} &nbsp; · &nbsp; ${lv === 16 ? "MAX" : (p.xp % 100) + " / 100 XP"}</div>
  <div class="forgeTitle"><h1>Armory</h1><span>${available(p)} stat points</span></div>
- <p>Find seals, defeat machines or deliver letters. Both runners share every unlock and earn two points per level.</p>
+ <p>Both runners earn two stat points per level. Hit an enemy during recovery for +${recoveryBonus(p)}% damage${lv < 16 ? " (+2% next level)" : ""}.</p>
  <div class="forgeColumns"><div><h3>Attributes</h3>${attributes.map(([name, desc], i) => `<button class="loadItem" data-do="stat:${i}" ${!available(p) || p.stats[i] >= 6 ? "disabled" : ""}><span>${name}<small>${desc}</small></span><b>${p.stats[i]} / 6 &nbsp; ＋</b></button>`).join("")}</div>
  <div><h3>Skins</h3>${skins.map((s, i) => fmt("skin", i, i === 0 ? "Original" : "Armor & aura", '<i style="background:#' + s.cloth.toString(16).padStart(6, "0") + ";border-color:#" + s.light.toString(16).padStart(6, "0") + '"></i>')).join("")}</div>
  <div><h3>Light weapons</h3>${weapons.map((w, i) => fmt("weapon", i, w.detail + " · " + Math.round(light(w.damage, p)) + " DMG")).join("")}
  <h3>Gliders</h3>${wings.map((w, i) => fmt("wing", i, w.speed + p.stats[5] + " m/s")).join("")}</div></div>
  <div class="twins"><button data-do="pause">Map</button><button data-do="refund" ${!p.stats.some(Boolean) ? "disabled" : ""}>Refund points</button><button data-do="roam" class="chosen">Resume</button></div></section>`;
 }
-function combatHud(view: RealmView) {
+function combatHud(view: RealmView, yaw: number) {
   const g = view.g,
     p = g.data.profile,
     f = g.fight;
@@ -185,24 +187,30 @@ function combatHud(view: RealmView) {
     const q = m.p.clone();
     q.y += m.radius + (m.species ? 1.14 : 0.59);
     q.project(view.camera);
-    if (q.z > 1 || Math.abs(q.x) > 0.89 || Math.abs(q.y) > 0.81) continue;
-    html +=
-      '<div class="hostile" style="left:' +
-      (50 + q.x * 50) +
-      "%;top:" +
-      (50 - q.y * 50) +
-      '%">' +
-      (m.phase === "alert"
-        ? "DODGE"
-        : (m === f.focus ? "◆ " : "") + (m.species ?? m.kind)) +
-      '<div><i style="width:' +
-      (100 * m.hp) / m.max +
-      '%"></i></div></div>';
+    const alert = m.phase === "alert",
+      open = m.phase === "recover";
+    if (q.z > 1 || Math.abs(q.x) > 0.89 || Math.abs(q.y) > 0.81) {
+      if (alert) {
+        const d = m.p.clone().sub(g.r.p);
+        const angle = Math.atan2(d.x, -d.z) - yaw;
+        html +=
+          '<i class="threat" style="transform:translate(-50%,-50%) rotate(' +
+          angle +
+          'rad)"></i>';
+      }
+      continue;
+    }
+    const title = alert
+      ? warningLabel[m.attack] + " · Dodge"
+      : open
+        ? "Counter +" + recoveryBonus(p) + "%"
+        : "LV " + m.level;
+    html += `<div class="hostile ${alert ? "preparing" : open ? "exposed" : ""}" style="left:${50 + q.x * 50}%;top:${50 - q.y * 50}%">${m === f.focus ? "◆ " : ""}${m.species ?? m.kind} <b>${title}</b><div><i style="width:${(100 * m.hp) / m.max}%"></i></div>${alert ? '<em style="width:' + 100 * (1 - m.clock / m.warning) + '%"></em>' : ""}</div>`;
   }
   const hp = health(p);
   return (
     html +
-    `<div class="vitals"><b>LV ${level(p)}</b> &nbsp; ${g.r.hp} / ${hp} HP <div><i style="width:${(100 * g.r.hp) / hp}%"></i></div><small>${weapons[p.weapon].name} · ${wings[p.wing].name}</small></div>
+    `<div class="vitals"><b>LV ${level(p)}</b> &nbsp; ${g.r.hp} / ${hp} HP <div><i style="width:${(100 * g.r.hp) / hp}%"></i></div><small>${weapons[p.weapon].name} · ${wings[p.wing].name}</small><small class="xpLine">${level(p) === 16 ? "MAX LV" : (p.xp % 100) + " / 100 XP"} · ${g.r.dash ? "Dash " + g.r.dash.toFixed(1) + "s" : "Dash ready"}</small></div>
  <div class="loadKey">${available(p) > 0 ? "+" + available(p) + " PTS &nbsp; " : ""}<kbd>I</kbd> Armory</div>
  ${f.hurt ? '<div class="hitFlare"></div>' : ""}
  ${!g.r.rope ? '<div class="aim' + (f.confirm ? " confirmed" : "") + '"></div>' : ""}`

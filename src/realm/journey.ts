@@ -104,11 +104,15 @@ export class Journey {
         [82, 0, 0][i],
       );
       e.species = city.beast;
-      e.max = e.hp = 85 + d.id * 5;
+      e.max = e.hp = 97;
       foes.push(e);
     }
-    for (const e of foes)
-      if (this.data.profile.defeated.includes(e.id)) e.hp = 0;
+    // The district determines difficulty, independent of the player's XP.
+    for (const e of foes) {
+      e.level = city.level;
+      e.max = Math.round(e.max * (1 + 0.045 * (e.level - 1)));
+      e.hp = this.data.profile.defeated.includes(e.id) ? 0 : e.max;
+    }
     return foes;
   });
   fight = new Combat(
@@ -214,6 +218,7 @@ export class Journey {
       enemy.phase = "idle";
       enemy.clock = 0;
       enemy.cool = 1.5;
+      enemy.hits = enemy.flash = enemy.warning = 0;
     }
     this.fight.bolts = [];
     this.fight.zones = [];
@@ -542,6 +547,7 @@ export class Journey {
       v.copy(dir).multiplyScalar(34);
       v.y = 7;
       r.dash = 0.84;
+      r.immune = Math.max(r.immune, 0.24);
       r.ground = undefined;
       r.fx("dash", p);
     }

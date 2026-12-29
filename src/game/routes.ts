@@ -8,6 +8,7 @@ export interface Route {
   name: string;
   region: number;
   slot: number;
+  focus: string;
   brief: string;
   path: Stop[];
   tasks: Task[];
@@ -18,20 +19,28 @@ function route(
   region: number,
   slot: number,
   name: string,
+  focus: string,
   brief: string,
   path: Stop[] = [],
   tasks: Task[] = [],
   winds: number[] = [],
   lifts: number[] = [],
 ): Route {
-  return { region, slot, name, brief, path, tasks, winds, lifts };
+  return { region, slot, name, focus, brief, path, tasks, winds, lifts };
 }
 export const routes = [
-  route(0, 0, "Emerald Expanse", "The islands are falling. Wake the relay."),
+  route(
+    0,
+    0,
+    "Emerald Expanse",
+    "Unlock glide wings",
+    "The islands are falling. Wake the relay.",
+  ),
   route(
     0,
     1,
     "Ribbon Falls",
+    "Waterfall gates",
     "Ride the spray. Hold jump on the way down to glide.",
     [
       [-5, 3, 34],
@@ -51,6 +60,7 @@ export const routes = [
     0,
     2,
     "Canopy Run",
+    "Scout ambush",
     "The canopy hides a second flight path. Clear the scouts.",
     [
       [8, 2, 34],
@@ -71,6 +81,7 @@ export const routes = [
     0,
     3,
     "Sunstep Gardens",
+    "Rising terraces",
     "Carry sunlight up the terraces. Catch the rising platforms.",
     [
       [-9, 3, 33, 9],
@@ -91,6 +102,7 @@ export const routes = [
     0,
     4,
     "The Orchard Keep",
+    "Gatekeeper duel",
     "Silence the gatekeeper to open the trade winds.",
     [
       [4, 2, 36],
@@ -107,11 +119,18 @@ export const routes = [
     ],
     [2, 5],
   ),
-  route(1, 0, "Ironhaven", "Board the patrol ship. Find its recorder."),
+  route(
+    1,
+    0,
+    "Ironhaven",
+    "Board the airship",
+    "Board the patrol ship. Find its recorder.",
+  ),
   route(
     1,
     1,
     "Crane Alley",
+    "Cargo lifts",
     "The cargo lifts still work. Cut power to the crane line.",
     [
       [-7, 2, 35],
@@ -133,6 +152,7 @@ export const routes = [
     1,
     2,
     "Smelter Row",
+    "Furnace locks",
     "Break the furnace locks and vent the foundry.",
     [
       [6, 2, 34],
@@ -152,6 +172,7 @@ export const routes = [
     1,
     3,
     "Freight Exchange",
+    "Moving platforms",
     "Follow the moving platforms. Recover both manifests.",
     [
       [-8, 3, 34],
@@ -173,6 +194,7 @@ export const routes = [
     1,
     4,
     "Blockade Breaker",
+    "Command post",
     "The admiral has closed the pass. Disable his command post.",
     [
       [6, 3, 35],
@@ -191,11 +213,18 @@ export const routes = [
     [3, 5],
     [3],
   ),
-  route(2, 0, "The Stormbelt", "The conduits lead into the storm."),
+  route(
+    2,
+    0,
+    "The Stormbelt",
+    "Storm conduits",
+    "The conduits lead into the storm.",
+  ),
   route(
     2,
     1,
     "Thunder Narrows",
+    "Paired dives",
     "The ravagers dive in pairs. Dodge sideways when their wings fold.",
     [
       [-6, 3, 33],
@@ -215,6 +244,7 @@ export const routes = [
     2,
     2,
     "Violet Rift",
+    "Lightning repairs",
     "Bring three broken conductors back online.",
     [
       [7, 4, 35],
@@ -236,6 +266,7 @@ export const routes = [
     2,
     3,
     "Ashfall Descent",
+    "Dive and glide",
     "Dive below the fault, then take the updraft out.",
     [
       [-9, -3, 36],
@@ -256,6 +287,7 @@ export const routes = [
     2,
     4,
     "Eye of the Tempest",
+    "Shield generators",
     "The shield has two generators. Break them before the last climb.",
     [
       [5, 3, 34],
@@ -279,6 +311,7 @@ export const routes = [
     3,
     1,
     "Ivory Causeway",
+    "Palace seals",
     "Unseal the path through the outer court.",
     [
       [-5, 3, 35],
@@ -299,6 +332,7 @@ export const routes = [
     3,
     2,
     "Gilded Ascent",
+    "Sun tower",
     "Ride the suspended stairs. Ignite the sun tower.",
     [
       [6, 3, 34],
@@ -320,6 +354,7 @@ export const routes = [
     3,
     3,
     "Choir of Glass",
+    "Three bells",
     "Wake the three bells. Each one is guarded.",
     [
       [-6, 3, 34],
@@ -342,6 +377,7 @@ export const routes = [
     3,
     4,
     "Throne of Dawn",
+    "Royal guard",
     "Defeat the royal guard. The Leviathan is beyond the gate.",
     [
       [8, 3, 35],
@@ -361,7 +397,13 @@ export const routes = [
     [2, 5, 7],
     [4],
   ),
-  route(3, 0, "The Crown", "There it is. Chase the Leviathan."),
+  route(
+    3,
+    0,
+    "The Crown",
+    "Storm Leviathan",
+    "There it is. Chase the Leviathan.",
+  ),
 ];
 type Location = { region: number; slot: number };
 export const indexOfRoute = (s: Location) =>

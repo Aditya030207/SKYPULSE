@@ -22,3 +22,7 @@ Distances below are the absolute forward Z coordinates in metres. Each chapter b
 | Crown | 0, 38, 78, 116, 158 | Right 58, left 127 | Clear armored guard at 78, reach arena at 158 and redirect core |
 
 Each upcoming gap has a cyan accelerator ring, except the approach to the ship which uses its moving brackets. The gold beam shows the task destination and can span multiple jumps. The first recovery updraft sits at 18 m. Flight over the route is allowed. Landing close to the center of an eligible deck stores a checkpoint, and the last boss island saves the pursuit flag. The return after a fall is delayed by 0.8 s. Trials can restart at will.
+
+## Encounter difficulty
+
+Each course has a focus displayed in Level Select and on the pause screen. Open World uses a separate, fixed rank per district as listed in the map. Enemy health increases by 4.5% of base per rank above level 1 and attack damage by 2.5%. The delay between attacks drops by 1.2% of base per rank. The warning duration is independent of rank. The target stops tracking 0.18 seconds before the strike. The open-world dash protects the first 0.24 seconds of its 0.84-second cooldown. XP and stat points remain shared between pilots. Campaign enemies retain their base stats and campaign upgrades.

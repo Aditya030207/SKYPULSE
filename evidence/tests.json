@@ -1,5 +1,5 @@
 {
-  "passed": 66,
+  "passed": 79,
   "failed": 0,
   "tests": [
     {
@@ -88,6 +88,58 @@
     },
     {
       "name": "tracks local creatures, pays XP once and remembers cleared streets",
+      "result": "passed"
+    },
+    {
+      "name": "gives all 20 courses a different tactical focus",
+      "result": "passed"
+    },
+    {
+      "name": "dives from above and climbs away instead of resetting altitude during a charge",
+      "result": "passed"
+    },
+    {
+      "name": "Drone warns before it can hurt a stationary runner",
+      "result": "passed"
+    },
+    {
+      "name": "Guardian warns before it can hurt a stationary runner",
+      "result": "passed"
+    },
+    {
+      "name": "Sentinel warns before it can hurt a stationary runner",
+      "result": "passed"
+    },
+    {
+      "name": "Warden warns before it can hurt a stationary runner",
+      "result": "passed"
+    },
+    {
+      "name": "Siphon warns before it can hurt a stationary runner",
+      "result": "passed"
+    },
+    {
+      "name": "Core warns before it can hurt a stationary runner",
+      "result": "passed"
+    },
+    {
+      "name": "pins a Warden blast to the warning after the runner leaves",
+      "result": "passed"
+    },
+    {
+      "name": "keeps district ranks fixed and increases counter damage on level-up",
+      "result": "passed"
+    },
+    {
+      "name": "lets the player sidestep the gryphon on cue and protects only the opening part of a dash",
+      "result": "passed"
+    },
+    {
+      "name": "faces each sweep arc towards the committed strike",
+      "result": "passed"
+    },
+    {
+      "name": "stops a charge and a blast at a solid wall",
       "result": "passed"
     },
     {

@@ -3,11 +3,43 @@ import {
   health,
   light,
   physical,
+  recoveryBonus,
   weapons,
 } from "../realm/loadout";
 import { V, Runner, aim, dt, clamp, type Keys, inside } from "./movement";
-import { type MapData, Enemy, types } from "./levels";
+import { type MapData, Enemy, types, type Attack } from "./levels";
 import { type Save, abilities, costs } from "./progress";
+// Pick an attack at wind-up. Its warning, visuals and eventual hit all
+// describe the same move, including when the player dodges during the cue.
+export function intent(m: Enemy, dist: number): Attack {
+  if (m.kind === "Ravager") return "dive";
+  if ((m.kind === "Guardian" || m.kind === "Sentinel") && dist < 4.5)
+    return "sweep";
+  if (
+    m.kind === "Warden" ||
+    (["Guardian", "Core", "Siphon"].includes(m.kind) && m.hits % 2 === 1)
+  )
+    return "blast";
+  if (
+    m.species === "Silk viper" ||
+    m.kind === "Core" ||
+    (m.kind === "Guardian" && m.hp < m.max / 2) ||
+    (m.kind === "Drone" && !m.species && m.level >= 8 && m.hits % 3 === 2)
+  )
+    return "volley";
+  return "shot";
+}
+export const warningLabel: Record<Attack, string> = {
+  shot: "Shot",
+  volley: "Spread",
+  dive: "Charge",
+  blast: "Blast",
+  sweep: "Sweep",
+};
+export const spreadAngles = [-0.21, 0, 0.21];
+export function blastRadius(m: Enemy) {
+  return m.kind === "Core" ? 5 : m.species === "Shard drake" ? 4.7 : 3.8;
+}
 export interface Bolt {
   p: V;
   v: V;
@@ -135,7 +167,7 @@ export class Combat {
       n *= 0.55;
     if ((m.kind === "Core" || m.kind === "Siphon") && !force)
       n *= r.speed >= 7 || !r.ground ? 1.3 : 0.52;
-    if (m.phase === "recover") n *= 1.35;
+    if (m.phase === "recover") n *= 1 + recoveryBonus(this.profile) / 100;
     m.hp = Math.max(0, m.hp - Math.round(n * (r.over ? 1.65 : 1)));
     m.flash = 0.12;
     this.confirm = m.hp ? 0.11 : 0.2;
@@ -306,7 +338,14 @@ export class Combat {
     this.bolts = this.bolts.filter((b) => b.time > 0);
     for (const z of this.zones)
       if ((z.t -= dt) <= 0) {
-        if (r.p.distanceTo(z.p) < z.r) this.damage(z.damage, z.p);
+        if (r.p.distanceTo(z.p) < z.r) {
+          const source = z.p.clone().add(new V(0, 0.15, 0));
+          if (
+            r.physics.clearance(source, r.chest) >=
+            source.distanceTo(r.chest) - 0.01
+          )
+            this.damage(z.damage, z.p);
+        }
         r.fx("thunder", z.p);
       }
     this.zones = this.zones.filter((z) => z.t > 0);
@@ -315,16 +354,15 @@ export class Combat {
     const { r, map } = this,
       t = r.time,
       kind = m.kind,
-      [, damage, delay] = types[kind];
+      [, baseDamage, baseDelay] = types[kind];
+    const damage = Math.round(baseDamage * (1 + 0.025 * (m.level - 1)));
+    const delay = baseDelay * (1 - 0.012 * (m.level - 1));
     m.flash = Math.max(0, m.flash - dt);
     if (kind === "Engine") {
       m.p.copy(m.base.p).add(m.start);
       return;
     }
-    const delta = r.chest.sub(m.p),
-      dist = delta.length(),
-      dir = delta.normalize(),
-      boss = kind === "Core" || kind === "Siphon",
+    const boss = kind === "Core" || kind === "Siphon",
       guard = kind === "Guardian" || kind === "Sentinel",
       charge = kind === "Ravager";
     m.cool -= dt;
@@ -333,12 +371,21 @@ export class Combat {
     if (
       !boss &&
       !guard &&
-      (!m.species || (m.start.y > 1.5 && m.phase !== "charge"))
-    )
-      m.p.y = m.base.p.y + m.start.y + Math.sin(t * 2 + m.start.x) * 0.55;
+      (!m.species || m.start.y > 1.5) &&
+      m.phase !== "charge"
+    ) {
+      const hover = m.base.p.y + m.start.y + Math.sin(t * 2 + m.start.x) * 0.55;
+      // A dive owns the vertical axis. Blend back up after impact.
+      if (charge) m.p.y += (hover - m.p.y) * (1 - Math.exp(-dt * 5));
+      else m.p.y = hover;
+    }
+    const delta = r.chest.sub(m.p),
+      dist = delta.length(),
+      dir = delta.normalize();
     if (
-      dist > (boss ? 47 : 32) ||
-      this.r.physics.clearance(m.p, r.chest) < dist - 0.1
+      m.phase !== "charge" &&
+      (dist > (boss ? 47 : 32) ||
+        this.r.physics.clearance(m.p, r.chest) < dist - 0.1)
     ) {
       if (m.phase !== "idle") m.vel.setScalar(0);
       m.phase = "idle";
@@ -353,16 +400,23 @@ export class Combat {
     if (m.phase === "recover" || m.phase === "charge") {
       if (m.phase === "charge") {
         const end = m.p.clone().addScaledVector(m.vel, dt);
-        if (
-          m.species &&
-          (end.y < 0.9 ||
-            r.physics.clearance(m.p, end) < end.distanceTo(m.p) - 0.001)
-        )
-          m.clock = 0;
+        const blocked =
+          end.y < m.base.p.y + 0.82 ||
+          r.physics.clearance(m.p, end) < m.p.distanceTo(end) - 0.0001;
+        if (blocked) m.clock = 0;
         else m.p.copy(end);
-        if (dist < 2.2) this.damage(damage, m.p);
+        if (
+          m.p.distanceTo(r.chest) < 2.2 &&
+          r.physics.clearance(m.p, r.chest) >= m.p.distanceTo(r.chest) - 0.01
+        )
+          this.damage(damage, m.p);
       } else {
-        m.p.addScaledVector(m.vel, dt);
+        const end = m.p.clone().addScaledVector(m.vel, dt);
+        if (
+          r.physics.clearance(m.p, end) >= m.p.distanceTo(end) - 0.0001 &&
+          (!guard || inside(end, m.base, -1.5))
+        )
+          m.p.copy(end);
         m.vel.multiplyScalar(0.95);
       }
       if (m.clock <= 0) {
@@ -376,8 +430,16 @@ export class Combat {
     }
     if (m.phase === "alert") {
       // Track through the first part of the warning, then commit so a dodge works.
-      if (m.clock > 0.18)
-        m.mark.copy(r.chest).addScaledVector(r.v, Math.min(dist / 50, 0.24));
+      if (m.clock > 0.18) {
+        if (m.attack === "blast") m.mark.copy(r.p);
+        else if (m.attack === "sweep") m.mark.copy(r.chest);
+        else
+          m.mark.copy(r.chest).addScaledVector(r.v, Math.min(dist / 50, 0.24));
+        if (m.attack === "dive") {
+          if (m.species && m.start.y < 1.5) m.mark.y = m.p.y;
+          else m.mark.y = Math.max(m.base.p.y + 0.94, m.mark.y);
+        }
+      }
       if (m.clock > 0) return;
       m.hits++;
       m.cool =
@@ -389,30 +451,18 @@ export class Combat {
             : 1);
       m.phase = "recover";
       m.clock = guard ? 0.48 : 0.32;
-      if (charge) {
-        m.vel.copy(m.mark).sub(m.p);
-        if (m.species && m.start.y < 1.5) m.vel.y = 0;
-        m.vel.normalize().multiplyScalar(34);
+      if (m.attack === "dive") {
+        m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(34);
         m.phase = "charge";
-        m.clock = Math.min(0.79, (dist + 3) / 34);
-      } else if (guard && dist < 5) {
-        if (dist < 4.5) this.damage(damage, m.p);
+        m.clock = Math.min(1.04, (m.p.distanceTo(m.mark) + 3) / 34);
+      } else if (m.attack === "sweep") {
+        const forward = m.mark.clone().sub(m.p).setY(0).normalize();
+        if (dist < 4.5 && forward.dot(dir) >= -0.05) this.damage(damage, m.p);
         r.fx("slash", m.p);
-      } else if (
-        kind === "Warden" ||
-        ((kind === "Guardian" || boss) && m.hits % 2 === 0)
-      )
-        this.zone(
-          r.p,
-          damage,
-          kind === "Core" ? 5 : m.species === "Shard drake" ? 4.7 : 3.8,
-        );
+      } else if (m.attack === "blast")
+        this.zone(m.mark, damage, blastRadius(m));
       else {
-        for (const a of m.species === "Silk viper" ||
-        kind === "Core" ||
-        (kind === "Guardian" && m.hp < m.max / 2)
-          ? [-0.21, 0, 0.21]
-          : [0])
+        for (const a of m.attack === "volley" ? spreadAngles : [0])
           this.fire(
             m.p,
             m.mark
@@ -445,8 +495,7 @@ export class Combat {
       if (!guard) {
         const ahead = r.chest.sub(m.p).setY(0).normalize();
         desired.addScaledVector(new V(-ahead.z, 0, ahead.x), side * speed);
-        const home = m.p.clone().sub(m.base.p).setY(0);
-        if (m.species) home.sub(m.start).setY(0);
+        const home = m.p.clone().sub(m.base.p).sub(m.start).setY(0);
         if (home.length() > 13) desired.addScaledVector(home, -0.68);
       }
       m.steering.lerp(desired, 1 - Math.exp(-dt * 10));
@@ -463,8 +512,17 @@ export class Combat {
       this.enemies.filter((e) => e.phase === "alert").length < 2
     ) {
       m.phase = "alert";
-      m.clock = charge ? 0.58 : boss ? 0.56 : guard ? 0.46 : 0.36;
-      m.mark.copy(r.chest);
+      m.attack = intent(m, dist);
+      m.warning = m.clock = charge
+        ? 0.58
+        : boss
+          ? 0.56
+          : guard
+            ? 0.46
+            : m.attack === "volley"
+              ? 0.48
+              : 0.36;
+      m.mark.copy(m.attack === "blast" ? r.p : r.chest);
       r.fx("warn", m.p);
     }
   }

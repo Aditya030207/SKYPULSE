@@ -87,7 +87,8 @@ export async function atlas() {
       obj.position.copy(m.p);
       const scale = m.radius * (heavy ? 0.62 : 0.86);
       obj.scale.setScalar(scale);
-      aim.copy(alert ? m.mark : target);
+      if (rushing) aim.copy(m.p).add(m.vel);
+      else aim.copy(alert ? m.mark : target);
       if (heavy) {
         obj.position.y =
           m.base.p.y + 1.64 * scale + Math.abs(Math.sin(stride)) * 0.062;

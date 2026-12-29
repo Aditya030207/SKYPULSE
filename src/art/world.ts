@@ -1,3 +1,4 @@
+import { warning } from "./warnings";
 import { atlas } from "./utopia";
 import { leviathan } from "./leviathan";
 import { patrol } from "./port";
@@ -327,28 +328,10 @@ export class World {
     });
     for (const m of map.mobs) {
       const { obj, animate } = this.models.enemy(m);
-      const guide = new T.Mesh(
-        new T.CylinderGeometry(0.018, 0.036, 1, 5),
-        new T.MeshBasicMaterial({
-          color: 0xff8023,
-          transparent: true,
-          opacity: 0.68,
-          depthWrite: false,
-        }),
+      const cue = warning();
+      this.add(cue.root, undefined, () =>
+        cue.update(g.trial < 0 ? m : undefined),
       );
-      this.add(guide, undefined, () => {
-        guide.visible = !!(
-          m.active &&
-          m.hp &&
-          g.trial < 0 &&
-          m.phase === "alert"
-        );
-        if (!guide.visible) return;
-        const delta = m.mark.clone().sub(m.p);
-        guide.position.lerpVectors(m.p, m.mark, 0.5);
-        guide.scale.y = delta.length();
-        guide.quaternion.setFromUnitVectors(new V(0, 1, 0), delta.normalize());
-      });
       this.add(obj, m.p, (t) => {
         obj.visible = m.active && m.hp > 0 && g.trial < 0;
         if (obj.visible) animate(t, r.chest);

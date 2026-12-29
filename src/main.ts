@@ -172,6 +172,7 @@ function page(id: string) {
     title = "Paused";
     note = label(game.index);
     body =
+      `<p><strong>${game.route.focus}</strong> · ${game.route.brief}</p>` +
       "<nav>" +
       action("resume", "Resume", "play", true) +
       action(
@@ -300,7 +301,7 @@ function page(id: string) {
               .map((q, i) => {
                 if (q.region !== r) return "";
                 const best = saved?.bests[recordKey(q)];
-                return `<button class="chip" ${i <= limit ? 'data-do="region:' + i + '"' : "disabled"}><b>${String(i + 1).padStart(2, "0")}</b><span>${q.name}${best ? "<br><small>" + clock(best) + "</small>" : ""}</span></button>`;
+                return `<button class="chip" ${i <= limit ? 'data-do="region:' + i + '"' : "disabled"}><b>${String(i + 1).padStart(2, "0")}</b><span>${q.name}<small class="focusLine">${q.focus}${best ? " · " + clock(best) : ""}</small></span></button>`;
               })
               .join("") +
             "</section>",

@@ -12,7 +12,11 @@ export const types = {
   Core: [326, 22, 1.52, 2.55],
 };
 export type Kind = keyof typeof types;
+export type Attack = "shot" | "volley" | "dive" | "blast" | "sweep";
 export class Enemy {
+  level = 1;
+  attack: Attack = "shot";
+  warning = 0;
   species?: string;
   hp: number;
   max: number;

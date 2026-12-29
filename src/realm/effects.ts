@@ -1,3 +1,4 @@
+import { warning } from "../art/warnings";
 import { bestiary } from "./beasts";
 import { Enemy } from "../game/levels";
 import * as T from "three";
@@ -15,6 +16,11 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
     return { model, actor, i };
   });
   const animals = bestiary(scene, g);
+  const cues = Array.from({ length: 2 }, () => {
+    const cue = warning();
+    scene.add(cue.root);
+    return cue;
+  });
   const axis = new V(0, 1, 0);
   const shots = Array.from({ length: 32 }, () => {
     const mesh = new T.Mesh(
@@ -60,6 +66,10 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
     animals(world.settings.reduced ? 0 : g.cityTime);
     const { fight, r } = g,
       p = g.data.profile;
+    const alerts = preview
+      ? []
+      : fight.enemies.filter((m) => m.phase === "alert");
+    cues.forEach((cue, i) => cue.update(alerts[i]));
     for (const { model, actor, i } of actors) {
       const enemy = fight.map.mobs[i];
       actor.obj.visible =
