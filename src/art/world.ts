@@ -11,7 +11,7 @@ import { isle, horizon } from "./terrain";
 import { bracket, terminal, landmark } from "./machines";
 import { glow, ivory, cyan, gold, halo, Kit, dispose, rand, TAU } from "./mesh";
 
-function waterfall(w: number) {
+export function waterfall(w: number) {
   const geo = new T.PlaneGeometry(w, 48, 18, 20);
   const material = new T.ShaderMaterial({
     transparent: true,

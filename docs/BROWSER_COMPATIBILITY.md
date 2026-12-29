@@ -3,7 +3,7 @@ Playwright opening tests cover menu, key remap and reset, invert Y, mute toggle,
 
 | Engine | Coverage |
 |---|---|
-| Installed Chrome 159 | Opening flow, pointer lock, all graphics presets and separate complete scripted campaign. Standalone HTML passed opening, persistence and full offline campaign checks. |
+| Installed Chrome 159 | Opening flow, pointer lock, all graphics presets and separate complete scripted campaign. The Open World tests cover all nine districts and progression across both heroes in Chrome. Standalone HTML passed opening, persistence and full offline campaign checks. |
 | Installed Edge 159 | Opening flow and pointer lock |
 | Playwright Firefox 162 | Opening flow and pointer lock with isolated writable profile |
 | Playwright WebKit 27.2 | Opening flow with pointer capture unavailable |

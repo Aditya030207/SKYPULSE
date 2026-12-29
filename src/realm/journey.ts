@@ -1,0 +1,552 @@
+import { Combat } from "../game/combat";
+import { Enemy } from "../game/levels";
+import { blank } from "../game/progress";
+import { newProfile, decodeProfile, health, level, wings } from "./loadout";
+import {
+  Runner,
+  V,
+  dt,
+  flat,
+  clamp,
+  type Keys,
+  type Deck,
+} from "../game/movement";
+import {
+  buildKingdom,
+  walk,
+  crowd,
+  ward,
+  names,
+  span,
+  type Citizen,
+} from "./kingdom";
+import { read, write } from "../game/progress";
+
+export function restore(raw: string | null) {
+  const clean = {
+    ward: 4,
+    hero: 0,
+    profile: newProfile(),
+    seals: [] as number[],
+    visits: [4],
+    delivery: -1,
+    letters: [] as number[],
+  };
+  try {
+    const s = JSON.parse(raw ?? "null");
+    if (s?.version !== 1) return clean;
+    const valid = (n: number) => Number.isInteger(n) && n >= 0 && n < 9;
+    const list = (arr: unknown, limit: number) =>
+      Array.isArray(arr)
+        ? [
+            ...new Set<number>(
+              arr.filter((n) => Number.isInteger(n) && n >= 0 && n < limit),
+            ),
+          ]
+        : [];
+    return {
+      ward: valid(s.ward) ? s.ward : 4,
+      hero: s.hero === 1 ? 1 : 0,
+      profile: decodeProfile(s.profile),
+      seals: list(s.seals, 45),
+      visits: list(s.visits, 9),
+      delivery: valid(s.delivery) ? s.delivery : -1,
+      letters: list(s.letters, 9),
+    };
+  } catch {
+    return clean;
+  }
+}
+const tales = [
+  "My parcel needs a rooftop runner. Take it to the next sky gate.",
+  "The glass in those towers holds the last light of a vanished sun.",
+  "The trees here grew from seeds carried up by the falls.",
+  "Run into a wall to climb. Jump to kick away from it.",
+  "Four seals hide on the outer roofs. The fifth waits on the palace terrace.",
+  "The bridges all lead home. Follow the gold in the paving.",
+];
+export class Journey {
+  map = buildKingdom();
+  r = new Runner(this.map.decks);
+  people = crowd();
+  active: Citizen[] = [];
+  nearby?: Citizen;
+  data = restore(read("realm"));
+  s = blank();
+  mobs = this.map.districts.map((d) => {
+    const foes = d.seals.slice(0, 4).map((p, i) => {
+      const b = d.houses.find(
+        (h) => h.base.p.x === p.x && h.base.p.z === p.z,
+      )!.base;
+      return new Enemy(
+        "m" + (d.id * 10 + i),
+        i === 3 ? "Sentinel" : "Drone",
+        b,
+        3,
+        i === 3 ? 1.7 : 3,
+        -1,
+      );
+    });
+    foes.push(new Enemy("m" + (d.id * 10 + 4), "Drone", d.gate, 12, 1.8, -7));
+    foes.push(
+      new Enemy("m" + (d.id * 10 + 5), "Guardian", d.ground, 0, 1.9, 14),
+    );
+    for (const e of foes)
+      if (this.data.profile.defeated.includes(e.id)) e.hp = 0;
+    return foes;
+  });
+  fight = new Combat(
+    this.r,
+    { mobs: [] },
+    this.s,
+    (e) => {
+      if (!this.data.profile.defeated.includes(e.id)) {
+        this.data.profile.defeated.push(e.id);
+        this.reward(e.kind === "Guardian" ? 130 : 60, e.kind + " disabled");
+      }
+    },
+    this.data.profile,
+  );
+  reward(xp: number, label: string) {
+    const p = this.data.profile,
+      old = level(p);
+    p.xp += xp;
+    this.say(
+      level(p) > old
+        ? "Level " +
+            level(p) +
+            " · +" +
+            (level(p) - old) * 2 +
+            " stat points · Open Armory"
+        : label + " · +" + xp + " XP",
+      2.7,
+    );
+    this.save();
+  }
+  collectDistrict(id: number) {
+    if (!this.data.visits.includes(id)) {
+      this.data.visits.push(id);
+      this.reward(40, names[id]);
+      return true;
+    }
+    return false;
+  }
+  death = 0;
+  finale = 0;
+  notice = "";
+  ttl = 0;
+  speaking?: Citizen;
+  dialogue = 0;
+  release = 0;
+  held = false;
+  occluded = 0;
+  chain = 0;
+  wallNormal = new V();
+  dive = false;
+  last = 4;
+  spawn?: Deck;
+  cityTime = 0;
+  get district() {
+    return this.map.districts[ward(this.r.p.x, this.r.p.z)];
+  }
+  get target() {
+    if (this.data.delivery >= 0)
+      return this.map.districts[this.data.delivery].seals[4];
+    const d = this.district;
+    return d.seals
+      .filter((_, j) => !this.data.seals.includes(d.id * 5 + j))
+      .sort(
+        (a, b) => a.distanceToSquared(this.r.p) - b.distanceToSquared(this.r.p),
+      )[0];
+  }
+  constructor(public sound = (name: string, p: V) => {}) {
+    this.r.fx = sound;
+    this.travel(this.data.ward);
+  }
+  say(text: string, t = 2.6) {
+    this.notice = text;
+    this.ttl = t;
+  }
+  save() {
+    write("realm", { version: 1, ...this.data });
+  }
+  travel(id: number, street = false) {
+    const d = this.map.districts[id];
+    this.last = id;
+    this.data.ward = id;
+    this.fight.map.mobs = this.mobs[id];
+    for (const enemy of this.fight.map.mobs) {
+      enemy.p.copy(enemy.base.p).add(enemy.start);
+      enemy.steering.setScalar(0);
+      enemy.vel.setScalar(0);
+      enemy.phase = "idle";
+      enemy.clock = 0;
+      enemy.cool = 1.5;
+    }
+    this.fight.bolts = [];
+    this.fight.zones = [];
+    this.fight.focus = undefined;
+    this.fight.slash = this.fight.shot = this.fight.hurt = 0;
+    this.spawn = street ? d.ground : d.gate;
+    this.r.reset(this.spawn);
+    this.r.hp = health(this.data.profile);
+    if (street) this.r.p.z += 39;
+    else this.r.p.z -= 5.5;
+    this.r.prev.copy(this.r.p);
+    this.r.wings = true;
+    this.dive = false;
+    this.r.step = 0;
+    this.r.energy = 100;
+    this.held = false;
+    this.chain = this.release = this.ttl = this.dialogue = 0;
+    this.speaking = undefined;
+    this.collectDistrict(id);
+    this.locals();
+  }
+  locals() {
+    this.active = [];
+    this.nearby = undefined;
+    const d = this.district,
+      p = this.r.p;
+    if (p.y > 100) return;
+    for (let i = d.id * 80; i < d.id * 80 + 80; i++) {
+      const n = this.people[i];
+      if (this.speaking === n && this.dialogue > 0) {
+        n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
+        n.step = 0;
+        n.pause += dt;
+      } else walk(n, d, this.cityTime);
+      const dist = n.p.distanceTo(p);
+      if (dist < 105) this.active.push(n);
+      if (dist < 4.6 && (!this.nearby || dist < this.nearby.p.distanceTo(p)))
+        this.nearby = n;
+    }
+  }
+  interact() {
+    const n = this.nearby;
+    if (!n) return;
+    this.speaking = n;
+    this.dialogue = 5;
+    const i = (n.id + n.home) % 6;
+    let text = tales[i];
+    if (this.data.delivery >= 0)
+      text =
+        "Take the sky letter to the palace terrace in " +
+        names[this.data.delivery] +
+        ".";
+    else if (!this.data.letters.includes(n.home)) {
+      this.data.delivery = (n.home + 1) % 9;
+      text =
+        "A letter for " +
+        names[this.data.delivery] +
+        ". Bring it to the amber light above the palace terrace.";
+      this.save();
+    } else if (!i)
+      text = "Your letter reached the palace safely. Thank you, runner.";
+    this.say(n.name + " · " + n.job + " — " + text, 5);
+  }
+  catchLine(dir: V) {
+    const r = this.r,
+      eye = r.chest;
+    let best = -Infinity,
+      choice: V | undefined;
+    for (const d of this.map.districts) {
+      if (Math.abs(d.x - eye.x) > 355 || Math.abs(d.z - eye.z) > 355) continue;
+      for (const a of d.anchors) {
+        const dx = a.x - eye.x,
+          dz = a.z - eye.z,
+          y = a.y - eye.y,
+          along = dx * dir.x + dz * dir.z;
+        if (along < 4 || along > 103 || y < -14 || y > 89) continue;
+        const side = Math.abs(dx * dir.z - dz * dir.x);
+        if (side > 46) continue;
+        const score =
+          Math.min(y, 21) * 0.95 -
+          Math.abs(along - 39) * 0.47 -
+          side * 0.55 -
+          Math.max(0, y - 36) * 0.48;
+        if (
+          score <= best ||
+          r.physics.clearance(eye, a) < eye.distanceTo(a) - 0.45
+        )
+          continue;
+        best = score;
+        choice = a;
+      }
+    }
+    if (!choice) return false;
+    r.rope = choice;
+    r.length = eye.distanceTo(choice);
+    this.occluded = 0;
+    this.held = true;
+    r.ground = undefined;
+    r.v.y = Math.max(r.v.y, choice.y > eye.y ? 10 : 3);
+    const add = Math.max(0, 16 - r.v.dot(dir));
+    r.v.addScaledVector(dir, add);
+    r.fx("hook", eye);
+    return true;
+  }
+  unhook(boost: boolean) {
+    const r = this.r;
+    if (!r.rope) return;
+    if (boost) {
+      const lift = clamp(r.v.y / 22, 0, 1);
+      this.chain = Math.min(5, this.chain + 1);
+      r.v.addScaledVector(flat(r.facing), 5 + this.chain * 0.9 - 4 * lift);
+      r.v.y = Math.max(6, r.v.y + 4 + lift * 5);
+      r.launch = 0.43;
+      r.fx("release", r.p);
+    }
+    r.rope = undefined;
+    this.release = 0.13;
+  }
+  tick(k: Keys) {
+    const { r } = this,
+      { v, p } = r,
+      { hit, down } = k;
+    this.fight.followTarget(k, false);
+    const f = flat(k.yaw),
+      side = flat(k.yaw + Math.PI / 2);
+    const wish = f
+      .clone()
+      .multiplyScalar(+down.has("forward") - +down.has("back"))
+      .addScaledVector(side, +down.has("right") - +down.has("left"))
+      .normalize();
+    const moving = wish.lengthSq() > 0.01,
+      dir = moving ? wish : f;
+    r.prev.copy(p);
+    r.time += dt;
+    this.cityTime += dt;
+    for (const key of [
+      "immune",
+      "stun",
+      "launch",
+      "dash",
+      "land",
+      "wall",
+      "buffer",
+      "coyote",
+    ] as const)
+      r[key] = Math.max(0, r[key] - dt);
+    this.ttl -= dt;
+    this.dialogue -= dt;
+    this.release -= dt;
+    if (r.ground) {
+      r.coyote = 0.115;
+      r.jump = 0;
+      this.chain = 0;
+    }
+    if (hit.has("jump")) r.buffer = 0.14;
+    const swing = down.has("grapple");
+    if (!swing) {
+      this.unhook(true);
+      this.held = false;
+    }
+    if (
+      swing &&
+      !this.held &&
+      !r.rope &&
+      this.release <= 0 &&
+      (hit.has("grapple") || r.step % 9 === 0)
+    ) {
+      if (!this.catchLine(dir) && hit.has("grapple")) {
+        if (r.ground) {
+          v.y = 13;
+          v.addScaledVector(dir, 9);
+          r.ground = undefined;
+        } else this.say("No spire in reach · glide toward the roofs", 1.2);
+      }
+    }
+    if (r.buffer > 0 && (r.coyote || r.wall || r.jump < 2)) {
+      this.unhook(false);
+      if (r.wall) {
+        v.addScaledVector(this.wallNormal, 13);
+        r.wall = 0;
+      }
+      v.y = r.coyote ? 11.7 : 10.3;
+      r.jump = r.coyote ? 1 : 2;
+      r.buffer = r.coyote = 0;
+      r.ground = undefined;
+      r.fx("jump", p);
+    }
+    if (hit.has("dodge") && !r.dash) {
+      this.unhook(false);
+      v.copy(dir).multiplyScalar(34);
+      v.y = 7;
+      r.dash = 0.84;
+      r.ground = undefined;
+      r.fx("dash", p);
+    }
+    const profile = this.data.profile,
+      wing = wings[profile.wing];
+    if (r.ground) {
+      const speed = down.has("walk")
+        ? 2.5
+        : down.has("sprint")
+          ? 14 + profile.stats[5]
+          : 8.2;
+      const decay = 1 - Math.exp(-dt * (moving ? 14 : 20));
+      v.x += ((moving ? wish.x * speed : 0) - v.x) * decay;
+      v.z += ((moving ? wish.z * speed : 0) - v.z) * decay;
+      if (
+        r.speed > 2 &&
+        Math.floor(r.stride / Math.PI) !==
+          Math.floor((r.stride + r.speed * dt * 1.54) / Math.PI)
+      )
+        r.fx("step", p);
+      r.stride += r.speed * dt * 1.54;
+    }
+    this.dive = down.has("power") && !r.ground && !r.rope;
+    r.glide = !this.dive && !r.ground && !r.rope && down.has("jump") && v.y < 0;
+    if (!r.ground && moving) {
+      const speed = r.speed,
+        steering = r.glide ? 3.9 : r.rope ? 3.5 : 2.65;
+      const wanted = Math.max(
+        r.glide ? wing.speed + profile.stats[5] : 13,
+        speed,
+      );
+      const a = 1 - Math.exp(-dt * steering);
+      v.x += (wish.x * wanted - v.x) * a;
+      v.z += (wish.z * wanted - v.z) * a;
+    }
+    v.y -= dt * (this.dive ? 69 : r.rope ? 29 : 26);
+    if (this.dive) {
+      v.addScaledVector(dir, dt * 13);
+      v.y = Math.max(v.y, -67);
+    }
+    if (r.glide) {
+      v.y +=
+        (-wing.drop + Math.min(0, k.pitch) * 10 - v.y) *
+        (1 - Math.exp(-dt * 7));
+    }
+    if (r.rope) {
+      const eye = r.chest,
+        d = r.rope.clone().sub(eye),
+        len = d.length(),
+        forward = d.dot(dir);
+      d.normalize();
+      if (r.step % 5 === 0)
+        this.occluded =
+          r.physics.clearance(eye, r.rope) < len - 0.6
+            ? this.occluded + dt * 5
+            : 0;
+      if (
+        this.occluded > 0.16 ||
+        len < 3.6 ||
+        forward < -19 ||
+        (r.step > 0 && len > 135)
+      ) {
+        this.unhook(this.occluded <= 0.16);
+      } else {
+        // Only pull when taut. Preserve tangential speed and pump toward the far side.
+        r.length = Math.max(4, r.length - dt * (r.length > 17 ? 12 : 6));
+        const tension = Math.max(0, len - r.length);
+        v.addScaledVector(
+          d,
+          Math.min(68 * dt, tension * dt * 62 + Math.max(0, -v.dot(d)) * 0.16),
+        );
+        v.addScaledVector(dir, dt * (r.speed < 28 ? 17 : 5));
+        v.y += dt * (forward > 0 ? 21 : 34);
+        if (d.y > 0.35) v.y += dt * 13;
+      }
+    }
+    if (!moving && !r.rope && !r.ground) {
+      v.x *= 0.992;
+      v.z *= 0.992;
+    }
+    const cap = 49 + profile.stats[5];
+    if (r.speed > cap) {
+      const a = cap / r.speed;
+      v.x *= a;
+      v.z *= a;
+    }
+    v.y = clamp(v.y, -67, 36);
+    if (r.wall && moving) r.facing = Math.atan2(wish.x, -wish.z);
+    else if (r.speed > 0.7) r.facing = Math.atan2(v.x, -v.z);
+    r.bank += (clamp(v.dot(side) * 0.05, -0.86, 0.86) - r.bank) * 0.08;
+    const was = r.ground,
+      falling = v.y;
+    const original = v.clone();
+    r.ground = r.physics.move(p, v, dt, true, was);
+    if (r.physics.wallContact && moving && !this.dive) {
+      const n = v.clone().sub(original).setY(0);
+      if (n.lengthSq() > 0.00001 && n.normalize().dot(wish) < -0.25) {
+        this.wallNormal.copy(n);
+        r.wall = 0.13;
+        v.y = Math.max(v.y, down.has("sprint") ? 15 : 10.6);
+        r.ground = undefined;
+        r.jump = 1;
+      }
+    }
+    if (r.ground) v.y = 0;
+    if (r.ground && !was) {
+      this.unhook(false);
+      if (falling < -3) {
+        r.land = 0.22;
+        r.fx("land", p);
+      }
+    }
+    if (!moving && r.ground && !r.rope && r.speed < 0.7) r.facing = k.yaw;
+    this.fight.tick(k);
+    this.fight.freeze = 0;
+    if (r.hp <= 0) {
+      this.travel(this.data.ward);
+      k.yaw = 0;
+      k.pitch = -0.142;
+      this.say("Recovered at the sky gate · XP retained");
+      return;
+    }
+    if (p.y < -36 || Math.abs(p.x) > span + 310 || Math.abs(p.z) > span + 310) {
+      this.travel(this.data.ward);
+      k.yaw = 0;
+      k.pitch = -0.142;
+      this.say("The wind returned you to the last tower");
+      return;
+    }
+    const d = this.district;
+    if (
+      d.id !== this.last &&
+      Math.max(Math.abs(p.x - d.x), Math.abs(p.z - d.z)) < 229
+    ) {
+      this.last = d.id;
+      this.data.ward = d.id;
+      this.fight.map.mobs = this.mobs[d.id];
+      this.fight.focus = undefined;
+      this.fight.bolts = [];
+      this.fight.zones = [];
+      this.collectDistrict(d.id);
+      this.save();
+      if (!this.notice.startsWith("Level ") || this.ttl <= 0)
+        this.say(names[d.id]);
+    }
+    this.locals();
+    if (hit.has("use")) this.interact();
+    for (let i = 0; i < d.seals.length; i++) {
+      const index = d.id * 5 + i;
+      if (
+        !this.data.seals.includes(index) &&
+        d.seals[i].distanceTo(r.chest) < 3.6
+      ) {
+        this.data.seals.push(index);
+        r.fx("gem", p);
+        this.reward(
+          100,
+          this.data.seals.length === 45
+            ? "All 45 seals restored · Keeper of the Nine"
+            : "Sky seal restored · " + this.data.seals.length + " / 45",
+        );
+      }
+    }
+    if (d.id === this.data.delivery && r.chest.distanceTo(d.seals[4]) < 5.5) {
+      this.data.letters.push((d.id + 8) % 9);
+      this.data.delivery = -1;
+      this.save();
+      r.fx("gem", p);
+      this.reward(
+        150,
+        "Letter delivered · " + this.data.letters.length + " / 9",
+      );
+    }
+    r.step++;
+  }
+}

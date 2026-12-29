@@ -1,11 +1,32 @@
 # SKYPULSE · Beyond the Storm
 [Play SKYPULSE on GitHub Pages](https://aditya030207.github.io/SKYPULSE/) · Desktop with keyboard and mouse
 
-Single-player flight adventure across 20 levels in four regions. Swing between failing sky engines, raid an airship and break the Leviathan's siphons to return power to the islands.
+Two single-player modes share a title screen. Choose **Open World** for the Nine Isles, or **New Game** for a campaign across 20 levels in four regions. Swing between failing sky engines, raid an airship and break the Leviathan's siphons to return power to the islands.
 
 Three.js renders the world. Jolt Physics runs at 120 Hz for character collisions, moving decks, targeting and camera clearance. Its WebAssembly module is embedded for offline play.
 
 Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`, `npm run dev`. Use `npm test`, `npm run build`, `npm run preview` and `npm run browser` with the preview running. Serve the contents of dist on static HTTP(S) hosting. No backend or accounts. Before submission test anonymously in a fresh browser profile.
+
+## Open World · The Nine Isles
+
+Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 connecting bridges and 3,605 swinging anchors. Nearby residents walk the streets, airships circle the towers and machines guard the roofs. Find 45 seals and deliver nine letters. The map lets you return to a gate or go to street level.
+
+| Input | Action |
+|---|---|
+| Mouse and WASD | Look, aim and move |
+| W + hold E | Take a line, then release E to launch. Press again for another swing |
+| Space | Jump or kick away from a wall. Hold while descending to glide |
+| Shift / Z | Sprint or climb faster / walk |
+| Q / C | Dive / dash |
+| Left / right mouse | Blade combo / light weapon |
+| R / F | Lock on / talk to a nearby resident |
+| I / Tab | Open the Armory / district map and pause menu |
+
+Walk into a wall to climb. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
+
+Use `node scripts/realm.mjs` to check the production preview. Add `PORTABLE=1` for the standalone build with networking disabled. The Blender generator in assets-source/runner.py builds Lyra by default. Pass `-- --cael` after the script path for Cael. Hair and scarf movement run in src/art/wind.ts.
+
+## Campaign controls
 
 WASD move, hold Z to walk, mouse aim, Space jump twice or hold to glide with wings, Shift sprint or air dash, E latch/release, left blade, right shoot, R toggle target lock, Q ability, F use, Tab gear, Esc pause. Move to refill Pulse.
 

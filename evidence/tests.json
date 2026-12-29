@@ -1,7 +1,27 @@
 {
-  "passed": 37,
+  "passed": 47,
   "failed": 0,
   "tests": [
+    {
+      "name": "shares unlocks between runners, enforces requirements and prevents point debt",
+      "result": "passed"
+    },
+    {
+      "name": "rejects overallocated points and locked gear on load",
+      "result": "passed"
+    },
+    {
+      "name": "applies defense, strength, vitality and distinct light weapon patterns",
+      "result": "passed"
+    },
+    {
+      "name": "glider tiers change speed and sink rate while held in flight",
+      "result": "passed"
+    },
+    {
+      "name": "tracks the mouse yaw when idle and keeps a defeated machine cleared",
+      "result": "passed"
+    },
     {
       "name": "crosses Emerald and defeats Guardian with input only",
       "result": "passed"
@@ -124,6 +144,26 @@
     },
     {
       "name": "snaps the camera to a distant respawn on the first frame",
+      "result": "passed"
+    },
+    {
+      "name": "releases a city swing with momentum and resolves hundreds of rooftops",
+      "result": "passed"
+    },
+    {
+      "name": "can speak to a citizen, deliver a letter, and collect a seal",
+      "result": "passed"
+    },
+    {
+      "name": "holds a stable horizon, swings and resets safely in every district",
+      "result": "passed"
+    },
+    {
+      "name": "links two swings and climbs to the High Aurel terrace from a fresh start",
+      "result": "passed"
+    },
+    {
+      "name": "uses the bridges to walk between districts without a load screen",
       "result": "passed"
     },
     {

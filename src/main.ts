@@ -1,3 +1,12 @@
+import { spendPoint, equip, health } from "./realm/loadout";
+import { RealmView } from "./realm/view";
+import { Journey } from "./realm/journey";
+import {
+  armory,
+  selection,
+  atlas as cityMap,
+  compass,
+} from "./realm/interface";
 import { routes, label, recordKey, indexOfRoute } from "./game/routes";
 import "./ui/style.css";
 import { World } from "./art/world";
@@ -44,7 +53,12 @@ const setOptions = () => {
   write("muted", muted);
   audio.update();
 };
+let realm: RealmView | undefined;
 function save() {
+  if (realm) {
+    realm.g.save();
+    return;
+  }
   if (game) {
     saved = game.s;
     if (!write("slot", saved))
@@ -83,12 +97,23 @@ function page(id: string) {
   menu.className = id === "home" ? "home" : "";
   audio.active = false;
   audio.update();
+  if (realm && (id === "pause" || id === "choose" || id === "forge")) {
+    menu.className = id === "choose" ? "chooseHero" : "";
+    menu.innerHTML =
+      id === "choose"
+        ? selection(realm)
+        : id === "forge"
+          ? armory(realm)
+          : cityMap(realm);
+    realm.snap = true;
+    return;
+  }
   if (id === "home") {
     audio.track = "home";
     audio.update();
     menu.innerHTML = `<section class="front"><div class="brand" role="img" aria-label="SkyPulse Beyond the Storm"><div class="crest"><img src="./mark.svg" alt=""></div><div class="word"><span>SKY</span><span>PULSE</span></div><div class="subtitle">BEYOND THE STORM</div></div>
- <nav>${saved ? action("continue", saved.won ? "Replay" : "Continue", "play", true) : ""}${action("new", "New Game", saved ? "restart" : "play", !saved)}${action("replay", "Level select", "next")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
- <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>20 LEVELS</small></footer>`;
+ <nav>${saved ? action("continue", saved.won ? "Replay" : "Continue", "play", true) : ""}${action("new", "New Game", saved ? "restart" : "play", !saved)}${action("kingdom", "Open world", "gem")}${action("replay", "Level select", "next")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
+ <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>20 LEVELS · OPEN WORLD</small></footer>`;
     if (!o.reduced)
       for (let i = 0; i < 25; i++)
         menu.insertAdjacentHTML(
@@ -129,12 +154,12 @@ function page(id: string) {
   } else if (id === "credits") {
     title = "Credits";
     body =
-      "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Character, city, drone and mechanical guards built in Blender. Game powered by Three.js and Jolt Physics.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
+      "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Runners, the campaign city and machines built in Blender. Open World cities rendered with Three.js. Traversal inspiration from Swingverse by Thompson Labs. Game powered by Three.js and Jolt Physics.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
   } else if (id === "controls") {
     title = "Controls";
     wide = true;
     body =
-      '<p>Move the mouse to aim, or drag if capture is unavailable. Jump twice, latch onto cyan rings and release to carry speed. With wings open, look down to dive and up to glide farther. Click a binding to change it.</p><div class="grid">' +
+      '<p>Move the mouse to look and aim. In Open World, hold Grapple to swing and release to launch. Run into a wall to climb. Use Pulse to dive, Equipment for the map and I for the Armory. In Campaign, tap Grapple to latch or release. Click a binding to change it.</p><div class="grid">' +
       Object.entries(o.bindings)
         .map(([a, b]) =>
           chip(
@@ -247,7 +272,7 @@ function page(id: string) {
   menu.innerHTML = `<section class="panel ${wide ? "wide" : ""}"><div class="label">${note}</div><h1>${title}</h1>${body}${back ? '<div class="bottom">' + small(back, icon("back") + " Back") + '<span class="label">ESC</span></div>' : ""}</section>`;
 }
 function resume() {
-  if (screen === "settings" || world.settings.quality !== quality)
+  if (!realm && (screen === "settings" || world.settings.quality !== quality))
     world.load(game);
   quality = o.quality;
   screen = "play";
@@ -256,7 +281,9 @@ function resume() {
   reset();
   prev = performance.now();
   acc = 0;
-  audio.track = ["flight", "forge", "storm", "home"][game.s.region];
+  audio.track = realm
+    ? "flight"
+    : ["flight", "forge", "storm", "home"][game.s.region];
   audio.active = true;
   audio.update();
   try {
@@ -279,11 +306,100 @@ function launch(s: Save) {
   save();
   resume();
 }
+async function openKingdom() {
+  page("loading");
+  menu.innerHTML = '<div class="load">OPENING THE NINE ISLES…</div>';
+  await new Promise((resolve) => setTimeout(resolve, 35));
+  try {
+    const view = new RealmView(
+      new Journey((name, p) => audio.play(name, p)),
+      world,
+    );
+    realm = view;
+    await view.init();
+    k.yaw = 0;
+    k.pitch = -0.142;
+    prev = performance.now();
+    page("choose");
+  } catch (error) {
+    console.error(error);
+    realm?.g.r.physics.dispose();
+    realm?.dispose();
+    realm = undefined;
+    menu.innerHTML =
+      '<section class="panel"><h1>Unable to load the kingdom</h1>' +
+      small("home", "Back to main menu") +
+      "</section>";
+  }
+}
 function go(id: string) {
   audio.start();
   audio.play("ui");
   const [cmd, param] = id.split(":"),
     i = Number(param);
+  if (cmd === "kingdom") {
+    void openKingdom();
+    return;
+  }
+  if (realm) {
+    const g = realm.g;
+    if (cmd === "leave" || cmd === "home") {
+      g.save();
+      g.r.physics.dispose();
+      realm.dispose();
+      realm = undefined;
+      page("home");
+      return;
+    }
+    if (cmd === "forge" || cmd === "pause") {
+      page(cmd);
+      return;
+    }
+    if (
+      screen === "forge" &&
+      ["stat", "skin", "weapon", "wing", "refund"].includes(cmd)
+    ) {
+      const p = g.data.profile,
+        last = health(p);
+      if (cmd === "stat") spendPoint(p, i);
+      if (cmd === "refund") p.stats.fill(0);
+      if (cmd === "skin" || cmd === "weapon" || cmd === "wing")
+        equip(p, cmd, i);
+      g.r.hp = Math.min(health(p), g.r.hp + Math.max(0, health(p) - last));
+      g.ttl = 0;
+      g.save();
+      const scroll = menu.querySelector(".panel")?.scrollTop || 0;
+      page("forge");
+      menu.querySelector(".panel")!.scrollTop = scroll;
+      return;
+    }
+    if (cmd === "pick") {
+      g.data.hero = i;
+      page("choose");
+      return;
+    }
+    if (cmd === "choose") {
+      k.yaw = 0;
+      k.pitch = -0.142;
+      g.travel(g.data.ward);
+      page("choose");
+      return;
+    }
+    if (cmd === "street" || cmd === "travel") {
+      g.travel(cmd === "street" ? g.district.id : i, cmd === "street");
+      k.yaw = 0;
+      k.pitch = cmd === "street" ? -0.05 : -0.142;
+      realm.snap = true;
+    }
+    if (cmd === "back" && screen === "choose") {
+      go("leave");
+      return;
+    }
+    g.save();
+    realm.snap = true;
+    resume();
+    return;
+  }
   if (cmd === "sound") {
     if (!muted) volume = o.master || 0.8;
     muted = !muted;
@@ -376,6 +492,7 @@ function input(code: string, down: boolean) {
     page("controls");
     return;
   }
+  if (screen === "loading") return;
   if (down && code === "Escape") {
     if (screen === "play") page("pause");
     else if (!["home", "result", "clear", "ending"].includes(screen))
@@ -384,6 +501,16 @@ function input(code: string, down: boolean) {
   }
   const act =
     Object.entries(o.bindings).find(([a, c]) => c === code)?.[0] || code;
+  if (realm && down && act === "KeyI") {
+    if (screen === "forge") resume();
+    else if (screen === "play" || screen === "pause") page("forge");
+    return;
+  }
+  if (realm && down && (act === "gear" || act === "KeyM")) {
+    if (screen === "play" || screen === "forge") page("pause");
+    else if (screen === "pause") resume();
+    return;
+  }
   if (act === "gear" && down && ["play", "gear"].includes(screen)) {
     screen === "gear" ? resume() : page("gear");
     return;
@@ -407,7 +534,10 @@ onmousedown = (e) => {
 onmouseup = (e) => input("Mouse" + e.button, false);
 oncontextmenu = (e) => e.preventDefault();
 onmousemove = (e) => {
-  if (screen === "play" && (document.pointerLockElement || e.buttons > 0)) {
+  if (
+    screen === "play" &&
+    (document.pointerLockElement || realm || e.buttons > 0)
+  ) {
     k.yaw += e.movementX * 0.0026 * o.sensitivity;
     k.pitch = clamp(
       k.pitch - e.movementY * 0.0024 * o.sensitivity * (o.invert ? -1 : 1),
@@ -432,6 +562,13 @@ let prev = 0,
   acc = 0,
   uiTime = 0;
 function frame(now: number) {
+  if (screen === "choose" && realm) {
+    const t = clamp((now - prev) / 1000, 0, 0.1);
+    prev = now;
+    realm.g.cityTime += t;
+    realm.g.r.time += t;
+    realm.draw(k, t, 1, true);
+  }
   if (screen === "play") {
     const t = clamp((now - prev) / 1000, 0, 0.1);
     prev = now;
@@ -448,9 +585,23 @@ function frame(now: number) {
         -1.1,
         1.05,
       );
-      game.tick(k);
+      if (realm) realm.g.tick(k);
+      else game.tick(k);
       k.hit.clear();
       acc -= dt;
+    }
+    if (realm) {
+      realm.draw(k, t, acc / dt);
+      if (now - uiTime > 65) {
+        overlay.innerHTML = compass(realm, k);
+        uiTime = now;
+        audio.yaw = k.yaw;
+        audio.pos.copy(realm.g.r.p);
+        audio.wind = realm.g.r.speed * 0.36;
+        audio.update();
+      }
+      requestAnimationFrame(frame);
+      return;
     }
     world.frame(game, k, t, acc / dt);
     if (

@@ -1,0 +1,191 @@
+import {
+  type Gear,
+  gear,
+  available,
+  level,
+  attributes,
+  health,
+  light,
+  skins,
+  weapons,
+  wings,
+} from "./loadout";
+import type { RealmView } from "./view";
+import { names } from "./kingdom";
+import { clamp, type Keys } from "../game/movement";
+import { display } from "../ui/hud";
+export const heroes = ["Lyra", "Cael"];
+export function selection(view: RealmView) {
+  const i = view.g.data.hero;
+  return `<section class="choose"><div class="realmLabel">OPEN WORLD &nbsp; / &nbsp; THE NINE ISLES</div>
+ <h1>Choose your<br>sky runner</h1>
+ <div class="twins">${heroes.map((n, j) => `<button data-do="pick:${j}" class="${i === j ? "chosen" : ""}">${n}<small>${j ? "Male" : "Female"}</small></button>`).join("")}</div>
+ <p>Hold ${display(view.world.settings.bindings.grapple)} to swing and release to launch. Run into a wall to climb. Your campaign save stays separate.</p>
+ <button class="enter" data-do="roam">Enter kingdom &nbsp; ↗</button>
+ <button data-do="leave" class="realmBack">← &nbsp; Main menu</button></section>`;
+}
+export function atlas(view: RealmView) {
+  const { data, district } = view.g;
+  return `<section class="panel wide"><div class="realmLabel">AUREL &nbsp; / &nbsp; ${data.visits.length} OF 9 DISTRICTS &nbsp; · &nbsp; ${data.seals.length} / 45 SEALS &nbsp; · &nbsp; ${data.letters.length} / 9 LETTERS</div>
+ <h1>The Nine Isles</h1>
+ <div class="isles">${names.map((n, i) => `<button class="chip ${i === district.id ? "active" : ""}" data-do="travel:${i}"><span>${n}<small>${i === data.delivery ? "Deliver here" : i === district.id ? "You are here" : data.visits.includes(i) ? "Visited" : "Sky gate"}</small></span><b>◇ ${data.seals.filter((x) => Math.floor(x / 5) === i).length}/5</b></button>`).join("")}</div>
+ <p>Choose a district to travel to its launch tower. Find the amber seals on the roofs or talk to a resident for a delivery.</p>
+ <div class="twins"><button data-do="roam">Resume</button><button data-do="forge">Armory</button><button data-do="street">Street level</button><button data-do="choose">Change hero</button><button data-do="leave">Main menu</button></div></section>`;
+}
+export function compass(view: RealmView, k: Keys) {
+  const g = view.g,
+    { r, district: d, data } = g,
+    p = r.p,
+    bind = view.world.settings.bindings;
+  const key = (id: keyof typeof bind) => "<kbd>" + display(bind[id]) + "</kbd>";
+  const target = g.target;
+  const local = (x: number, z: number) =>
+    ((x - p.x) * 0.29 + 50).toFixed(1) +
+    "% " +
+    ((z - p.z) * 0.29 + 50).toFixed(1) +
+    "%";
+  function pin(x: number, z: number, className: string) {
+    const [left, top] = local(x, z).split(" ");
+    return (
+      '<i class="' +
+      className +
+      '" style="left:' +
+      left +
+      ";top:" +
+      top +
+      '"></i>'
+    );
+  }
+  let dots = "";
+  for (const h of d.houses) {
+    const b = h.base;
+    if (Math.abs(b.p.x - p.x) > 194 || Math.abs(b.p.z - p.z) > 194) continue;
+    dots +=
+      '<i style="left:' +
+      ((b.p.x - p.x) * 0.29 + 50) +
+      "%;top:" +
+      ((b.p.z - p.z) * 0.29 + 50) +
+      "%;width:" +
+      b.w * 0.58 +
+      "%;height:" +
+      b.d * 0.58 +
+      "%;opacity:" +
+      clamp(0.35 + b.p.y * 0.01, 0.4, 1) +
+      '"></i>';
+  }
+  for (let j = 0; j < 5; j++)
+    if (!data.seals.includes(d.id * 5 + j))
+      dots += pin(d.seals[j].x, d.seals[j].z, "amber");
+  for (const n of g.active)
+    if (n.p.distanceTo(p) < 55) dots += pin(n.p.x, n.p.z, "citizen");
+  let goal = "";
+  if (target) {
+    const dir = target.clone().sub(p),
+      distance = dir.length(),
+      screen = target.clone().project(view.camera);
+    if (screen.z > 1) {
+      screen.x = screen.x > 0 ? -1 : 1;
+      screen.y = 0;
+    }
+    const range = data.delivery >= 0 ? Math.min(28, 12000 / innerWidth) : 5;
+    const left = clamp(screen.x * 50 + 50, range, 100 - range),
+      top = clamp(50 - screen.y * 50, 18, 79);
+    const title = data.delivery >= 0 ? "Letter · " + names[data.delivery] : "";
+    if (distance > 5)
+      goal = `<div class="sealMark" style="left:${left}%;top:${top}%"><b>${left === range ? "‹" : left === 100 - range ? "›" : "◇"}</b> ${title} ${Math.round(distance)} m</div>`;
+  }
+  const enemy = g.fight.enemies.some((m) => m.p.distanceTo(p) < 28);
+  const hint = g.nearby
+    ? key("use") + " Talk · " + g.nearby.name + " / " + g.nearby.job
+    : r.rope
+      ? "Release " + key("grapple") + " to launch"
+      : enemy && !g.dive && !r.glide && (g.cityTime > 6 || r.ground !== d.gate)
+        ? key("blade") +
+          " Blade &nbsp; " +
+          key("shoot") +
+          " Light &nbsp; " +
+          key("track") +
+          " Lock &nbsp; " +
+          key("dodge") +
+          " Dash"
+        : r.wall
+          ? "Wall run &nbsp; " + key("jump") + " Kick off"
+          : g.dive
+            ? "Diving &nbsp; " + key("grapple") + " Catch a line"
+            : r.glide
+              ? "Gliding &nbsp; · &nbsp; Release " + key("jump") + " to drop"
+              : !r.ground
+                ? key("grapple") +
+                  " Swing &nbsp; " +
+                  key("power") +
+                  " Dive &nbsp; " +
+                  key("jump") +
+                  " Glide"
+                : g.cityTime < 16
+                  ? key("forward") +
+                    " + " +
+                    key("grapple") +
+                    " Hold to swing &nbsp; " +
+                    key("jump") +
+                    " Jump &nbsp; " +
+                    key("sprint") +
+                    " Sprint"
+                  : key("grapple") +
+                    " Swing &nbsp; " +
+                    key("dodge") +
+                    " Air dash &nbsp; " +
+                    key("gear") +
+                    " Map";
+  return `<div class="explore">${combatHud(view)}<div class="radar"><div style="transform:rotate(${-k.yaw}rad)">${dots}</div><em>▲</em></div><div class="place"><strong>${names[d.id]}</strong><small>${key("gear")} Map &nbsp; ◇ ${data.seals.length} / 45</small></div><div class="velocity">${Math.round(r.speed * 3.6)} <small>KM/H &nbsp; · &nbsp; ${Math.round(p.y)} M</small></div>${goal}<div class="flightKeys">${hint}</div>${g.ttl > 0 ? '<div class="dispatch">' + g.notice + "</div>" : ""}</div>`;
+}
+
+export function armory(view: RealmView) {
+  const g = view.g,
+    p = g.data.profile,
+    lv = level(p);
+  const fmt = (k: Gear, i: number, body: string, swatch = "") => {
+    const item = gear[k][i],
+      chosen = p[k] === i,
+      locked = lv < item.level;
+    return `<button class="loadItem ${chosen ? "worn" : ""}" ${locked ? "disabled" : 'data-do="' + k + ":" + i + '"'}>${swatch}<span>${item.name}<small>${body}</small></span><b>${locked ? "LV " + item.level : chosen ? "✓" : "+"}</b></button>`;
+  };
+  return `<section class="panel wide forge"><div class="realmLabel">${heroes[g.data.hero]} &nbsp; / &nbsp; SHARED PROGRESSION &nbsp; · &nbsp; LEVEL ${lv} &nbsp; · &nbsp; ${lv === 16 ? "MAX" : (p.xp % 100) + " / 100 XP"}</div>
+ <div class="forgeTitle"><h1>Armory</h1><span>${available(p)} stat points</span></div>
+ <p>Find seals, defeat machines or deliver letters. Both runners share every unlock and earn two points per level.</p>
+ <div class="forgeColumns"><div><h3>Attributes</h3>${attributes.map(([name, desc], i) => `<button class="loadItem" data-do="stat:${i}" ${!available(p) || p.stats[i] >= 6 ? "disabled" : ""}><span>${name}<small>${desc}</small></span><b>${p.stats[i]} / 6 &nbsp; ＋</b></button>`).join("")}</div>
+ <div><h3>Skins</h3>${skins.map((s, i) => fmt("skin", i, i === 0 ? "Original" : "Armor & aura", '<i style="background:#' + s.cloth.toString(16).padStart(6, "0") + ";border-color:#" + s.light.toString(16).padStart(6, "0") + '"></i>')).join("")}</div>
+ <div><h3>Light weapons</h3>${weapons.map((w, i) => fmt("weapon", i, w.detail + " · " + Math.round(light(w.damage, p)) + " DMG")).join("")}
+ <h3>Gliders</h3>${wings.map((w, i) => fmt("wing", i, w.speed + p.stats[5] + " m/s")).join("")}</div></div>
+ <div class="twins"><button data-do="pause">Map</button><button data-do="refund" ${!p.stats.some(Boolean) ? "disabled" : ""}>Refund points</button><button data-do="roam" class="chosen">Resume</button></div></section>`;
+}
+function combatHud(view: RealmView) {
+  const g = view.g,
+    p = g.data.profile,
+    f = g.fight;
+  let html = "";
+  for (const m of f.enemies) {
+    if (m.p.distanceTo(g.r.p) > 43) continue;
+    const q = m.p.clone();
+    q.y += m.radius + 0.59;
+    q.project(view.camera);
+    if (q.z > 1 || Math.abs(q.x) > 0.89 || Math.abs(q.y) > 0.81) continue;
+    html +=
+      '<div class="hostile" style="left:' +
+      (50 + q.x * 50) +
+      "%;top:" +
+      (50 - q.y * 50) +
+      '%">' +
+      (m.phase === "alert" ? "DODGE" : m === f.focus ? "◆ " + m.kind : m.kind) +
+      '<div><i style="width:' +
+      (100 * m.hp) / m.max +
+      '%"></i></div></div>';
+  }
+  const hp = health(p);
+  return (
+    html +
+    `<div class="vitals"><b>LV ${level(p)}</b> &nbsp; ${g.r.hp} / ${hp} HP <div><i style="width:${(100 * g.r.hp) / hp}%"></i></div><small>${weapons[p.weapon].name} · ${wings[p.wing].name}</small></div>
+ <div class="loadKey">${available(p) > 0 ? "+" + available(p) + " PTS &nbsp; " : ""}<kbd>I</kbd> Armory</div>
+ ${f.hurt ? '<div class="hitFlare"></div>' : ""}
+ ${!g.r.rope ? '<div class="aim' + (f.confirm ? " confirmed" : "") + '"></div>' : ""}`
+  );
+}

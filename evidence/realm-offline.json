@@ -1,0 +1,26 @@
+{
+  "offline": true,
+  "errors": [],
+  "hero": "Cael",
+  "districts": 9,
+  "seal": 24,
+  "saved": 8,
+  "profile": {
+    "xp": 550,
+    "stats": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "skin": 1,
+    "weapon": 1,
+    "wing": 1,
+    "defeated": [
+      "m45"
+    ]
+  },
+  "campaign": true
+}

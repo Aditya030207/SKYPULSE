@@ -1,0 +1,133 @@
+import { Enemy } from "../game/levels";
+import * as T from "three";
+import type { World } from "../art/world";
+import { glow, Kit, cyan, gold, navy } from "../art/mesh";
+import { V } from "../game/movement";
+import type { Journey } from "./journey";
+import { weapons } from "./loadout";
+export function combatView(g: Journey, world: World, scene: T.Scene) {
+  // Reuse one pool as each district has the same six guardian roles.
+  const actors = g.mobs[0].map((original, i) => {
+    const model = new Enemy(original.id, original.kind, original.base, 0, 0, 0);
+    const actor = world.models.enemy(model);
+    scene.add(actor.obj);
+    return { model, actor, i };
+  });
+  const axis = new V(0, 1, 0);
+  const shots = Array.from({ length: 32 }, () => {
+    const mesh = new T.Mesh(
+      new T.CylinderGeometry(0.047, 0.01, 1, 6),
+      new T.MeshBasicMaterial({
+        color: cyan,
+        blending: T.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    const fire = glow(cyan, 0.62);
+    fire.position.y = 0.44;
+    mesh.add(fire);
+    scene.add(mesh);
+    return { mesh, fire };
+  });
+  const circles = Array.from({ length: 5 }, () => {
+    const obj = new T.Mesh(
+      new T.RingGeometry(0.92, 1, 48),
+      new T.MeshBasicMaterial({
+        color: 0xff5d19,
+        side: T.DoubleSide,
+        transparent: true,
+      }),
+    );
+    obj.rotation.x = -Math.PI / 2;
+    scene.add(obj);
+    return obj;
+  });
+  const strike = new T.Mesh(
+    new T.RingGeometry(2.1, 2.35, 36, 1, 0, 2.34),
+    new T.MeshBasicMaterial({
+      color: 0xffcc6e,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  scene.add(strike);
+  return (preview: boolean) => {
+    const { fight, r } = g,
+      p = g.data.profile;
+    for (const { model, actor, i } of actors) {
+      const enemy = fight.map.mobs[i];
+      actor.obj.visible =
+        !preview && enemy.hp > 0 && enemy.p.distanceTo(r.p) < 135;
+      if (!actor.obj.visible) continue;
+      // Render instances hold a proxy. Never write actor data into another district.
+      Object.assign(model, enemy);
+      actor.animate(r.time, r.chest);
+    }
+    for (const [i, { mesh, fire }] of shots.entries()) {
+      const b = fight.bolts[i];
+      mesh.visible = !!b;
+      if (!b) continue;
+      const col = b.bad ? 0xff4520 : weapons[p.weapon].color;
+      mesh.material.color.set(col);
+      fire.material.color.set(col);
+      mesh.position.copy(b.p);
+      mesh.quaternion.setFromUnitVectors(axis, b.v.clone().normalize());
+      const d = b.bad ? 0.86 : p.weapon === 2 ? 1.9 : 1;
+      mesh.scale.set(d, b.bad ? 1.55 : p.weapon === 2 ? 5 : 2, d);
+    }
+    circles.forEach((o, i) => {
+      const z = fight.zones[i];
+      o.visible = !!z;
+      if (!z) return;
+      o.position.copy(z.p);
+      o.position.y += 0.08;
+      o.scale.setScalar(z.r);
+      o.material.opacity = 0.7 + 0.29 * Math.cos(z.t * 18);
+    });
+    strike.visible = fight.slash > 0;
+    if (strike.visible) {
+      const u = fight.slash / (fight.combo === 2 ? 0.44 : 0.29);
+      strike.position.copy(r.chest);
+      strike.rotation.set(-1.48, -0.22, -r.facing + 0.36 + u * 0.72, "ZXY");
+      strike.material.opacity = Math.sin(u * Math.PI) * 0.89;
+      strike.scale.setScalar(1 + p.stats[0] * 0.085);
+    }
+  };
+}
+export function handGear(parent: T.Object3D) {
+  const pieces = weapons.map((w, id) => {
+    const kit = new Kit();
+    kit.cyl(navy, 0, -0.23, 0, 0.091, 0.23, 0.78, 10);
+    for (const side of [-1, 1]) {
+      const span = id === 1 ? 0.18 : id === 2 ? 0.038 : 0.094;
+      kit.beam(
+        gold,
+        new V(0.065 * side, -0.22, 0.02),
+        new V(side * span, -0.38, 0.03),
+        0.035,
+        0.73,
+      );
+      kit.beam(
+        w.color,
+        new V(side * span, -0.38, 0.03),
+        new V(side * span * 0.64, id === 2 ? -0.86 : -0.48, 0.023),
+        0.024,
+        0.24,
+      );
+    }
+    if (id === 3) kit.ring(w.color, 0, -0.39, 0.025, 0.152, 0.015, 1.57);
+    const mesh = kit.mesh(),
+      star = glow(w.color, 0.34);
+    star.position.y = -0.38;
+    mesh.add(star);
+    parent.add(mesh);
+    return mesh;
+  });
+  return (id: number, firing: boolean) =>
+    pieces.forEach((o, i) => {
+      o.visible = i === id && (id !== 0 || firing);
+    });
+}

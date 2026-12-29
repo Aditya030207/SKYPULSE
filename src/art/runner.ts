@@ -1,10 +1,17 @@
+import { skins } from "../realm/loadout";
+import { handGear } from "../realm/effects";
+import { streamers } from "./wind";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clamp } from "../game/movement";
+import type { Journey } from "../realm/journey";
 import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
-export async function character() {
-  const { scene } = await new GLTFLoader().loadAsync("./assets/runner.glb");
+export async function character(male = false) {
+  const { scene } = await new GLTFLoader().loadAsync(
+    male ? "./assets/cael.glb" : "./assets/runner.glb?rig=2",
+  );
+  const materials = new Map<string, T.MeshStandardMaterial>();
   const joints: Record<string, T.Object3D> = {},
     plates = new Set<T.MeshStandardMaterial>();
   scene.traverse((o) => {
@@ -13,16 +20,25 @@ export async function character() {
       o.castShadow = true;
       o.receiveShadow = true;
       const m = o.material as T.MeshStandardMaterial;
+      materials.set(m.name, m);
       if (m.name === "plate") plates.add(m);
-      if (m.name !== "energy") m.map = noise;
+      if (m.name !== "energy") {
+        m.map = noise;
+        m.bumpMap = noise;
+        m.bumpScale = 0.0014;
+      }
+      if (["suit", "linen", "hide", "cloth"].includes(m.name))
+        m.roughness = 0.8;
     }
   });
   const core = glow(0x00fbff, 0.56);
   core.position.set(0, 0.319, 0.25);
   joints.chest.add(core);
+  const wind = streamers(joints, male);
+  const equipment = handGear(joints.foreR);
   let spread = 0;
-  let previous: Game | undefined;
-  function update(g: Game, t: number, alpha: number) {
+  let previous: Game | Journey | undefined;
+  function update(g: Game | Journey, t: number, alpha: number) {
     const { r, fight } = g,
       time = r.time,
       air = !r.ground,
@@ -43,8 +59,26 @@ export async function character() {
       o.y += (y - o.y) * smooth;
       o.z += (z - o.z) * smooth;
     }
-    for (const m of plates)
-      m.color.set([0xf4e8d0, 0xff7031, 0x26bcda][g.s.skin]);
+    const profile = "data" in g ? g.data.profile : undefined;
+    const skin = skins[profile?.skin ?? 0],
+      cloth = !profile?.skin && male ? 0x199c9b : skin.cloth;
+    equipment(profile?.weapon ?? 0, !!profile && fight.shot > 0);
+    if (profile) {
+      for (const [name, value] of Object.entries({
+        plate: male && !profile.skin ? 0x8ca4b0 : skin.plate,
+        suit: skin.suit,
+        cloth,
+        lining: cloth,
+        linen: skin.jacket,
+        energy: skin.light,
+      })) {
+        materials.get(name)?.color.set(value);
+      }
+      materials.get("energy")?.emissive.set(skin.light);
+      core.material.color.set(skin.light);
+    } else
+      for (const m of plates)
+        m.color.set([male ? 0x799aab : 0xd8cfbc, 0xff7031, 0x26bcda][g.s.skin]);
     scene.position.lerpVectors(r.prev, r.p, alpha);
     const diff = -r.facing - scene.rotation.y;
     scene.rotation.y += Math.atan2(sin(diff), Math.cos(diff)) * smooth;
@@ -60,7 +94,7 @@ export async function character() {
         ? (fight.combo === 2 ? 0.44 : 0.29) - fight.slash
         : -1;
     joints.hips.position.y =
-      0.974 +
+      0.965 +
       (air ? 0 : (0.018 - 0.074 * heel) * run + 0.008 * sin(time * 4)) -
       landing * 0.096;
     pose(
@@ -90,28 +124,17 @@ export async function character() {
       0,
       0.035 * sin(time * 3),
     );
-    pose(
-      "tail",
-      0.83 - run * 0.87 + sin(time * 9) * 0.23,
-      0.18 * sin(time * 6),
-    );
-    pose(
-      "scarf",
-      0.98 - run * 0.78 + sin(time * 10) * 0.13,
-      0.4 * sin(time * 5),
-      0.3,
-    );
+    wind(r, t, cloth, skin.light, reset);
     for (const s of [-1, 1]) {
       const k = s === 1 ? "R" : "L",
         cycle = s * swing;
       // Solve each leg against a foot path. The stance foot sweeps back
       // under the hip while the other heel lifts and passes it.
       const passing = Math.max(0, s * Math.cos(stride));
-      const ahead = cycle * 0.44 - 0.04;
-      const drop =
-        joints.hips.position.y - 0.055 - 0.125 - passing * run * 0.29;
+      const ahead = cycle * 0.33 - 0.02;
+      const drop = joints.hips.position.y - 0.055 - 0.12 - passing * run * 0.29;
       const thigh = 0.432,
-        shin = 0.417;
+        shin = 0.368;
       const knee = -Math.acos(
         clamp(
           (ahead * ahead + drop * drop - thigh * thigh - shin * shin) /
@@ -140,6 +163,7 @@ export async function character() {
         "shin" + k,
         air ? (fly ? -0.32 : s > 0 ? -1.17 + carry * 0.6 : -0.77) : knee,
       );
+      pose("foot" + k, air ? -0.15 : -(flex + knee) * 0.96);
       const arm = s > 0 && (r.rope || shooting || attack >= 0);
       pose(
         "arm" + k,
@@ -165,7 +189,8 @@ export async function character() {
         0,
         s * (0.08 + spread * (1.35 + 0.09 * sin(time * 4))),
       );
-      joints["wing" + k].scale.y = 1 + spread * 2.6;
+      joints["wing" + k].scale.y =
+        1 + spread * (2.6 + (profile?.wing ?? 0) * 0.48);
     }
     joints.blade.visible = attack >= 0 || (!air && !fight.shot);
     pose("blade", attack >= 0 ? Math.PI : 0, attack >= 0 ? -0.72 : 0.36);
@@ -173,5 +198,5 @@ export async function character() {
       (r.over ? 1.4 : 0.44) + r.energy * 0.003 + sin(time * 6) * 0.06,
     );
   }
-  return { scene, update };
+  return { scene, update, joints };
 }

@@ -19,7 +19,7 @@ const radius = 0.35,
   halfHeight = 0.48;
 const thickness = 4;
 
-function createWorld() {
+function createWorld(count: number) {
   const pairs = new J.ObjectLayerPairFilterTable(2);
   pairs.EnableCollision(TERRAIN, PLAYER);
   const layers = new J.BroadPhaseLayerInterfaceTable(2, 1);
@@ -29,7 +29,7 @@ function createWorld() {
   J.destroy(layer);
   const settings = new J.JoltSettings();
   settings.mMaxWorkerThreads = 0;
-  settings.mMaxBodies = 128;
+  settings.mMaxBodies = Math.max(128, 2 ** Math.ceil(Math.log2(count + 1)));
   settings.mMaxBodyPairs = 256;
   settings.mMaxContactConstraints = 128;
   settings.mObjectLayerPairFilter = pairs;
@@ -43,8 +43,13 @@ function createWorld() {
 }
 
 /** One physics world per course. Positions in game code refer to the feet. */
-export class Physics {
-  private readonly world = createWorld();
+class TerrainWorld {
+  protected readonly world: initJolt.JoltInterface;
+  constructor(count: number) {
+    this.world = createWorld(count);
+  }
+}
+export class Physics extends TerrainWorld {
   private readonly system = this.world.GetPhysicsSystem();
   private readonly bodies = this.system.GetBodyInterface();
   private readonly pos = new J.RVec3(0, 0, 0);
@@ -74,6 +79,7 @@ export class Physics {
     readonly decks: Deck[],
     walls: Box3[],
   ) {
+    super(decks.length + walls.length);
     this.vec.Set(0, -25, 0);
     this.system.SetGravity(this.vec);
     for (const deck of decks) {
@@ -81,7 +87,7 @@ export class Physics {
         deck.kind === "ship" ||
         deck.kind === "lift" ||
         deck.velocity.lengthSq() > 0;
-      const body = this.box(deck, thickness, moving);
+      const body = this.box(deck, deck.thickness ?? thickness, moving);
       if (moving) this.moving.push({ body, deck });
     }
     for (const b of walls) {
@@ -203,7 +209,8 @@ export class Physics {
       );
       if (!surface) continue;
       if (Math.abs(ny) < 0.3) {
-        this.wallContact = surface.kind === "wall" || this.wallContact;
+        this.wallContact =
+          surface.kind === "wall" || !!surface.thickness || this.wallContact;
         // Catch a near miss only on a deck that the capsule actually touched.
         const gap = surface.p.y - p.y;
         if (

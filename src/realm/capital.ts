@@ -1,0 +1,865 @@
+import * as T from "three";
+import { V } from "../game/movement";
+import { hues, half, rng, span, type Kingdom } from "./kingdom";
+import { foliage, stone } from "./materials";
+import { glow, TAU, noise } from "../art/mesh";
+import { waterfall } from "../art/world";
+
+type Item = { matrix: T.Matrix4; color: number };
+export function capital(map: Kingdom, scene: T.Scene) {
+  const r = rng(987),
+    leaves = foliage(),
+    leafCard = new T.PlaneGeometry(),
+    stonework = stone(),
+    box = new T.BoxGeometry(),
+    spire = new T.CylinderGeometry(0.04, 1, 1, 10),
+    drum = new T.CylinderGeometry(1, 1, 1, 12),
+    orb = new T.SphereGeometry(1, 16, 10),
+    rock = new T.DodecahedronGeometry(1),
+    crown = new T.IcosahedronGeometry(1, 1);
+  const brick = new T.MeshStandardMaterial({ map: noise, roughness: 0.8 }),
+    metal = new T.MeshStandardMaterial({
+      map: noise,
+      metalness: 0.35,
+      roughness: 0.36,
+    }),
+    light = new T.MeshBasicMaterial({ toneMapped: false });
+  const gold = 0xe4ad56,
+    cream = 0xffedce,
+    ink = 0x283953,
+    brass = 0xa66939;
+  const animation: ((t: number) => void)[] = [];
+  const batches = new Map<T.BufferGeometry, Map<T.Material, Item[]>>();
+  function add(
+    geo: T.BufferGeometry,
+    mat: T.Material,
+    color: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ) {
+    if (!batches.has(geo)) batches.set(geo, new Map());
+    const m = batches.get(geo)!;
+    if (!m.has(mat)) m.set(mat, []);
+    const matrix = new T.Matrix4()
+      .makeRotationFromEuler(new T.Euler(rx, ry, rz))
+      .scale(new V(w, h, d))
+      .setPosition(x, y, z);
+    m.get(mat)!.push({ matrix, color });
+  }
+  const ranges: { obj: T.InstancedMesh; x: number; z: number; lod: boolean }[] =
+    [];
+  function batch(district?: { x: number; z: number }, lod = false) {
+    for (const [geo, groups] of batches)
+      for (const [mat, items] of groups) {
+        const m = new T.InstancedMesh(geo, mat, items.length);
+        items.forEach(({ matrix, color }, i) => {
+          m.setMatrixAt(i, matrix);
+          m.setColorAt(i, new T.Color(color));
+        });
+        m.castShadow = mat !== light;
+        m.receiveShadow = true;
+        scene.add(m);
+        if (district)
+          ranges.push({ obj: m, x: district.x, z: district.z, lod });
+      }
+    batches.clear();
+  }
+  function tree(x: number, z: number, height: number, tone: number, y = 0) {
+    add(
+      drum,
+      brick,
+      0x513b32,
+      x,
+      y + height * 0.34,
+      z,
+      height * 0.035,
+      height * 0.69,
+      height * 0.035,
+    );
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4,
+        dx = Math.cos(a) * height * 0.21,
+        dz = Math.sin(a) * height * 0.21;
+      const h = y + height * (0.56 + r() * 0.38);
+      add(
+        crown,
+        brick,
+        tone,
+        x + dx,
+        h,
+        z + dz,
+        height * 0.19,
+        height * 0.18,
+        height * 0.21,
+        r(),
+        r(),
+      );
+      for (let j = 0; j < 4; j++) {
+        const angle = j * Math.PI * 0.5 + r() * 0.4;
+        add(
+          leafCard,
+          leaves,
+          j % 2 ? tone : tone === 0xb95376 ? 0xff90a5 : 0xa3b957,
+          x + dx + Math.sin(angle) * height * 0.14,
+          h + height * (0.05 + r() * 0.14),
+          z + dz + Math.cos(angle) * height * 0.14,
+          height * 0.68,
+          height * 0.58,
+          1,
+          -0.5 + r() * 0.47,
+          angle,
+          r() * 1.4,
+        );
+      }
+    }
+  }
+  function halo(x: number, y: number, z: number, rad: number, tilt: number) {
+    const group = new T.Group();
+    group.position.set(x, y, z);
+    scene.add(group);
+    const ring = new T.Mesh(new T.TorusGeometry(rad, 0.32, 7, 96), metal);
+    ring.rotation.x = Math.PI / 2;
+    ring.material = new T.MeshStandardMaterial({
+      color: gold,
+      emissive: 0x935020,
+      metalness: 0.45,
+    });
+    group.add(ring);
+    const rim = new T.Mesh(
+      new T.TorusGeometry(rad - 1.1, 0.09, 4, 96),
+      new T.MeshBasicMaterial({ color: 0xffebb2 }),
+    );
+    rim.rotation.x = Math.PI / 2;
+    group.add(rim);
+    for (let i = 0; i < 12; i++) {
+      const jewel = new T.Mesh(new T.OctahedronGeometry(1), ring.material);
+      jewel.position.set(
+        rad * Math.cos((i * TAU) / 12),
+        0,
+        rad * Math.sin((i * TAU) / 12),
+      );
+      jewel.scale.set(0.65, i % 3 ? 1.3 : 3.4, 0.65);
+      group.add(jewel);
+    }
+    group.rotation.z = tilt;
+    animation.push((t) => {
+      group.rotation.y = t * 0.048;
+      group.rotation.x = 0.09 * Math.sin(t * 0.32);
+    });
+  }
+  function falls(x: number, y: number, z: number, side: number, w: number) {
+    const fall = waterfall(w);
+    fall.position.set(x, y, z);
+    fall.rotation.y = side;
+    fall.scale.y = 4;
+    scene.add(fall);
+    animation.push((t) => {
+      fall.material.uniforms.t.value = t;
+    });
+  }
+  for (const d of map.districts) {
+    const { x, z, id } = d,
+      roof = hues[id];
+    add(box, stonework.plaza, 0xcebcaa, x, -0.32, z, half * 2, 0.64, half * 2);
+    add(box, brick, 0x584855, x, -19, z, half * 2 - 2, 36, half * 2 - 2);
+    for (const s of [-1, 1])
+      for (let j = 0; j < 2; j++) {
+        for (let i = -10; i <= 10; i++) {
+          const X = x + (j ? i * 21 : s * (half - 12)),
+            Z = z + (j ? s * (half - 12) : i * 21);
+          add(
+            rock,
+            brick,
+            [0x554d60, 0x685965, 0x887061][Math.floor(r() * 3)],
+            X,
+            -65 - r() * 25,
+            Z,
+            15 + r() * 7,
+            44 + r() * 21,
+            16 + r() * 6,
+            0,
+            r(),
+            0.12 * r(),
+          );
+          add(rock, brick, 0x557044, X, -5, Z, 15, 5, 15, 0, r());
+          if (i % 4 === 1) tree(X, Z, 5 + r() * 5, 0x385f46);
+        }
+        for (let t = -4; t <= 4; t++) {
+          const a = j ? 44 * t : 6 * s,
+            b = j ? 6 * s : 44 * t;
+          add(
+            box,
+            stonework.slate,
+            0xcd9556,
+            x + a,
+            0.012,
+            z + b,
+            j ? 44 : 0.38,
+            0.02,
+            j ? 0.38 : 44,
+          );
+        }
+        const fx = x + (j ? 69 : s * (half + 3)),
+          fz = z + (j ? s * (half + 3) : 69);
+        falls(fx, -95, fz, j ? (s === 1 ? 0 : Math.PI) : (s * Math.PI) / 2, 51);
+      }
+    for (const park of d.parks) {
+      add(box, stonework.slate, 0x648649, park.x, 0.012, park.z, 31, 0.03, 31);
+      for (let i = 0; i < 6; i++)
+        tree(
+          park.x + 24 * r() - 12,
+          park.z + 24 * r() - 12,
+          5 + 7 * r(),
+          id === 8 ? 0xb3566a : i % 2 ? 0x587a43 : 0x315942,
+        );
+    }
+    // Garden arcades, running water, fruit sellers and overhanging trees.
+    for (const sign of [-1, 1]) {
+      const X = x + sign * 21,
+        H = d.spire.p.y * 0.39,
+        Z = z + 4;
+      add(box, stonework.slate, cream, X, H - 2, Z, 36, 4, 26);
+      add(box, metal, gold, X, H - 1, Z, 36.54, 0.54, 26.4);
+      add(box, brick, 0x38573d, X, H + 0.05, Z + 9, 33, 0.13, 7);
+      for (let i = 0; i < 6; i++) {
+        tree(
+          X - 14 + i * 5,
+          Z + 9,
+          5 + r() * 6,
+          i % 2 ? 0x264d3c : 0x5b7d36,
+          H,
+        );
+        add(
+          rock,
+          brick,
+          0x6d6170,
+          X - 14 + i * 5,
+          H - 5,
+          Z + 10,
+          4,
+          3 + r() * 4,
+          4,
+        );
+      }
+      const cascade = waterfall(8);
+      cascade.position.set(X + sign * 10, H * 0.5, z + 18.5);
+      cascade.scale.y = H / 48;
+      scene.add(cascade);
+      animation.push((t) => (cascade.material.uniforms.t.value = t));
+      for (let j = 0; j < 6; j++) {
+        const px = x + sign * (10 + j * 4.7),
+          pz = z + 32;
+        tree(px, pz, 6 + r() * 5, j % 2 ? 0x5a8832 : 0x355438);
+        add(drum, stonework.slate, cream, px, 0.32, pz, 1.6, 0.64, 1.6);
+        add(drum, metal, gold, px, 0.61, pz, 1.71, 0.09, 1.71);
+        for (let q = 0; q < 12; q++)
+          add(
+            rock,
+            brick,
+            q % 3 === 0 ? 0xf09885 : 0x51702f,
+            px + Math.cos(q) * 1.2,
+            0.98,
+            pz + Math.sin(q) * 1.2,
+            0.53,
+            0.48,
+            0.48,
+            r(),
+            r(),
+          );
+      }
+      for (let j = 0; j < 5; j++) {
+        const gx = x + sign * (10 + j * 5.7),
+          gz = z + 46;
+        const cloth = [roof, 0x9c3547, 0x248578, 0xc47132, 0x335072][j];
+        for (const m of [-1, 1])
+          for (const q of [-1, 1])
+            add(box, brick, 0x593a2e, gx + m * 2, 1.5, gz + q, 0.11, 3, 0.11);
+        for (let m = 0; m < 9; m++) {
+          const col = m % 2 ? cream : cloth;
+          add(
+            box,
+            brick,
+            col,
+            gx + (m - 4) * 0.52,
+            3,
+            gz,
+            0.53,
+            0.12,
+            3.3,
+            -0.2,
+          );
+          add(
+            box,
+            brick,
+            col,
+            gx + (m - 4) * 0.52,
+            2.55,
+            gz - 1.6,
+            0.52,
+            0.37,
+            0.09,
+          );
+        }
+        add(box, brick, 0x7d4929, gx, 0.49, gz - 0.45, 4.22, 0.98, 1.09);
+        for (let m = 0; m < 13; m++)
+          add(
+            rock,
+            brick,
+            [0x9fc242, 0xd8442e, 0xf59331][m % 3],
+            gx + (m - 6) * 0.29,
+            1.13 + r() * 0.15,
+            gz - 0.52 + r() * 0.29,
+            0.21,
+            0.23,
+            0.22,
+          );
+      }
+    }
+    for (const h of d.houses) {
+      const b = h.base,
+        { x: X, y: H, z: Z } = b.p,
+        w = b.w * 2,
+        l = b.d * 2;
+      const wall =
+        h.style >= 6
+          ? 0xfffaff
+          : [0xfff2d4, 0xdeb9a2, 0xfff8ee, 0xbcadad, 0xf2d8ba][
+              Math.floor(r() * 5)
+            ];
+      const tile =
+        h.style >= 6
+          ? 0x233e58
+          : r() < 0.48
+            ? roof
+            : [0x3a536a, 0x526674, 0x6f4750, 0x2f5452][Math.floor(4 * r())];
+      const palace = h.style === 7;
+      add(
+        box,
+        palace ? stonework.slate : stonework.facade,
+        palace ? 0xf7eacb : wall,
+        X,
+        H / 2,
+        Z,
+        w,
+        H,
+        l,
+      );
+      if (palace || h.style === 0 || (H > 47 && h.style !== 6)) {
+        const wings = palace ? 6 : 3;
+        for (const side of [-1, 1])
+          for (let i = 0; i < wings; i++) {
+            const px = X + (i / (wings - 1) - 0.5) * (w - 4),
+              pz = Z + side * (l / 2 + 0.28);
+            const tall = H * (0.82 + Math.cos(i * 1.7) * 0.06);
+            add(box, brick, ink, px, H * 0.5, pz, 1.7, tall, 0.71);
+            add(
+              box,
+              light,
+              palace ? 0xa7faff : 0xffce8f,
+              px,
+              H * 0.59,
+              pz + side * 0.42,
+              0.37,
+              tall * 0.66,
+              0.24,
+            );
+            for (const t of [-1, 1]) {
+              add(
+                drum,
+                brick,
+                cream,
+                px + t * 0.96,
+                H * 0.5,
+                pz,
+                0.39,
+                H,
+                0.39,
+              );
+              if (Math.abs(px - X) > 4)
+                add(
+                  spire,
+                  metal,
+                  gold,
+                  px + t * 0.96,
+                  H + 1.69,
+                  pz,
+                  0.42,
+                  3.45,
+                  0.42,
+                );
+            }
+          }
+        for (const y of [H * 0.26, H * 0.48, H * 0.73, H * 0.91]) {
+          add(box, metal, gold, X, y, Z, w + 2.25, 0.48, l + 2.25);
+          add(box, brick, cream, X, y - 0.72, Z, w + 2.04, 0.92, l + 2.04);
+        }
+      }
+      if (palace) {
+        for (const sign of [-1, 1]) {
+          const ax = X + sign * 6;
+          add(
+            box,
+            brick,
+            roof,
+            ax,
+            H * 0.71,
+            Z + l / 2 + 1.42,
+            4.8,
+            H * 0.31,
+            0.25,
+          );
+          add(
+            box,
+            metal,
+            gold,
+            ax,
+            H * 0.72,
+            Z + l / 2 + 1.63,
+            2.9,
+            2.9,
+            0.34,
+            0,
+            0,
+            Math.PI / 4,
+          );
+          add(box, metal, gold, ax, H * 0.69, Z + l / 2 + 1.62, 0.28, 23, 0.27);
+        }
+        const disc = new T.Mesh(
+          new T.TorusGeometry(7, 0.45, 10, 64),
+          new T.MeshStandardMaterial({ color: gold, emissive: 0x93521a }),
+        );
+        disc.position.set(X, H * 0.63, Z + l * 0.5 + 2.1);
+        scene.add(disc);
+        add(
+          orb,
+          light,
+          0x73ffff,
+          X,
+          H * 0.63,
+          Z + l * 0.5 + 2.3,
+          2.45,
+          2.45,
+          1.32,
+        );
+        const lum = glow(0x37ffff, 22);
+        lum.position.set(X, H * 0.63, Z + l * 0.5 + 4);
+        scene.add(lum);
+      }
+      if (h.style === 2 || h.style === 4) {
+        const edge = Z + l / 2;
+        for (const y of [H * 0.48, H * 0.79]) {
+          add(box, brick, cream, X, y, edge + 0.48, w + 0.8, 0.49, 2.17);
+          add(box, metal, brass, X, y + 0.85, edge + 1.4, w, 0.09, 0.12);
+          for (let j = -4; j <= 4; j++)
+            add(
+              box,
+              metal,
+              ink,
+              X + (j * w) / 8,
+              y + 0.46,
+              edge + 1.38,
+              0.085,
+              0.91,
+              0.085,
+            );
+        }
+      }
+      if (h.style === 6) {
+        for (const sign of [-1, 1]) {
+          add(box, brick, cream, X + 5.6 * sign, H + 0.29, Z, 2.4, 0.59, 13);
+          for (let j = 0; j < 6; j++)
+            tree(
+              X + 4.85 * sign,
+              Z + 5 - j * 2.01,
+              2.9 + 0.7 * r(),
+              0x41724c,
+              H + 0.28,
+            );
+        }
+        for (const sign of [-1, 1])
+          for (let n = 0; n < 4; n++) {
+            const px = X + sign * (w / 2 - 0.35),
+              pz = Z + 5 - n * 3.1;
+            add(drum, metal, gold, px, H + 0.48, pz, 0.24, 1, 0.24);
+            add(orb, light, 0x8ffaff, px, H + 1.02, pz, 0.21, 0.27, 0.21);
+            add(
+              box,
+              metal,
+              gold,
+              X + sign * 2.9,
+              H + 0.074,
+              pz,
+              0.09,
+              0.04,
+              3.1,
+            );
+          }
+        add(drum, metal, gold, X, H + 0.047, Z - 4.77, 2.07, 0.006, 2.07);
+        add(drum, brick, ink, X, H + 0.053, Z - 4.77, 1.85, 0.006, 1.85);
+        add(drum, light, 0x6feef6, X, H + 0.059, Z - 4.77, 1.52, 0.006, 1.52);
+        add(drum, brick, ink, X, H + 0.065, Z - 4.77, 1.44, 0.006, 1.44);
+      }
+      add(box, stonework.slate, tile, X, H - 0.27, Z, w + 0.7, 0.55, l + 0.7);
+      for (const [y, offset, col, thick] of [
+        [H - 0.66, 1.12, gold, 0.2],
+        [H - 1.15, 0.5, ink, 0.7],
+        [0.65, 0.23, 0x76635b, 1.3],
+        [4, 0.8, cream, 0.27],
+      ]) {
+        add(box, brick, col, X, y, Z, w + offset, thick, l + offset);
+      }
+      for (const sign of [-1, 1]) {
+        add(
+          box,
+          metal,
+          gold,
+          X + sign * (w / 2 - 0.28),
+          H + 0.045,
+          Z,
+          0.135,
+          0.07,
+          l,
+        );
+        add(
+          box,
+          metal,
+          gold,
+          X,
+          H + 0.045,
+          Z + sign * (l / 2 - 0.28),
+          w,
+          0.07,
+          0.135,
+        );
+        for (const end of [-1, 1]) {
+          const ax = X + sign * (w * 0.5 - 0.24),
+            az = Z + end * (l * 0.5 - 0.24);
+          add(box, brick, cream, ax, H / 2, az, 1, H, 1);
+          add(box, metal, gold, ax, H - 0.4, az, 1.28, 1.26, 1.28);
+          if (h.style === 7 || h.style === 0) {
+            add(drum, brick, cream, ax, H * 0.53, az, 1.22, H * 1.07, 1.22);
+            add(spire, metal, tile, ax, H * 1.065 + 3.45, az, 1.65, 7, 1.65);
+            add(spire, metal, gold, ax, H * 1.065 + 6.85, az, 0.4, 2, 0.4);
+          }
+        }
+        // Scalloped shop awnings and lanterns face the pedestrian lanes.
+        const z0 = Z + sign * (l / 2 + 1.1);
+        add(
+          box,
+          brick,
+          ink,
+          X,
+          1.83,
+          Z + sign * (l / 2 + 0.06),
+          2.24,
+          3.65,
+          0.19,
+        );
+        add(
+          box,
+          metal,
+          brass,
+          X,
+          1.68,
+          Z + sign * (l / 2 + 0.18),
+          1.89,
+          3.36,
+          0.17,
+        );
+        add(box, brick, tile, X, 3.83, z0, 8, 0.2, 2.62, 0.27 * sign);
+        add(box, metal, gold, X, 3.43, z0 + sign * 1.2, 8.05, 0.21, 0.18);
+        for (const u of [-1, 1]) {
+          add(
+            box,
+            metal,
+            ink,
+            X + u * 3.8,
+            1.74,
+            z0 + sign * 0.99,
+            0.105,
+            3.5,
+            0.105,
+          );
+          add(
+            drum,
+            light,
+            0xffcf81,
+            X + u * 3.52,
+            2.75,
+            z0 + sign * 0.96,
+            0.174,
+            0.55,
+            0.174,
+          );
+        }
+        if (h.style === 4 || h.style === 2) {
+          add(
+            box,
+            brick,
+            roof,
+            X + sign * (w / 2 + 0.076),
+            H - 5,
+            Z,
+            0.19,
+            6,
+            2.08,
+          );
+          add(
+            box,
+            metal,
+            gold,
+            X + sign * (w / 2 + 0.2),
+            H - 4,
+            Z,
+            0.09,
+            1.1,
+            1.1,
+            Math.PI / 4,
+          );
+        }
+      }
+      if (h.top) {
+        const R = h.top.w,
+          high = H + h.roof * 0.62;
+        add(drum, brick, cream, X, H + h.roof * 0.31, Z, R, h.roof * 0.62, R);
+        for (let i = 0; i < 10; i++) {
+          const a = (i * TAU) / 10;
+          add(
+            box,
+            brick,
+            ink,
+            X + R * Math.cos(a),
+            H + h.roof * 0.33,
+            Z + R * Math.sin(a),
+            0.36,
+            h.roof * 0.47,
+            1.25,
+            0,
+            -a,
+          );
+          add(
+            box,
+            light,
+            0xffc579,
+            X + (R + 0.2) * Math.cos(a),
+            H + h.roof * 0.37,
+            Z + (R + 0.2) * Math.sin(a),
+            0.11,
+            h.roof * 0.31,
+            0.45,
+            0,
+            -a,
+          );
+        }
+        add(drum, metal, gold, X, high - 0.17, Z, R * 1.19, 0.56, R * 1.19);
+        if (h.style === 1 || h.style === 7)
+          add(orb, metal, tile, X, high, Z, R * 1.1, R * 1.26, R * 1.1);
+        else
+          add(
+            spire,
+            metal,
+            tile,
+            X,
+            high + h.roof * 0.19,
+            Z,
+            R * 1.19,
+            h.roof * 0.38,
+            R * 1.19,
+          );
+        add(spire, metal, gold, X, H + h.roof, Z, 0.72, 6, 0.72);
+        if (h.style === 7) {
+          add(drum, light, 0x73ffff, X, H + 106, Z, 0.47, 212, 0.47);
+          const g = glow(0x34faff, 30);
+          g.position.set(X, H + 27, Z);
+          scene.add(g);
+          halo(X, H + 33, Z, 36, 0.17);
+          halo(X, H + 43, Z, 21, -0.27);
+        }
+      } else if (h.style !== 6) {
+        if (h.style === 4 || id === 3) {
+          for (const side of [-1, 1]) {
+            add(
+              box,
+              brick,
+              0x506838,
+              X + w * 0.32 * side,
+              H + 0.25,
+              Z,
+              3.6,
+              0.53,
+              l * 0.77,
+            );
+            for (let n = -1; n <= 1; n++)
+              tree(
+                X + w * 0.32 * side,
+                Z + n * l * 0.25,
+                4.2 + r() * 4,
+                id === 8 ? 0xb95376 : 0x43703a,
+                H + 0.28,
+              );
+          }
+        }
+        // A low slate mansard leaves a clear landing court on the roof.
+        for (const side of [-1, 1]) {
+          add(
+            box,
+            stonework.slate,
+            tile,
+            X + side * (w * 0.5 - 1.5),
+            H + 0.48,
+            Z,
+            3.2,
+            0.28,
+            l,
+            0,
+            0,
+            -side * 0.31,
+          );
+          add(
+            box,
+            stonework.slate,
+            tile,
+            X,
+            H + 0.48,
+            Z + side * (l * 0.5 - 1.5),
+            w - 5.3,
+            0.28,
+            3.2,
+            side * 0.31,
+          );
+        }
+        add(
+          box,
+          brick,
+          0x876e62,
+          X + w * 0.28,
+          H + 1.34,
+          Z - l * 0.24,
+          1.23,
+          2.68,
+          1.2,
+        );
+        add(
+          box,
+          brick,
+          cream,
+          X + w * 0.28,
+          H + 2.65,
+          Z - l * 0.24,
+          1.5,
+          0.29,
+          1.5,
+        );
+      }
+    }
+    for (let i = -4; i <= 4; i++)
+      for (const s of [-1, 1]) {
+        if (i === 0 || i === 3) continue;
+        for (const j of [0, 1])
+          tree(
+            x + (j ? 44 * i : s * 7),
+            z + (j ? s * 7 : 44 * i),
+            6 + r() * 5,
+            id === 8 ? 0xb95376 : i % 2 ? 0x51753b : 0x265447,
+          );
+      }
+    batch(d);
+    add(box, brick, 0x70687a, x, -23, z, half * 2, 46, half * 2);
+    for (const h of d.houses) {
+      const b = h.base;
+      add(
+        box,
+        stonework.facade,
+        0xbbb2ba,
+        b.p.x,
+        b.p.y / 2,
+        b.p.z,
+        b.w * 2,
+        b.p.y,
+        b.d * 2,
+      );
+      if (h.top)
+        add(
+          spire,
+          metal,
+          roof,
+          b.p.x,
+          b.p.y + h.roof * 0.5,
+          b.p.z,
+          b.w * 0.62,
+          h.roof,
+          b.w * 0.62,
+        );
+    }
+    batch(d, true);
+  }
+  for (const bridge of map.bridges) {
+    const { x, z } = bridge.p,
+      horizontal = bridge.w > bridge.d;
+    add(box, stonework.plaza, cream, x, -2, z, bridge.w * 2, 4, bridge.d * 2);
+    for (const s of [-1, 1]) {
+      add(
+        box,
+        metal,
+        gold,
+        x + (horizontal ? 0 : s * 6.8),
+        0.23,
+        z + (horizontal ? s * 6.8 : 0),
+        horizontal ? 78 : 0.45,
+        0.53,
+        horizontal ? 0.45 : 78,
+      );
+      for (const i of [-29, 0, 29]) {
+        const X = x + (horizontal ? i : s * 6.5),
+          Z = z + (horizontal ? s * 6.5 : i);
+        add(drum, brick, cream, X, -12, Z, 2, 43, 2);
+        add(spire, metal, gold, X, 12, Z, 2, 5, 2);
+      }
+    }
+  }
+  for (let i = 0; i < 170; i++) {
+    const a = r() * TAU,
+      rad =
+        (span + 410 + r() * 365) /
+        Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))),
+      x = Math.cos(a) * rad,
+      z = Math.sin(a) * rad,
+      h = r() * 182 - 40,
+      w = 13 + r() * 59;
+    add(rock, brick, 0x675e75, x, h - 64, z, w, 68, w, 0.13, r());
+    add(rock, brick, 0x476c50, x, h - 5, z, w * 0.85, 13, w * 0.84);
+    for (let j = 0; j < 6; j++)
+      add(
+        spire,
+        brick,
+        j % 3 ? cream : gold,
+        x + (r() - 0.5) * w,
+        h + 14,
+        z + (r() - 0.5) * w,
+        5,
+        30 + r() * 65,
+        5,
+      );
+  }
+  batch();
+  return {
+    update(t: number, p: V) {
+      for (const entry of ranges) {
+        const far = Math.hypot(entry.x - p.x, entry.z - p.z) > 420;
+        entry.obj.visible = far === entry.lod;
+      }
+      for (const fn of animation) fn(t);
+    },
+    dispose() {
+      leaves.map?.dispose();
+      stonework.maps.forEach((m) => m.dispose());
+    },
+  };
+}

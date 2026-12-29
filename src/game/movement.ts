@@ -9,6 +9,7 @@ export interface Deck {
   d: number;
   velocity: V;
   kind: string;
+  thickness?: number;
 }
 export const deck = (
   x: number,

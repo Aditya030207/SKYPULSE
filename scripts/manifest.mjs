@@ -110,11 +110,21 @@ fs.writeFileSync(
       pipeline: {
         cost: "No Meshy credits or purchases used",
         geometry:
-          "One articulated GLB at 1.84 m, indexed UV meshes with rigid joint transforms. Environment meshes generated per route. Target 500k visible triangles and under 500 calls. Distance culling instead of separate GLB LODs.",
+          "Two articulated hero GLBs, indexed UV meshes with rigid joint transforms. Environment meshes generated per route. Target 500k visible triangles and under 500 calls. Distance culling instead of separate GLB LODs.",
         animation:
           "Runtime joint blending, shader time and moving transforms. No external clip loader.",
         delivery:
-          "Two GLBs, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript.",
+          "Three GLBs, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript.",
+      },
+      openWorld: {
+        source: "assets-source/runner.py",
+        editable: ["assets-source/runner.blend", "assets-source/cael.blend"],
+        additionalModel: "public/assets/cael.glb",
+        additionalBytes: fs.statSync("public/assets/cael.glb").size,
+        runtime: ["src/realm", "src/art/wind.ts"],
+        provenance:
+          "Original Blender hero and procedural environment. No paid assets.",
+        coverage: "scripts/realm.mjs",
       },
       sceneryAndMachines: {
         source: "assets-source/utopia.py",

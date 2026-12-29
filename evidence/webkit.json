@@ -2,8 +2,8 @@
   "browser": "webkit",
   "errors": [],
   "timings": {
-    "menuMs": 554,
-    "firstRenderMs": 637
+    "menuMs": 550,
+    "firstRenderMs": 1672
   },
   "version": "27.2",
   "pointerLock": false,

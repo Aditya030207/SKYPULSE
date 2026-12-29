@@ -2,8 +2,8 @@
   "browser": "firefox",
   "errors": [],
   "timings": {
-    "menuMs": 613,
-    "firstRenderMs": 1300
+    "menuMs": 525,
+    "firstRenderMs": 1159
   },
   "version": "162.0.1",
   "pointerLock": true,

@@ -1,3 +1,10 @@
+import {
+  type Profile,
+  health,
+  light,
+  physical,
+  weapons,
+} from "../realm/loadout";
 import { V, Runner, aim, dt, clamp, type Keys, inside } from "./movement";
 import { type MapData, Enemy, types } from "./levels";
 import { type Save, abilities, costs } from "./progress";
@@ -32,9 +39,10 @@ export class Combat {
   freeze = 0;
   constructor(
     public r: Runner,
-    public map: MapData,
+    public map: Pick<MapData, "mobs">,
     public save: Save,
     public kill: (e: Enemy) => void,
+    public profile?: Profile,
   ) {}
   get enemies() {
     return this.map.mobs.filter((m) => m.active && m.hp > 0);
@@ -141,7 +149,7 @@ export class Combat {
     if (!m.hp) {
       this.kill(m);
       r.gain(13);
-      r.hp = Math.min(100, r.hp + 12);
+      r.hp = Math.min(health(this.profile), r.hp + 12);
     }
   }
   damage(n: number, source: V) {
@@ -149,7 +157,12 @@ export class Combat {
     if (r.immune || r.hp <= 0) return;
     r.hp = Math.max(
       0,
-      r.hp - Math.round(n * (r.skills.includes("Plating") ? 0.7 : 1)),
+      r.hp -
+        Math.round(
+          n *
+            (1 - (this.profile?.stats[1] ?? 0) * 0.06) *
+            (r.skills.includes("Plating") ? 0.7 : 1),
+        ),
     );
     r.immune = 0.85;
     r.stun = 0.15;
@@ -164,7 +177,9 @@ export class Combat {
   fire(p: V, dir: V, damage: number, bad: boolean) {
     this.bolts.push({
       p: p.clone(),
-      v: dir.normalize().multiplyScalar(bad ? 24 : 68),
+      v: dir
+        .normalize()
+        .multiplyScalar(bad ? 24 : weapons[this.profile?.weapon ?? 0].speed),
       damage,
       bad,
       time: bad ? 3 : 0.8,
@@ -202,15 +217,18 @@ export class Combat {
       for (const m of this.enemies) {
         const v = m.p.clone().sub(c);
         if (
-          v.length() < 4.1 + m.radius &&
+          v.length() < 4.1 + m.radius + (this.profile?.stats[0] ?? 0) * 0.4 &&
           v.normalize().dot(dir) > -0.3 &&
           this.r.physics.clearance(c, m.p) >= m.p.distanceTo(c) - 0.3
         ) {
           this.hit(
             m,
-            (this.combo === 2 ? 46 : 29) *
-              (r.skills.includes("Edge") ? 1.5 : 1) +
-              Math.min(18, r.speed),
+            physical(
+              (this.combo === 2 ? 46 : 29) *
+                (r.skills.includes("Edge") ? 1.5 : 1) +
+                Math.min(18, r.speed),
+              this.profile,
+            ),
             this.combo === 2,
           );
           this.freeze = 0.042;
@@ -218,17 +236,24 @@ export class Combat {
       }
     }
     if ((hit.has("shoot") || down.has("shoot")) && !this.shot) {
-      this.shot = 0.21;
+      const id = this.profile?.weapon ?? 0,
+        weapon = weapons[id];
+      this.shot = weapon.gap;
       r.facing = k.yaw;
       const target = this.nearest(k);
-      this.fire(
-        c.clone().add(new V(0, 0.17, 0)),
-        target ? target.p.clone().sub(c) : dir.clone(),
-        r.skills.includes("Barrel") ? 30 : 20,
-        false,
-      );
+      const direction = target ? target.p.clone().sub(c) : dir.clone();
+      for (const angle of id === 1 ? [-0.16, 0, 0.16] : [0]) {
+        this.fire(
+          c.clone().add(new V(0, 0.17, 0)),
+          angle
+            ? direction.clone().applyAxisAngle(new V(0, 1, 0), angle)
+            : direction,
+          light(r.skills.includes("Barrel") ? 30 : weapon.damage, this.profile),
+          false,
+        );
+      }
     }
-    if (hit.has("power") && !this.power) {
+    if (!this.profile && hit.has("power") && !this.power) {
       const a = save.ability;
       if (r.spend(a === 3 ? r.max : costs[a])) {
         this.power = [1.25, 3, 4, 10][a];
