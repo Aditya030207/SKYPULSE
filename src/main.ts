@@ -1,0 +1,147 @@
+import './ui/style.css'
+import {World} from './art/world'
+import {keys,dt,clamp} from './game/movement'
+import {Game,clock} from './game/game'
+import {type Save,regions,preferences,abilities,skills,buy,blank,read,write,decode,defaults} from './game/progress'
+import {icon} from './ui/icons'
+import {hud,display} from './ui/hud'
+import {Mix} from './audio'
+const menu=document.querySelector<HTMLElement>('#menu')!,overlay=document.querySelector<HTMLElement>('#hud')!,o=preferences(),audio=new Mix(o),k=keys()
+let world:World,game:Game,screen='home',binding='',saved=decode(read('slot')),muted=read('muted')==='true',volume=o.master||.8,locked=false
+if(muted)o.master=0
+const action=(cmd:string,label:string,symbol:string,main=false)=>`<button data-do="${cmd}" class="action ${main?'primary':''}">${icon(symbol)}${label}</button>`
+const small=(cmd:string,label:string)=>`<button class="small" data-do="${cmd}">${label}</button>`
+const chip=(cmd:string,text:string,active=false)=>`<button class="chip ${active?'active':''}" data-do="${cmd}">${text}</button>`
+const setOptions=()=>{write('settings',{...o,master:muted?volume:o.master});write('muted',muted);audio.update()}
+function save(){if(game){saved=game.s;if(!write('slot',saved))game.say('Local storage unavailable · progress is temporary')}}
+const labels:Record<string,string>={power:'Pulse ability',use:'Interact',track:'Boss camera',trial:'Start / retry trial',shoot:'Gauntlet',gear:'Equipment',sprint:'Sprint / dash',jump:'Jump / glide',grapple:'Grapple',blade:'Stormblade'}
+let submenu='home'
+function reset(){k.down.clear();k.hit.clear()}
+function page(id:string){
+ if(screen==='play'){save();reset();locked=false;document.exitPointerLock?.()}
+ screen=id;binding='';menu.hidden=false;overlay.hidden=true;menu.className=id==='home'?'home':''
+ audio.active=false;audio.update()
+ if(id==='home'){
+ audio.track='flight';audio.update()
+ menu.innerHTML=`<section class="front"><div class="brand" role="img" aria-label="SkyPulse Beyond the Storm"><div class="crest"><img src="./mark.svg" alt=""></div><div class="word"><span>SKY</span><span>PULSE</span></div><div class="subtitle">BEYOND THE STORM</div></div>
+ <nav>${saved?action('continue',saved.won?'Replay':'Continue','play',true):''}${action('new','New Game',saved?'restart':'play',!saved)}${action('controls','Controls','controls') }${action('settings','Settings','gear')}${action('credits','Credits','credits')}</nav></section>
+ <footer><button data-do="sound">${icon(muted?'mute':'sound')} Sound ${muted?'off':'on'}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>V 1.0</small></footer>`
+ if(!o.reduced)for(let i=0;i<25;i++)menu.insertAdjacentHTML('beforeend',`<i class="flare" style="left:${Math.random()*96}%;bottom:${Math.random()*90-16}%;animation-delay:-${Math.random()*9}s"></i>`)
+ submenu='home';return
+ }
+ let title='',body='',back='back',note='SKYPULSE &nbsp; / &nbsp; BEYOND THE STORM',wide=false
+ if(id==='pause'){
+ submenu='pause';title='Paused';note=regions[game.s.region]
+ body='<nav>'+action('resume','Resume','play',true)+action('retry',game.trial>=0?'Leave trial':'Restart checkpoint','restart')+action('gear','Equipment','bolt')+action('controls','Controls','controls')+action('settings','Settings','gear')+action('home','Main menu','back')+'</nav>';back=''
+ }else if(id==='reset'){
+ title='Start over?';body='<p>A new game replaces your campaign, upgrades and trial records on this browser.</p>'+action('start','Replace save','restart',true)
+ }else if(id==='credits'){
+ title='Credits';body='<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Character built in Blender. Game powered by Three.js.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>'
+ }else if(id==='controls'){
+ title='Controls';wide=true;body='<p>Move the mouse to aim, or drag if capture is unavailable. Jump twice, latch onto the cyan rings and release to carry speed. Click a binding to change it.</p><div class="grid">'+Object.entries(o.bindings).map(([a,b])=>chip('key:'+a,(labels[a]||a.charAt(0).toUpperCase()+a.slice(1))+'<kbd>'+display(b)+'</kbd>')).join('')+'</div><p>Escape pauses or returns. Arrow keys turn the camera.</p>'+small('default','Reset controls')
+ }else if(id==='settings'){
+ title='Settings';wide=true
+ body='<div class="grid">'+[['quality','Graphics'],['fov','Field of view',45,94,1],['sensitivity','Look speed',.2,3,.1],['offset','Shoulder offset'],['invert','Invert Y'],['toggle','Toggle sprint'],['reduced','Reduce motion'],['master','Master volume'],['music','Music'],['effects','Effects'],['ambient','Ambience']].map(([key,name,min=0,max=1,step=.05])=>{
+ const val=o[key as keyof typeof o]
+ return `<label class="row">${name} ${key==='quality'?'<select data-opt="quality">'+['Low','Medium','High','Ultra'].map((x,i)=>'<option value="'+i+'" '+(i===val?'selected':'')+'>'+x+'</option>').join('')+'</select>':typeof val==='boolean'?`<input type="checkbox" data-opt="${key}" ${val?'checked':''}>`:`<input type="range" data-opt="${key}" min="${min}" max="${max}" step="${step}" value="${val}">`}</label>`
+ }).join('')+'</div>'
+ }else if(id==='gear'){
+ const s=game.s;wide=true;note=s.shards+' FRAGMENTS  /  '+regions[s.region];title='Equipment'
+ body=`<p>Stormblade &nbsp; / &nbsp; Gauntlet &nbsp; / &nbsp; Grapple ${game.r.wings?' &nbsp; / &nbsp; Glide Wings':''}</p><div class="grid">${abilities.map((a,i)=>chip('ability:'+i,`<span>${a}<br><small>${['Kinetic shock','Stun nearby foes','Place a grapple point','Six seconds of boost'][i]}</small></span><b>${i>s.reach?'Locked':i===s.ability?'Equipped':['25','40','30','Full'][i]}</b>`,s.ability===i)).join('')}</div>`
+ for(let j=0;j<3;j++)body+='<h3>'+['Traversal','Combat','Pulse technology'][j]+'</h3><div class="grid">'+skills.slice(j*4,j*4+4).map(([name,desc],i)=>chip('buy:'+(j*4+i),`<span>${name} &nbsp; <small>${desc}</small></span><b>${s.skills.includes(name)?'✓':(i>=2?2:1)+' ◇'}</b>`,s.skills.includes(name))).join('')+'</div>'
+ body+=small('skin','Armor  /  '+['Ivory','Ember','Lagoon'][s.skin]);back='resume'
+ }else if(id==='clear'||id==='ending'||id==='result'){
+ const s=game.s
+ note=regions[s.region]+' &nbsp; / &nbsp; '+clock(s.elapsed)
+ title=id==='result'?(game.trial<12?'Gold':game.trial<20?'Silver':'Bronze')+' · '+clock(game.trial):id==='ending'?'The islands rise':'Route clear'
+ body=id==='result'?'<p>Personal best &nbsp; '+clock(s.bests[s.region])+'</p>'+action('trial','Run again','restart',true)+action('retry','Return to story','back'):
+ id==='ending'?`<p>The Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.</p><h3>Sky Runner &nbsp; / &nbsp; ${s.falls} recoveries</h3><p>Created by Aditya Arora · Music by Sound · Built with Three.js and Blender</p>${action('continue','Replay a region','restart',true)}${action('home','Main menu','back')}`:
+ `<p>${['Glide Wings and Storm Burst are online. A patrol ship is carrying the engine records.','Pulse Anchor acquired. The recorder points to a chain of broken storm conduits.','Overdrive unlocked. The Leviathan is drawing power from the islands to contain the storm. Break its siphons.'][s.region]}</p>${action('next',regions[s.region+1],'next',true)}`
+ back=''
+ }else if(id==='replay'){title='Replay';body='<p>Keep your upgrades and best times. Restart a route to hunt its remaining fragments.</p>'+regions.map((x,i)=>action('region:'+i,x,'play')).join('')}
+ menu.innerHTML=`<section class="panel ${wide?'wide':''}"><div class="label">${note}</div><h1>${title}</h1>${body}${back?'<div class="bottom">'+small(back,icon('back')+' Back')+'<span class="label">ESC</span></div>':''}</section>`
+}
+function resume(){
+ if(screen==='settings'||world.settings.quality!==quality)world.load(game)
+ quality=o.quality;screen='play';menu.hidden=true;overlay.hidden=false;reset();prev=performance.now();acc=0
+ audio.track=['flight','forge','storm','leviathan'][game.s.region];audio.active=true;audio.update()
+ try{world.renderer.domElement.requestPointerLock()?.catch(()=>{})}catch{}
+}
+let quality=o.quality
+function launch(s:Save){
+ game=new Game(s,save,(name,p)=>{audio.play(name,p);if(!['step','warn','miss','empty'].includes(name))world.emit(name,p)})
+ world.load(game);quality=o.quality;k.yaw=0;k.pitch=-.144;game.r.facing=0;save();resume()
+}
+function go(id:string){
+ audio.start();audio.play('ui')
+ const [cmd,param]=id.split(':'),i=Number(param)
+ if(cmd==='sound'){if(!muted)volume=o.master||.8;muted=!muted;o.master=muted?0:volume;setOptions();page('home')}
+ else if(cmd==='new')saved?page('reset'):launch(blank())
+ else if(cmd==='start')launch(blank())
+ else if(cmd==='continue'&&saved)saved.won?page('replay'):launch(saved)
+ else if(cmd==='next'||cmd==='region'){
+ const s=cmd==='next'?game.s:saved!;s.region=cmd==='next'?s.region+1:i;s.flags=[];s.cp=0;s.won=false;launch(s)
+ }else if(cmd==='retry'||cmd==='trial'){
+ game.state='play';game.trial=-1;game.respawn();k.yaw=0;k.pitch=-.15;resume();if(cmd==='trial')k.hit.add('trial')
+ }else if(cmd==='key'){page('controls');binding=param;menu.querySelector('[data-do="key:'+param+'"] kbd')!.textContent='Press a key'}
+ else if(cmd==='default'){o.bindings={...defaults};setOptions();page('controls')}
+ else if(cmd==='ability'||cmd==='buy'||cmd==='skin'){
+ const s=game.s
+ if(cmd==='buy')buy(s,i)
+ if(cmd==='ability'&&i<=s.reach)s.ability=i
+ if(cmd==='skin')s.skin=(s.skin+1)%3
+ save();page('gear')
+ }else if(cmd==='back'){if(screen==='pause'||screen==='gear')resume();else page(submenu)}
+ else if(cmd==='resume')resume()
+ else page(cmd)
+}
+menu.onclick=e=>{const b=(e.target as HTMLElement).closest('button');if(b?.dataset.do)go(b.dataset.do)}
+menu.oninput=e=>{const el=e.target as HTMLInputElement,key=el.dataset.opt;if(key){Object.assign(o,{[key]:el.type==='checkbox'?el.checked:Number(el.value)});if(key==='master'){muted=!o.master;volume=o.master||.8}setOptions()}}
+function input(code:string,down:boolean){
+ if(binding&&down){
+ if(code==='Escape'){page('controls');return}
+ if(!/^(Key[A-Z]|Digit[0-9]|ShiftLeft|ShiftRight|Space|Tab|Mouse[012])$/.test(code))return
+ const b:Record<string,string>=o.bindings,old=Object.keys(b).find(x=>b[x]===code);if(old)b[old]=b[binding]
+ b[binding]=code;setOptions();page('controls');return
+ }
+ if(down&&code==='Escape'){if(screen==='play')page('pause');else if(!['home','result','clear','ending'].includes(screen))go('back');return}
+ const act=Object.entries(o.bindings).find(([a,c])=>c===code)?.[0]||code
+ if(act==='gear'&&down&&['play','gear'].includes(screen)){screen==='gear'?resume():page('gear');return}
+ if(screen!=='play')return
+ if(down){k.hit.add(act);if(o.toggle&&act==='sprint'&&k.down.has(act))k.down.delete(act);else k.down.add(act)}
+ else if(!o.toggle||act!=='sprint')k.down.delete(act)
+}
+onkeydown=e=>{if(screen==='play'||binding||screen==='gear'&&e.code==='Tab')e.preventDefault();if(!e.repeat)input(e.code,true)}
+onkeyup=e=>input(e.code,false)
+onmousedown=e=>{if(screen==='play'||binding)input('Mouse'+e.button,true)}
+onmouseup=e=>input('Mouse'+e.button,false)
+oncontextmenu=e=>e.preventDefault()
+onmousemove=e=>{if(screen==='play'&&(document.pointerLockElement||e.buttons===1||e.buttons===4)){k.yaw+=e.movementX*.0026*o.sensitivity;k.pitch=clamp(k.pitch-e.movementY*.0024*o.sensitivity*(o.invert?-1:1),-1.1,1.05)}}
+document.onpointerlockchange=()=>{if(document.pointerLockElement)locked=true;else if(locked&&screen==='play')page('pause')}
+onblur=()=>{reset();if(screen==='play')page('pause')}
+document.onvisibilitychange=()=>{if(document.hidden&&screen==='play')page('pause')}
+onresize=()=>world?.resize()
+let prev=0,acc=0,uiTime=0
+function frame(now:number){
+ if(screen==='play'){
+ const t=clamp((now-prev)/1000,0,.1);prev=now;acc+=t
+ while(acc>=dt){
+ k.yaw+=dt*2*(Number(k.down.has('ArrowRight'))-Number(k.down.has('ArrowLeft')))
+ k.pitch=clamp(k.pitch+dt*(Number(k.down.has('ArrowUp'))-Number(k.down.has('ArrowDown'))),-1.1,1.05)
+ game.tick(k);k.hit.clear();acc-=dt
+ }
+ world.frame(game,k,t,acc/dt)
+ if(now-uiTime>25){
+ overlay.innerHTML=hud(game,k,world);uiTime=now
+ audio.yaw=k.yaw;audio.pos.copy(game.r.p);audio.wind=game.r.speed*.46;audio.update()
+ }
+ if(game.state!=='play')page(game.state)
+ }
+ requestAnimationFrame(frame)
+}
+try{
+ world=new World(o)
+ await world.init()
+ page('home');requestAnimationFrame(frame)
+}catch(err){menu.innerHTML='<div class="panel"><h1>Startup failed</h1><p>Enable WebGL 2 and reload from an HTTP server.</p></div>';console.error(err)}
+

@@ -24,7 +24,7 @@ export class Runner{
  spend(n:number){if(this.skills.includes('Circuit')&&n<this.max)n*=.8;if(this.energy<n)return false;this.energy-=n;return true}
  reset(b:Deck){this.prev.copy(this.p.copy(b.p));this.ground=b;this.rope=undefined;this.v.setScalar(0);this.jump=this.wall=this.dash=this.stun=this.over=this.buffer=this.land=0;this.hp=100;this.energy=Math.max(this.energy,55);this.immune=2;this.glide=false}
  target(k:Keys,anchors:V[],walls:Box3[]){
- const origin=this.chest,dir=aim(k);let best=.46,out:V|undefined
+ const origin=this.chest,dir=aim(k);let best=.36,out:V|undefined
  for(const a of anchors){
  const diff=a.clone().sub(origin),dist=diff.length(),score=dir.dot(diff.normalize())-.004*dist
  if(dist<2||dist>(this.skills.includes('Cable')?49:37)||score<=best||clearance(origin,a,walls)<dist-.2)continue

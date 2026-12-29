@@ -24,7 +24,7 @@ export class Game{
  if(this.alive('Guardian'))return [3,'Defeat the Heavy Guardian',false]
  return [this.map.last,'Enter the gate to '+(regions[this.s.region+1]||'home'),true]
  }
- get interact(){return this.objective[2]&&this.r.p.distanceTo(this.goal)<4.5&&!!this.r.ground}
+ get interact(){return this.objective[2]&&this.r.p.distanceTo(this.goal)<6.7&&!!this.r.ground}
  get anchors(){return [...this.map.anchors,...this.map.shipAnchors,...this.fight.enemies.filter(m=>['Ravager','Siphon','Core'].includes(m.kind)).map(m=>m.p),...(this.fight.anchor?[this.fight.anchor]:[])]}
  alive(kind:string){return this.map.mobs.some(m=>m.kind===kind&&m.hp>0)}
  has(id:string){return this.s.flags.includes(id)}
@@ -66,7 +66,7 @@ export class Game{
  const id='trial'+s.region;if(!s.loot.includes(id)){s.shards+=2;s.loot.push(id)}
  this.state='result';this.persist()
  }else this.gate++}return}
- if(i>=0&&i<=map.last&&i!==s.cp&&i<=this.objective[0]&&r.p.distanceTo(this.decks[i].p)<6){
+ if(i>=0&&i<=map.last&&i!==s.cp&&i<=this.objective[0]&&r.p.distanceTo(this.decks[i].p)<8){
  s.cp=i;r.hp=Math.min(100,r.hp+15);this.persist()
  }
  map.gems.forEach((v,i)=>{const id=s.region+'-'+i;if(!s.loot.includes(id)&&r.chest.distanceTo(v)<2.25){

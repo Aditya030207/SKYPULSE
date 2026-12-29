@@ -1,0 +1,41 @@
+import {icon} from './icons'
+import {clock,type Game} from '../game/game'
+import {abilities,costs,regions,defaults} from '../game/progress'
+import {V,type Keys,clamp} from '../game/movement'
+import type {World} from '../art/world'
+export const display=(key:string)=>({Mouse0:'LMB',Mouse2:'RMB',Mouse1:'MMB',ShiftLeft:'Shift',ShiftRight:'R Shift'}[key]||key.replace(/^Key|^Digit/,''))
+export function hud(g:Game,k:Keys,w:World){
+ const {s,r,fight:f,map}=g,bindings=w.settings.bindings
+ const key=(name:keyof typeof defaults)=>'<kbd>'+display(bindings[name])+'</kbd>'
+ const rail=(n:number)=>'<div class="rail"><i style="width:'+clamp(n*100,0,100)+'%"></i></div>'
+ const ab=s.ability
+ let html='<div class="quest"><div>0'+(s.region+1)+' &nbsp; / &nbsp; '+regions[s.region]+'</div>'+g.objective[1]+'</div><div class="bars"><div class="stat">'+icon('heart')+rail(r.hp/100)+'<span>'+r.hp+'</span></div><div class="stat">'+icon('bolt')+rail(r.energy/r.max)+'<span>'+Math.floor(r.energy)+'</span></div></div><div class="ability">'+key('power')+'<div>'+abilities[ab]+'<small>'+(f.power?f.power.toFixed(1)+' s':(ab===3?r.max:costs[ab]*(s.skills.includes('Circuit')?.8:1))+' Pulse')+'</small></div> &nbsp; '+key('gear')+' Gear</div><div class="aim"></div>'
+ function mark(p:V,str:string,cls='',edge=false){
+ const v=p.clone().project(w.camera)
+ if(v.z>1&&!edge)return
+ if(v.z>1){v.x=v.x>0?-1:1;v.y=-.1}
+ if(edge){v.x=clamp(v.x,-.91,.91);v.y=clamp(v.y,-.62,.7)}
+ html+='<div class="marker '+cls+'" style="left:'+(50+v.x*50)+'%;top:'+(50-v.y*50)+'%">'+str+'</div>'}
+ const a=r.target(k,g.anchors,map.walls),dist=g.goal.distanceTo(r.p)
+ if(!g.interact&&dist>4.5)mark(g.goal.clone().add(new V(0,3,0)),icon('gem')+'<small>'+Math.ceil(dist)+' m</small>','goal',true)
+ if(a&&!r.rope)mark(a,key('grapple'),'hook')
+ if(g.trial<0)for(const m of f.enemies){
+ if(m.p.distanceTo(r.p)>48)continue
+ mark(m.p.clone().add(new V(0,m.radius+1,0)),(m.phase==='alert'?'<b style="color:#ff7852">⚠ EVADE</b>':'')+'<div style="width:4rem;font-size:.62rem;color:#ff6347">'+rail(m.hp/m.max)+'</div>')
+ }
+ let prompt='',tip=''
+ if(g.interact)prompt=key('use')+' &nbsp; '+g.objective[1]
+ else if(r.rope)prompt=key('grapple')+' Release'
+ else if(f.enemies.some(m=>m.p.distanceTo(r.p)<18)&&g.trial<0)tip=key('blade')+' Blade &nbsp; '+key('shoot')+' Fire &nbsp; '+key('dodge')+' Dodge'
+ else if(s.region===0&&!g.has('relay')&&r.p.z> -6)tip=key('forward')+key('left')+key('back')+key('right')+' Move &nbsp; '+key('sprint')+' Sprint &nbsp; '+key('jump')+' Jump'
+ else if(!r.ground)tip=key('jump')+(r.wings?' Hold to glide':' Double jump')+' &nbsp; '+key('sprint')+' Dash'
+ else if(a)tip=key('grapple')+' Grapple &nbsp; · &nbsp; Tap again to release'
+ if(g.trial>=0)html+='<div class="trial">'+clock(g.trial)+' &nbsp; '+key('trial')+' Restart</div>'
+ else if(s.region===3&&g.phase>0&&g.phase<3){
+ const list=f.enemies.filter(m=>m.kind==='Core'||m.kind==='Siphon')
+ html+='<div class="boss">Storm Leviathan &nbsp; / &nbsp; '+(g.phase===1?'Siphons':'Exposed core')+rail(list.reduce((n,m)=>n+m.hp,0)/(g.phase===1?204:244))+'</div>'
+ }else html+='<div class="trial">'+icon('gem')+' '+s.shards+' &nbsp; · &nbsp; '+key('trial')+' Trial</div>'
+ if(f.hurt>0)html+='<div class="hurt" style="transform:translate(-50%,-50%) rotate('+(f.direction-k.yaw)+'rad)"></div>'
+ if(g.death>0)return '<div class="notice">Signal lost &nbsp; / &nbsp; Returning to checkpoint</div>'
+ return html+(prompt?'<div class="prompt">'+prompt+'</div>':'')+(tip?'<div class="hint">'+tip+'</div>':'')+(g.noticeTime>0?'<div class="notice">'+g.notice+'</div>':'')
+}
