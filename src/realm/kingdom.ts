@@ -66,6 +66,12 @@ export function buildKingdom() {
       throw new Error("Invalid kingdom solid");
     const base = deck(x, y, z, w, d, kind);
     base.thickness = thickness;
+    base.surface =
+      kind === "skyway" || kind === "bridge"
+        ? "metal"
+        : kind === "lantern"
+          ? "glass"
+          : "concrete";
     decks.push(base);
     return base;
   }
@@ -88,6 +94,8 @@ export function buildKingdom() {
       roof = 0,
     ) {
       const base = solid(X, h, Z, w, d, h, "roof");
+      if (style === 1) base.surface = "metal";
+      if (style === 4) base.surface = "glass";
       houses.push({ base, style, roof, ward: id });
       for (const side of [-1, 1])
         for (const end of [-1, 1])

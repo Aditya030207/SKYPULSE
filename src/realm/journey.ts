@@ -1,4 +1,6 @@
-import { carve, reel, steerDive } from "./tether";
+import { REALISM_CONFIG as cfg, type Surface } from "../realism";
+import { flyWing, drag, grip, rebound, Mantle } from "./traversal";
+import { Cable, carve, reel, sling, steerDive } from "./tether";
 import { customs, residentsPerWard } from "./customs";
 import { Combat } from "../game/combat";
 import { Enemy } from "../game/levels";
@@ -67,7 +69,14 @@ const tales = [
   "Four seals hide on the outer roofs. The fifth waits on the palace terrace.",
   "The bridges all lead home. Follow the gold in the paving.",
 ];
+const { rope: C, flight: F, parkour: P } = cfg;
 export class Journey {
+  readonly cable = new Cable();
+  readonly mantle = new Mantle();
+  surface: Surface = "concrete";
+  slide = 0;
+  impact = 0;
+  private powered = false;
   map = buildKingdom();
   r = new Runner(this.map.decks);
   people = crowd();
@@ -224,8 +233,12 @@ export class Journey {
     this.fight.clearAttacks();
     this.fight.focus = undefined;
     this.fight.slash = this.fight.shot = this.fight.hurt = 0;
+    this.mantle.active = false;
+    this.slide = this.impact = 0;
+    this.cable.reset(this.r.chest);
     this.spawn = street ? d.ground : d.gate;
     this.r.reset(this.spawn);
+    this.surface = this.spawn.surface ?? "concrete";
     this.r.hp = health(this.data.profile);
     if (street) this.r.p.z += 39;
     else this.r.p.z -= 5.5;
@@ -434,10 +447,12 @@ export class Journey {
     this.hookSide =
       (choice.x - eye.x) * -dir.z + (choice.z - eye.z) * dir.x >= 0 ? 1 : -1;
     r.rope = choice;
+    this.cable.reset(eye);
+    this.powered = false;
     r.length = eye.distanceTo(choice);
     this.occluded = 0;
     this.shotAge = 0;
-    this.shotTime = clamp(r.length / 390, 0.055, 0.182);
+    this.shotTime = clamp(r.length / C.shotSpeed, C.minShotTime, C.maxShotTime);
     this.lastAnchor = choice;
     this.catchAge = 1;
     this.held = true;
@@ -454,22 +469,31 @@ export class Journey {
     const r = this.r;
     if (!r.rope) return;
     if (boost && this.shotProgress === 1) {
-      const lift = clamp(r.v.y / 22, 0, 1);
-      this.chain = Math.min(5, this.chain + 1);
-      // Time the release near the bottom of the arc to gain altitude.
-      const sweet = clamp(1 - Math.abs(r.v.y - 3) / 20, 0, 1);
-      const bonus =
-        sweet * (5 + this.chain * 0.9) * clamp((67 - this.speed) / 23, 0, 1);
-      const tangent = r.v.clone().setY(0);
-      r.v.addScaledVector(
-        tangent.lengthSq() > 1 ? tangent.normalize() : flat(r.facing),
-        bonus,
-      );
-      r.v.y = Math.max(r.v.y, Math.min(39, r.v.y + 2 + sweet * 8 + lift * 3));
-      r.launch = r.v.y > -4 ? 0.43 : 0;
+      if (!this.powered) sling(r.v, this.cable.tension);
+      else {
+        const lift = clamp(r.v.y / 22, 0, 1);
+        this.chain = Math.min(5, this.chain + 1);
+        // Time the release near the bottom of the arc to gain altitude.
+        const sweet = clamp(1 - Math.abs(r.v.y - 3) / 20, 0, 1);
+        const bonus =
+          sweet *
+          (C.releaseAssist + this.chain * C.chainAssist) *
+          clamp((67 - this.speed) / 23, 0, 1);
+        const tangent = r.v.clone().setY(0);
+        r.v.addScaledVector(
+          tangent.lengthSq() > 1 ? tangent.normalize() : flat(r.facing),
+          bonus,
+        );
+        r.v.y = Math.max(
+          r.v.y,
+          Math.min(39, r.v.y + 2 + sweet * C.releaseLift + lift * 3),
+        );
+      }
+      r.launch = r.v.y > -4 ? C.launchTime : 0;
       r.fx("release", r.p);
     }
     r.rope = undefined;
+    this.cable.tension = 0;
     this.held = false;
     this.release = 0.13;
   }
@@ -525,11 +549,14 @@ export class Journey {
     this.release -= dt;
     this.catchAge += dt;
     if (r.ground) {
-      r.coyote = 0.115;
+      r.coyote = P.coyote;
       r.jump = 0;
       this.chain = 0;
     }
-    if (hit.has("jump")) r.buffer = 0.14;
+    this.slide = Math.max(0, this.slide - dt);
+    if (hit.has("jump") || hit.has("dodge") || hit.has("grapple") || !moving)
+      this.mantle.active = false;
+    if (hit.has("jump")) r.buffer = P.jumpBuffer;
     const swing = down.has("grapple");
     if (!swing) {
       this.unhook(true);
@@ -553,6 +580,7 @@ export class Journey {
     }
     if (r.buffer > 0 && (r.coyote || r.wall || r.jump < 2)) {
       this.unhook(false);
+      r.glide = false;
       if (r.wall) {
         v.addScaledVector(this.wallNormal, 13);
         r.wall = 0;
@@ -565,6 +593,7 @@ export class Journey {
     }
     if (hit.has("dodge") && !r.dash) {
       this.unhook(false);
+      r.glide = false;
       v.copy(dir).multiplyScalar(34);
       v.y = 7;
       r.dash = 0.84;
@@ -580,7 +609,12 @@ export class Journey {
         : down.has("sprint")
           ? 14 + profile.stats[5]
           : 8.2;
-      const decay = 1 - Math.exp(-dt * (moving ? 14 : 20));
+      this.surface = r.ground.surface ?? "concrete";
+      const decay = grip(
+        this.surface,
+        moving,
+        this.slide > 0 || r.speed > P.slideThreshold,
+      );
       v.x += ((moving ? wish.x * speed : 0) - v.x) * decay;
       v.z += ((moving ? wish.z * speed : 0) - v.z) * decay;
       if (
@@ -592,7 +626,14 @@ export class Journey {
       r.stride += r.speed * dt * 1.54;
     }
     this.dive = down.has("power") && !r.ground && !r.rope;
-    r.glide = !this.dive && !r.ground && !r.rope && down.has("jump") && v.y < 0;
+    r.glide =
+      !this.dive &&
+      !r.ground &&
+      !r.rope &&
+      !r.wall &&
+      !this.mantle.active &&
+      down.has("jump") &&
+      (r.glide || v.y < 0);
     let turn = 0;
     if (!r.ground && moving) {
       const speed = r.speed,
@@ -609,16 +650,15 @@ export class Journey {
         v.z += (wish.z * wanted - v.z) * a;
       }
     }
-    v.y -= dt * (this.dive ? 69 : r.rope ? 29 : 26);
+    v.y -=
+      dt * (this.dive ? F.diveGravity : r.rope ? C.swingGravity : F.gravity);
     if (this.dive) {
-      v.addScaledVector(dir, dt * 13);
-      v.y = Math.max(v.y, -67);
+      v.addScaledVector(dir, dt * F.diveThrust);
+      drag(v, F.diveDrag);
+      v.y = Math.max(v.y, -F.maxFall);
     }
-    if (r.glide) {
-      v.y +=
-        (-wing.drop + Math.min(0, k.pitch) * 10 - v.y) *
-        (1 - Math.exp(-dt * 7));
-    }
+    if (r.glide)
+      flyWing(v, k.pitch, wing.drop, r.time, wing.speed + profile.stats[5]);
     if (r.rope) {
       if (this.shotProgress < 1 && this.shotAge + dt >= this.shotTime) {
         if (
@@ -669,31 +709,36 @@ export class Journey {
           v.addScaledVector(dir, dt * (r.speed < 28 ? 17 : 5));
           if (forward > 0) v.y += dt * clamp(18 + 44 * d.y, 0, 39);
         }
-        r.length = reel(v, d, len, r.length, moving ? 8 : 0);
+        this.powered = moving;
+        r.length = reel(v, d, len, r.length, moving ? C.motorSpeed : 0);
       }
     }
     if (!moving && !r.rope && !r.ground) {
       v.x *= 0.9987;
       v.z *= 0.9987;
     }
-    const cap = 71 + profile.stats[5];
+    const cap = F.maxSpeed + profile.stats[5];
     if (r.speed > cap) {
       const a = cap / r.speed;
       v.x *= a;
       v.z *= a;
     }
-    v.y = clamp(v.y, -67, r.rope || r.launch ? 53 : 36);
+    v.y = clamp(v.y, -F.maxFall, r.rope || r.launch ? 53 : 36);
     if (r.wall && moving) r.facing = Math.atan2(wish.x, -wish.z);
     else if (r.speed > 0.7) r.facing = Math.atan2(v.x, -v.z);
     const lean =
       r.rope || r.glide || r.launch > 0
-        ? turn * 0.31 + v.dot(side) * 0.009
-        : v.dot(side) * 0.05;
-    r.bank += (clamp(lean, -0.86, 0.86) - r.bank) * 0.08;
+        ? turn * F.turnBank + v.dot(side) * F.airBank
+        : v.dot(side) * F.groundBank;
+    r.bank +=
+      (clamp(lean, -F.maxBank, F.maxBank) - r.bank) *
+      (1 - Math.exp(-dt * F.bankResponse));
+    const mantling = this.mantle.active;
+    if (mantling) this.mantle.drive(r);
     const was = r.ground,
       falling = v.y;
     const original = v.clone();
-    r.ground = r.physics.move(p, v, dt, true, was);
+    r.ground = r.physics.move(p, v, dt, false, was);
     if (
       r.rope &&
       this.shotProgress === 1 &&
@@ -701,24 +746,36 @@ export class Journey {
     )
       this.unhook(false);
     if (
+      !mantling &&
       r.physics.wallContact &&
       moving &&
       !this.dive &&
       (!r.ground || r.ground === was)
     ) {
       const n = v.clone().sub(original).setY(0);
-      if (n.lengthSq() > 0.00001 && n.normalize().dot(wish) < -0.25) {
+      if (n.lengthSq() > 0.00001 && n.normalize().dot(wish) < -P.minApproach) {
         this.wallNormal.copy(n);
-        r.wall = 0.13;
-        // Redirect some of the speed lost at the wall into the first steps.
-        const climb = down.has("sprint") ? 15 : 10.6;
-        const impact = Math.max(0, -original.dot(n));
-        v.y = Math.max(v.y, climb, Math.min(34, impact * 0.66));
-        r.ground = undefined;
-        r.jump = 1;
+        const wall = r.physics.wallDeck;
+        this.surface = wall?.surface ?? "concrete";
+        if (
+          wall &&
+          falling > -P.maxCatchFall &&
+          this.mantle.begin(r, wall, n)
+        ) {
+          r.wall = 0;
+        } else {
+          r.wall = 0.13;
+          // Redirect some of the speed lost at the wall into the first steps.
+          const climb = down.has("sprint") ? 15 : 10.6;
+          const impact = Math.max(0, -original.dot(n));
+          v.y = Math.max(v.y, climb, Math.min(34, impact * 0.66));
+          r.ground = undefined;
+          r.jump = 1;
+        }
       }
     }
     if (r.ground) {
+      this.surface = r.ground.surface ?? "concrete";
       v.y = 0;
       r.wall = 0;
     }
@@ -726,16 +783,39 @@ export class Journey {
       this.lastAnchor = undefined;
       this.unhook(false);
       if (falling < -3) {
+        this.impact = -falling;
         r.land = 0.22;
+        if (r.speed > P.slideThreshold) this.slide = P.slideDuration;
+        const bounce = rebound(this.surface, this.impact);
+        if (bounce && !this.dive && !r.buffer) {
+          v.y = bounce;
+          r.ground = undefined;
+        }
         r.fx("land", p);
       }
     }
     if (!moving && r.ground && !r.rope && r.speed < 0.7) r.facing = k.yaw;
+    if (r.rope) {
+      const dist = r.chest.distanceTo(r.rope);
+      const load =
+        this.shotProgress < 1
+          ? 0
+          : clamp(1 - (r.length - dist) / C.tensionRamp, 0, 1);
+      this.cable.step(
+        r.chest,
+        r.rope,
+        r.length,
+        this.shotProgress,
+        this.hookSide,
+        load,
+      );
+    }
     this.fight.tick(k);
     this.fight.freeze = 0;
     if (r.hp <= 0) {
       this.unhook(false);
       this.death = this.fallDuration;
+      this.mantle.active = false;
       this.dive = r.glide = false;
       r.wall = r.dash = r.bank = r.launch = r.land = r.stun = 0;
       this.fight.focus = undefined;

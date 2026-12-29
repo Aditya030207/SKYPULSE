@@ -10,6 +10,7 @@ export interface Deck {
   velocity: V;
   kind: string;
   thickness?: number;
+  surface?: import("../realism").Surface;
 }
 export const deck = (
   x: number,

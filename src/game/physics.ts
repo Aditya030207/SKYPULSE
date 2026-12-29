@@ -74,6 +74,7 @@ export class Physics extends TerrainWorld {
   private readonly moving: { body: initJolt.Body; deck: Deck }[] = [];
   private disposed = false;
   wallContact = false;
+  wallDeck?: Deck;
 
   constructor(
     readonly decks: Deck[],
@@ -195,6 +196,7 @@ export class Physics extends TerrainWorld {
         ? base
         : undefined;
     this.wallContact = false;
+    this.wallDeck = undefined;
     const contacts = c.GetActiveContacts();
     for (let i = 0; i < contacts.size(); i++) {
       const hit = contacts.at(i);
@@ -209,6 +211,7 @@ export class Physics extends TerrainWorld {
       );
       if (!surface) continue;
       if (Math.abs(ny) < 0.3) {
+        this.wallDeck = surface;
         this.wallContact =
           surface.kind === "wall" || !!surface.thickness || this.wallContact;
         // Catch a near miss only on a deck that the capsule actually touched.

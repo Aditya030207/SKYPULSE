@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import * as T from "three";
 import { V, clamp } from "../game/movement";
 import { glow, TAU } from "../art/mesh";
@@ -63,24 +64,24 @@ export function tether(scene: T.Scene) {
     ring.visible = false;
     if (!a) return;
     const from = hand.localToWorld(new V(0, -0.285, 0));
-    const shot = g.shotProgress,
-      flick = reduced ? 0 : Math.max(0, 1 - shot);
-    tip.lerpVectors(from, a, shot);
+    const nodes = g.cable.points,
+      last = nodes.length - 1;
+    const offset = from.clone().sub(nodes[0]);
+    tip.copy(nodes[last]);
     axis.subVectors(tip, from);
     const len = axis.length();
     across.subVectors(camera.position, from).cross(axis).normalize();
     cable.material.color.set(skins[g.data.profile.skin].light);
-    const slack = clamp(g.r.length - len, 0, 1.8);
     for (let i = 0; i <= steps; i++) {
       const u = i / steps,
-        fade = Math.sin(u * Math.PI);
-      center.lerpVectors(from, tip, u);
-      center.y -= fade * (0.18 * slack + flick * 0.92);
-      center.addScaledVector(
-        across,
-        fade * flick * Math.sin(u * 14 - shot * 6) * 0.55,
-      );
-      const w = 0.017 + u * len * 0.00085;
+        sample = u * last,
+        n = Math.min(Math.floor(sample), last - 1);
+      if (reduced) center.lerpVectors(from, tip, u);
+      else
+        center
+          .lerpVectors(nodes[n], nodes[n + 1], sample - n)
+          .addScaledVector(offset, 1 - u);
+      const w = cfg.rope.cableWidth + u * len * cfg.rope.distanceWidth;
       for (let j = 0; j < width; j++) {
         const d = [-3.4, -0.8, 0, 0.8, 3.4][j] * w;
         xyz.setXYZ(
