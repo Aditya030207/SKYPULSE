@@ -639,7 +639,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       const { x: X, y: Y, z: Z } = path.p;
       if (Math.abs(X - x) > half || Math.abs(Z - z) > half) continue;
       const span = path.w * 2;
-      add(box, stonework.slate, cream, X, Y - 0.65, Z, span, 1.3, 4.7);
+      add(box, stonework.roof, cream, X, Y - 0.65, Z, span, 1.3, 4.7);
       for (const sign of [-1, 1]) {
         const edge = Z + sign * 2.29;
         add(box, metal, gold, X, Y - 0.22, edge, span, 0.24, 0.35);
@@ -1067,7 +1067,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
         add(drum, light, local.trim, X, H + 0.059, Z - 4.77, 1.52, 0.006, 1.52);
         add(drum, brick, ink, X, H + 0.065, Z - 4.77, 1.44, 0.006, 1.44);
       }
-      add(box, stonework.slate, tile, X, H - 0.27, Z, w + 0.7, 0.55, l + 0.7);
+      add(box, stonework.roof, tile, X, H - 0.27, Z, w + 0.7, 0.55, l + 0.7);
       for (const [y, offset, col, thick] of [
         [H - 0.66, 1.12, gold, 0.2],
         [H - 1.15, 0.5, ink, 0.7],
@@ -1828,6 +1828,13 @@ export function capital(map: Kingdom, scene: T.Scene) {
   }
   batch();
   return {
+    reflect(map: T.Texture) {
+      for (const surface of [stonework.facade, stonework.roof]) {
+        if (surface.envMap === map) continue;
+        surface.envMap = map;
+        surface.needsUpdate = true;
+      }
+    },
     update(t: number, p: V) {
       for (const entry of ranges) {
         const far = Math.hypot(entry.x - p.x, entry.z - p.z) > 420;

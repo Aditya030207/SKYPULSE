@@ -1,3 +1,5 @@
+import { REALISM_CONFIG as cfg } from "../realism";
+import { Skyline } from "./reflection";
 import { Atmosphere } from "../art/film";
 import { Portrait } from "./portrait";
 import { slipstream, tether } from "./slipstream";
@@ -13,7 +15,11 @@ import { cast } from "./citizens";
 import { avenue } from "./avenue";
 import { capital } from "./capital";
 
+const { camera: C, atmosphere: A } = cfg;
 export class RealmView {
+  private probe: Skyline;
+  private roll = 0;
+  private sunlight = new V().fromArray(A.sunDirection);
   scene = new T.Scene();
   portrait = new Portrait();
   film = new Atmosphere();
@@ -53,9 +59,10 @@ export class RealmView {
     public world: World,
   ) {
     const { scene, sun } = this;
+    this.probe = new Skyline(world.sky);
     scene.background = world.sky;
     scene.backgroundRotation.y = -0.86;
-    scene.fog = new T.FogExp2(0xabbcde, 0.00228);
+    scene.fog = new T.FogExp2(0xabbcde, A.fogDensity);
     sun.castShadow = true;
     sun.shadow.normalBias = 0.035;
     sun.shadow.bias = -0.00021;
@@ -118,6 +125,7 @@ export class RealmView {
     });
     this.portrait.dispose();
     this.film.dispose();
+    this.probe.dispose();
     this.city.dispose();
     this.street.dispose();
     for (const h of this.heroes)
@@ -240,6 +248,19 @@ export class RealmView {
         0xff8960, 0xffbeb8,
       ][d.id],
     );
+    this.city.reflect(
+      this.probe.texture(
+        world.renderer,
+        d,
+        world.settings.quality,
+        this.sunTint,
+        scene.backgroundRotation.y,
+      ),
+    );
+    const altitude = T.MathUtils.smoothstep(p.y, 0, A.altitude);
+    if (scene.fog instanceof T.FogExp2)
+      scene.fog.density =
+        A.fogDensity * T.MathUtils.lerp(1, A.highFogScale, altitude);
     scene.fog!.color.lerp(this.skyTint, blend);
     sun.color.lerp(this.sunTint, blend);
     this.rim.color.lerp(this.sunTint, blend);
@@ -286,20 +307,23 @@ export class RealmView {
       1 - Math.exp(-delta * (22 + Math.min(42, velocity * 0.68))),
     );
     const zoom =
-      air && !q.reduced ? Math.min(1.88, velocity * 0.044) - plunge * 2.77 : 0;
+      air && !q.reduced
+        ? Math.min(C.zoomLimit, velocity * C.speedZoom) - plunge * C.diveZoom
+        : 0;
     const tilt = q.reduced
       ? 0
-      : clamp(r.v.y * 0.008 - plunge * 0.43, -0.92, 0.14);
+      : clamp(r.v.y * C.verticalTilt - plunge * C.plungeTilt, -0.92, 0.14);
     this.fallTilt +=
       (tilt - this.fallTilt) * (this.snap ? 1 : 1 - Math.exp(-delta * 9));
     this.framing +=
       (g.fight.framing - this.framing) *
       (this.snap ? 1 : 1 - Math.exp(-9 * delta));
-    const boom = 3.65 + 1.95 * this.framing + zoom - collapse * 0.63;
+    const boom = C.baseBoom + C.aimZoom * this.framing + zoom - collapse * 0.63;
     this.boom +=
-      (boom - this.boom) * (this.snap ? 1 : 1 - Math.exp(-delta * 4.8));
+      (boom - this.boom) *
+      (this.snap ? 1 : 1 - Math.exp(-delta * C.boomResponse));
     const pitch = clamp(
-      k.pitch + this.fallTilt - 0.33 * this.framing,
+      k.pitch + this.fallTilt - C.aimPitch * this.framing,
       -1.36,
       1.1,
     );
@@ -340,22 +364,35 @@ export class RealmView {
     h.scene.visible = !pinned && clear > 0.85;
     this.street.update(d, q.reduced ? 0 : t, p);
     this.residents(g.active, q.reduced ? 0 : t, c.position, p);
-    if (!q.reduced && !preview) c.rotateZ(-r.bank * (air ? 0.09 : 0.021));
+    const wallSide = g.wallNormal.dot(flat(k.yaw + Math.PI / 2));
+    const tiltRoll =
+      -r.bank * (air ? C.airRoll : C.groundRoll) +
+      (r.wall ? C.wallRoll * wallSide : 0) -
+      (g.dive || r.rope ? C.turnRoll * r.bank : 0);
+    this.roll =
+      q.reduced || this.snap
+        ? 0
+        : T.MathUtils.damp(this.roll, tiltRoll, C.rollResponse, delta);
+    c.rotateZ(this.roll);
     c.aspect = innerWidth / innerHeight;
     const desired =
       q.fov +
       (q.reduced
         ? 0
-        : Math.min(23, velocity * 0.36) +
-          (air ? Math.max(0, 1 - g.catchAge * 4) * 3 : 0));
-    c.fov += (desired - c.fov) * (this.snap ? 1 : 1 - Math.exp(-delta * 5));
+        : Math.min(C.maxFovBoost, velocity * C.fovScale) +
+          (air
+            ? Math.max(0, 1 - g.catchAge / C.kickDuration) * C.catchKick
+            : 0));
+    c.fov +=
+      (desired - c.fov) *
+      (this.snap ? 1 : 1 - Math.exp(-delta * C.fovResponse));
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     this.line(g, c, h.joints["fore" + grip], q.reduced);
     this.streaks(g, c, delta, q.reduced || preview);
     this.snap = false;
     sun.target.position.copy(p);
-    sun.position.copy(p).add(new V(53, 78, -92));
+    sun.position.copy(p).add(this.sunlight);
     const start = p.clone().add(new V(0, 0.37, 0));
     const hit = r.physics.clearance(start, start.clone().add(new V(0, -73, 0)));
     this.shadow.visible = hit < 72;
@@ -375,6 +412,8 @@ export class RealmView {
       q.reduced,
       d.id,
       sun.color.getHex(),
+      sun,
+      g.dive || r.glide || r.rope || r.launch ? velocity : 0,
     );
   }
 }

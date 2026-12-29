@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import * as T from "three";
 import { rng } from "./kingdom";
 
@@ -162,8 +163,13 @@ export function stone() {
   const slate = paint(1024, (c, r) => {
     masonry(c, r, 64, 32, false);
   });
-  function tiler(map: T.Texture, period: number, wall = false) {
-    const mat = new T.MeshStandardMaterial({ map, roughness: 0.82 });
+  function tiler(map: T.Texture, period: number, wall = false, wet = false) {
+    const R = cfg.reflection;
+    const mat = new T.MeshStandardMaterial({
+      map,
+      roughness: R.dryRoughness,
+      envMapIntensity: R.intensity * (wet ? R.wetIntensity : 1),
+    });
     mat.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace(
         "#include <uv_vertex>",
@@ -173,17 +179,55 @@ export function stone() {
  vMapUv=uv*${wall ? "max(vec2(.25),floor(span/15.2*4.+.5)*.25)" : "span/" + period.toFixed(2)};
  ${wall ? "if(abs(normal.y)>.8)vMapUv=vec2(.03,.04);" : ""}`,
       );
+      // The arched glass shares the instanced masonry UVs. Mask the exact
+      // two panes, tracery and round light painted in each 256-pixel tile.
+      if (wall || wet) {
+        s.uniforms.finish = {
+          value: new T.Vector3(
+            wet ? R.wetRoughness : R.glassRoughness,
+            wet ? R.wetMetalness : R.glassMetalness,
+            R.wetVariation,
+          ),
+        };
+        s.fragmentShader =
+          "uniform vec3 finish;\n" +
+          s.fragmentShader.replace(
+            "#include <metalnessmap_fragment>",
+            `#include <metalnessmap_fragment>
+          ${
+            wall
+              ? `
+            vec2 pane=fract(vMapUv*4.)*256.;
+            pane.y=256.-pane.y;
+            pane.x=abs(pane.x-128.);
+            vec2 jamb=vec2(abs(pane.x-29.),min(0.,pane.y-102.));
+            float twin=step(length(jamb),22.)*step(pane.y,203.);
+            float bars=step(122.,pane.y)*step(mod(pane.y-122.,28.),4.);
+            twin*=step(1.5,jamb.x)*(1.-bars);
+            float finishMask=max(twin,step(length(pane-vec2(0.,66.)),14.));
+            float gloss=finish.x;
+          `
+              : `
+            float finishMask=1.;
+            float gloss=finish.x+finish.z*texture2D(map,vMapUv).r;
+          `
+          }
+          roughnessFactor=mix(roughnessFactor,gloss,finishMask);
+          metalnessFactor=mix(metalnessFactor,finish.y,finishMask);`,
+          );
+      }
       if (wall)
         s.vertexShader = s.vertexShader.replace(
           "#include <color_vertex>",
           "#include <color_vertex>\n vColor.xyz *= mix(vec3(.35,.33,.46), vec3(1.),clamp(position.y+.57,0.,1.));",
         );
     };
-    mat.customProgramCacheKey = () => map.uuid;
+    mat.customProgramCacheKey = () => map.uuid + (wet ? "-wet" : "");
     return mat;
   }
   return {
     facade: tiler(facade, 15.2, true),
+    roof: tiler(slate, 10, false, true),
     plaza: tiler(plaza, 22),
     slate: tiler(slate, 10),
     maps: [facade, plaza, slate],

@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import * as T from "three";
 import { rand } from "./mesh";
 
@@ -20,6 +21,7 @@ export class Atmosphere {
     n.minFilter = n.magFilter = T.LinearFilter;
     n.wrapS = n.wrapT = n.wrapR = T.RepeatWrapping;
     n.needsUpdate = true;
+    const { atmosphere: A, optics: O } = cfg;
     const material = new T.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
@@ -38,6 +40,30 @@ export class Atmosphere {
         grain: { value: 0 },
         seed: { value: 0 },
         density: { value: 0 },
+        altitudeLayers: {
+          value: new T.Vector4(
+            A.layerHeight,
+            A.layerFalloff,
+            A.streetHeight,
+            A.streetFalloff,
+          ),
+        },
+        streetFog: { value: A.streetMist },
+        sunDir: {
+          value: new T.Vector3().fromArray(A.sunDirection).normalize(),
+        },
+        shadowDepth: { value: null },
+        shadowProject: { value: new T.Matrix4() },
+        shafts: { value: new T.Vector3(0, A.shaftFalloff, A.shaftBias) },
+        lens: {
+          value: new T.Vector4(
+            O.aberration,
+            O.refraction,
+            O.edgeStart,
+            O.edgeEnd,
+          ),
+        },
+        rush: { value: 0 },
       },
       vertexShader: `
        varying vec2 tc;
@@ -52,6 +78,11 @@ export class Atmosphere {
        uniform vec3 mist,sun;
        uniform float time,seed,grain,density;
        uniform int samples;
+       uniform highp sampler2DShadow shadowDepth;
+       uniform mat4 shadowProject;
+       uniform vec4 altitudeLayers,lens;
+       uniform vec3 shafts,sunDir;
+       uniform float rush,streetFog;
        float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
        // A short, bounded depth trace for reflected lanterns, buildings
        // and moving people. Fade misses and edge hits back to the stone.
@@ -82,10 +113,19 @@ export class Atmosphere {
          return base;
        }
        void main(){
-         vec3 color=texture2D(source,tc).rgb;
-         float d=texture2D(depthMap,tc).r;
+         // Only bend the outer image. The aiming point and DOM stay sharp.
+         vec2 radial=tc-0.5;
+         float edge=rush*smoothstep(lens.z,lens.w,length(radial));
+         vec2 uv=tc-radial*edge*lens.y;
+         vec3 color=texture2D(source,uv).rgb;
+         if(edge>0.){
+           vec2 shift=radial*edge*lens.x;
+           color.r=texture2D(source,uv+shift).r;
+           color.b=texture2D(source,uv-shift).b;
+         }
+         float d=texture2D(depthMap,uv).r;
          if(samples>0&&d>.958){
-           vec4 view=inverseProjection*vec4(tc*2.-1.,d*2.-1.,1.);
+           vec4 view=inverseProjection*vec4(uv*2.-1.,d*2.-1.,1.);
            vec3 segment=mat3(cameraWorld)*view.xyz/view.w;
            vec3 ray=normalize(segment);
            vec3 pos=cameraWorld[3].xyz;
@@ -96,7 +136,8 @@ export class Atmosphere {
            vec3 hit=pos+segment;
            if(samples>=9 && abs(hit.y)<.035 && span<52. && pos.y<15. && ray.y<-.04)
              color=pavement(color,hit,ray,span);
-           vec3 lightDir=normalize(vec3(53.,78.,-92.));
+           vec3 lightDir=sunDir;
+           float litAir=0.;
            float forwardLight=pow(max(0.,dot(ray,lightDir)),6.);
            float depth=0.;
            for(int i=0;i<16;i++){
@@ -105,12 +146,26 @@ export class Atmosphere {
              vec3 cell=(p-flow)*vec3(.00089,.00185,.00089);
              float field=.72*texture(volume,cell).r+.28*texture(volume,cell*2.61).r;
              float cloud=smoothstep(.3,.71,field);
-             float layer=exp(-abs(p.y-56.)*.025)+.56*exp(-abs(p.y-4.)*.097);
-             depth+=layer*(.14+1.35*cloud)*smoothstep(5.,39.,along);
+             float layer=exp(-abs(p.y-altitudeLayers.x)*altitudeLayers.y)
+                         +streetFog*exp(-abs(p.y-altitudeLayers.z)*altitudeLayers.w);
+             float fog=layer*(.14+1.35*cloud)*smoothstep(5.,39.,along);
+             depth+=fog;
+             // Reuse the light's orthographic PCF map at each point in the air.
+             // The depth buffer limits the trace to surfaces in front of us.
+             if(shafts.x>0. && along<shafts.y){
+               vec3 shadowUV=(shadowProject*vec4(p,1.)).xyz;
+               vec3 border=min(shadowUV,1.-shadowUV);
+               float inside=min(min(border.x,border.y),border.z);
+               if(inside>0.){
+                 float visible=texture(shadowDepth,shadowUV-vec3(0.,0.,shafts.z));
+                 litAir+=fog*visible*smoothstep(0.,.07,inside)*(1.-along/shafts.y);
+               }
+             }
              along+=stepLen;
            }
            float opacity=1.-exp(-stepLen*depth*density);
            color=mix(color,mist*.84+sun*(.11+.77*forwardLight),opacity);
+           color+=sun*shafts.x*(.33+forwardLight)*(1.-exp(-stepLen*density*litAir));
            float backlight=pow(max(0.,dot(ray,lightDir)),10.);
            color+=sun*(.23*backlight+.026*forwardLight)*smoothstep(17.,180.,span);
          }
@@ -142,6 +197,8 @@ export class Atmosphere {
     reduced: boolean,
     ward = -1,
     sun = 0xffffff,
+    light?: T.DirectionalLight,
+    speed = 0,
   ) {
     if (quality === 0) {
       renderer.render(scene, c);
@@ -169,20 +226,31 @@ export class Atmosphere {
     renderer.render(scene, c);
     renderer.setRenderTarget(previous);
     const u = this.quad.material.uniforms;
+    const A = cfg.atmosphere,
+      O = cfg.optics;
+    const shadow = light?.shadow;
+    u.shadowDepth.value = shadow?.map?.depthTexture ?? null;
+    u.shafts.value.x =
+      u.shadowDepth.value && quality >= cfg.reflection.captureQuality
+        ? A.shafts
+        : 0;
+    if (shadow) u.shadowProject.value.copy(shadow.matrix);
+    u.rush.value = reduced
+      ? 0
+      : T.MathUtils.smoothstep(speed, O.effectStart, O.effectFull);
     u.source.value = target.texture;
     u.depthMap.value = target.depthTexture;
     u.cameraWorld.value.copy(c.matrixWorld);
     u.project.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
-    u.wet.value =
-      [1.42, 0.89, 0.56, 1.1, 1.1, 0.61, 1.54, 0.52, 1.36][ward] ?? 0;
+    u.wet.value = cfg.reflection.streetWetness[ward] ?? 0;
     u.inverseProjection.value.copy(c.projectionMatrixInverse);
-    u.samples.value = ward < 0 ? 0 : [0, 5, 9, 16][quality];
+    u.samples.value = ward < 0 ? 0 : A.fogSamples[quality];
     u.time.value = reduced ? 0 : t;
-    u.seed.value = reduced ? 0 : Math.floor(t * 24) % 173;
-    u.grain.value = ward < 0 ? 0.024 : 0.016;
+    u.seed.value = reduced ? 0 : Math.floor(t * A.grainRate) % 173;
+    u.grain.value = ward < 0 ? 0.024 : A.grain;
     if (scene.fog) u.mist.value.copy(scene.fog.color);
     u.sun.value.set(sun);
-    u.density.value = ward === 0 ? 0.0051 : ward === 6 ? 0.0019 : 0.00315;
+    u.density.value = A.mistDensity * (A.wardMistScale[ward] ?? 1);
     renderer.render(this.scene, this.camera);
   }
   dispose() {

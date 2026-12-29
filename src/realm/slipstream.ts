@@ -107,7 +107,8 @@ export function tether(scene: T.Scene) {
 
 // Stream particles from the direction of travel to the periphery in camera space.
 export function slipstream(scene: T.Scene) {
-  const count = 172,
+  const O = cfg.optics,
+    count = O.streaks,
     rand = rng(1989);
   const seeds = Array.from({ length: count }, () => [
     rand() * TAU,
@@ -138,7 +139,7 @@ export function slipstream(scene: T.Scene) {
   const dir = new V();
   let drift = 0;
   return (g: Journey, c: T.PerspectiveCamera, dt: number, off: boolean) => {
-    const strength = clamp((g.speed - 19) / 48, 0, 1);
+    const strength = clamp((g.speed - O.streakStart) / O.streakSpan, 0, 1);
     streaks.visible = !off && !g.r.ground && strength > 0;
     if (!streaks.visible) return;
     streaks.position.copy(c.position);
@@ -146,14 +147,14 @@ export function slipstream(scene: T.Scene) {
     dir.copy(g.r.v).normalize().transformDirection(c.matrixWorldInverse);
     const h = Math.tan((c.fov * Math.PI) / 360);
     drift += dt * (0.34 + strength * 1.64);
-    streaks.material.opacity = 0.16 + 0.65 * strength;
+    streaks.material.opacity = O.streakOpacity * strength;
     for (let i = 0; i < count; i++) {
       const [angle, start, pace] = seeds[i];
       const t = (start + drift * pace) % 1;
-      const u = 0.38 + 1.35 * t * t;
+      const u = O.innerRadius + 1.35 * t * t;
       const x = Math.cos(angle) * c.aspect,
         y = Math.sin(angle);
-      const over = (0.038 + 0.25 * strength) * t * pace;
+      const over = (0.038 + O.streakLength * strength) * t * pace;
       for (let j = 0; j < 2; j++) {
         const radius = u + j * over;
         pos.setXYZ(
