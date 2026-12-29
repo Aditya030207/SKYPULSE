@@ -13,7 +13,7 @@
       "assets-source/cael.blend"
     ],
     "additionalModel": "public/assets/cael.glb",
-    "additionalBytes": 4723496,
+    "additionalBytes": 5602344,
     "runtime": [
       "src/realm",
       "src/art/wind.ts",
@@ -22,7 +22,7 @@
       "src/art/film.ts",
       "src/art/skin.ts"
     ],
-    "provenance": "Original Blender hero and procedural environment. No paid assets.",
+    "provenance": "Original costumes, rigs and environment. Head surfaces and skin textures adapted from CC0 MakeHuman assets (see public/licenses/makehuman.txt).",
     "coverage": [
       "scripts/realm.mjs",
       "scripts/districts.mjs"
@@ -45,9 +45,9 @@
       "id": "runner/sky-runner",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -59,9 +59,9 @@
       "id": "runner/outfit-a",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -73,9 +73,9 @@
       "id": "runner/outfit-b",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -87,9 +87,9 @@
       "id": "runner/outfit-c",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -101,9 +101,9 @@
       "id": "runner/stormblade",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -115,9 +115,9 @@
       "id": "runner/gauntlet",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -129,9 +129,9 @@
       "id": "runner/grapple",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -143,9 +143,9 @@
       "id": "runner/core",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -157,9 +157,9 @@
       "id": "runner/wings",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -171,9 +171,9 @@
       "id": "runner/boots",
       "path": "public/assets/runner.glb",
       "format": "glb",
-      "source": "assets-source/runner.py via Blender 5.3",
-      "rights": "Project original",
-      "bytesInSharedFile": 4594296,
+      "source": "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data",
+      "rights": "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt",
+      "bytesInSharedFile": 5617264,
       "status": "integrated",
       "dependencies": [
         "src/art/runner.ts"
@@ -187,7 +187,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -201,7 +201,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -215,7 +215,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -229,7 +229,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -243,7 +243,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -257,7 +257,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -271,7 +271,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -285,7 +285,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -299,7 +299,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -313,7 +313,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -327,7 +327,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -341,7 +341,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -355,7 +355,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -369,7 +369,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -383,7 +383,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -403,7 +403,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -417,7 +417,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -431,7 +431,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -445,7 +445,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -459,7 +459,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -473,7 +473,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -487,7 +487,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -501,7 +501,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -515,7 +515,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13704,
+      "bytesInSharedFile": 14574,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -1588,7 +1588,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 24600,
+      "bytesInSharedFile": 24674,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1606,7 +1606,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 24600,
+      "bytesInSharedFile": 24674,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1618,7 +1618,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 24600,
+      "bytesInSharedFile": 24674,
       "status": "shared or simplified",
       "dependencies": [],
       "verified": false,
@@ -1630,7 +1630,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 24600,
+      "bytesInSharedFile": 24674,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1747,7 +1747,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5402,
+      "bytesInSharedFile": 7834,
       "status": "integrated",
       "dependencies": [
         "three",

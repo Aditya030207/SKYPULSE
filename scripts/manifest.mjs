@@ -70,7 +70,7 @@ const records = assets.map(({ id }) => {
       : format === "jpg"
         ? "OpenAI image generation"
         : format === "glb"
-          ? "assets-source/runner.py via Blender 5.3"
+          ? "assets-source/runner.py via Blender 5.3 with CC0 MakeHuman face data"
           : "Original project code";
   const deps =
     format === "mp3"
@@ -89,7 +89,9 @@ const records = assets.map(({ id }) => {
     source,
     rights: external
       ? "Generated for this project, subject to service terms"
-      : "Project original",
+      : format === "glb"
+        ? "Project design with CC0 MakeHuman face assets. See public/licenses/makehuman.txt"
+        : "Project original",
     bytesInSharedFile: fs.statSync(path).size,
     status: partial.includes(id) ? "shared or simplified" : "integrated",
     dependencies: deps,
@@ -131,7 +133,7 @@ fs.writeFileSync(
           "src/art/skin.ts",
         ],
         provenance:
-          "Original Blender hero and procedural environment. No paid assets.",
+          "Original costumes, rigs and environment. Head surfaces and skin textures adapted from CC0 MakeHuman assets (see public/licenses/makehuman.txt).",
         coverage: ["scripts/realm.mjs", "scripts/districts.mjs"],
       },
       sceneryAndMachines: {

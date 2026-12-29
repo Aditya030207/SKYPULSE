@@ -1,5 +1,5 @@
 {
-  "passed": 63,
+  "passed": 66,
   "failed": 0,
   "tests": [
     {
@@ -128,6 +128,18 @@
     },
     {
       "name": "keeps residents out of the masonry along sampled routes",
+      "result": "passed"
+    },
+    {
+      "name": "protects the runner from passersby crossing the sightline",
+      "result": "passed"
+    },
+    {
+      "name": "keeps people underneath a high camera and on other levels",
+      "result": "passed"
+    },
+    {
+      "name": "varies blink timing per resident and gives a talking face its own expression",
       "result": "passed"
     },
     {

@@ -10,16 +10,20 @@ import { character } from "../art/runner";
 import type { World } from "../art/world";
 import { Journey } from "./journey";
 import { cast } from "./citizens";
+import { avenue } from "./avenue";
 import { capital } from "./capital";
 
 export class RealmView {
   scene = new T.Scene();
   portrait = new Portrait();
   film = new Atmosphere();
+  street = avenue(this.scene);
   sky = skies(this.scene);
   camera = new T.PerspectiveCamera(63, 1, 0.075, 1550);
   skyTint = new T.Color();
   sunTint = new T.Color();
+  rim = new T.DirectionalLight(0xffe5c4, 1.85);
+  fill = new T.HemisphereLight(0xd7eaff, 0xb38274, 1.39);
   sun = new T.DirectionalLight(0xffdda7, 3.78);
   line = tether(this.scene);
   streaks = slipstream(this.scene);
@@ -35,7 +39,7 @@ export class RealmView {
     }),
   );
   city: ReturnType<typeof capital>;
-  residents: ReturnType<typeof cast>;
+  residents!: ReturnType<typeof cast>;
   effects: ReturnType<typeof combatView>;
   heroes: Awaited<ReturnType<typeof character>>[] = [];
   focus = new V();
@@ -64,17 +68,12 @@ export class RealmView {
       near: 0.1,
       far: 300,
     });
-    scene.add(
-      sun,
-      sun.target,
-      new T.HemisphereLight(0xe3eeff, 0xa4756e, 1.52),
-      this.shadow,
-    );
-    const edge = new T.DirectionalLight(0xffdfaf, 1.65);
-    edge.position.set(-0.5, 0.24, -1);
+    scene.add(sun, sun.target, this.fill, this.shadow);
+    const edge = this.rim;
+    edge.position.set(-0.5, 0.44, 1);
     scene.add(edge);
     this.city = capital(g.map, scene);
-    this.residents = cast(scene);
+
     this.effects = combatView(g, world, scene);
     function seal() {
       const o = new T.Group();
@@ -105,6 +104,10 @@ export class RealmView {
       character(false, this.world.sky),
       character(true, this.world.sky),
     ]);
+    this.residents = cast(
+      this.scene,
+      this.heroes.map((h) => h.joints.headShell),
+    );
     for (const h of this.heroes) this.scene.add(h.scene);
   }
   dispose() {
@@ -115,6 +118,12 @@ export class RealmView {
     this.portrait.dispose();
     this.film.dispose();
     this.city.dispose();
+    this.street.dispose();
+    for (const h of this.heroes)
+      h.joints.headShell.traverse((obj) => {
+        if (obj instanceof T.Mesh && obj.material.name === "complexion")
+          obj.material.map?.dispose();
+      });
     dispose(this.scene);
     this.sun.shadow.dispose();
     for (const o of this.heroes) dispose(o.scene);
@@ -215,7 +224,6 @@ export class RealmView {
     }
     this.sky(g, t, h.joints, world.settings.reduced || preview);
 
-    this.residents(g.active, world.settings.reduced ? 0 : t);
     this.city.update(t, p);
     const d = g.district;
     const blend = this.snap ? 1 : 1 - Math.exp(-delta * 1.8);
@@ -234,10 +242,16 @@ export class RealmView {
     );
     scene.fog!.color.lerp(this.skyTint, blend);
     sun.color.lerp(this.sunTint, blend);
+    this.rim.color.lerp(this.sunTint, blend);
+    this.fill.color.lerp(this.skyTint, blend);
+    const twilight = [0, 1, 6, 7].includes(d.id);
+    this.rim.intensity +=
+      ((twilight ? 0.93 : 1.81) - this.rim.intensity) * blend;
+    this.fill.intensity +=
+      ((twilight ? 1.25 : 1.63) - this.fill.intensity) * blend;
     scene.backgroundIntensity +=
-      (([0, 1, 6, 7].includes(d.id) ? 0.54 : 1) - scene.backgroundIntensity) *
-      blend;
-    sun.intensity += ((d.id === 6 ? 1.78 : 3.78) - sun.intensity) * blend;
+      ((twilight ? 0.31 : 0.94) - scene.backgroundIntensity) * blend;
+    sun.intensity += ((d.id === 6 ? 2.1 : 4.55) - sun.intensity) * blend;
     this.relics.forEach((o, i) => {
       o.visible =
         !(i === 4 && d.id === g.data.delivery) &&
@@ -302,6 +316,8 @@ export class RealmView {
         -Math.max(0.16, Math.min(this.boom, clear - 0.29)),
       );
     h.scene.visible = clear > 0.85;
+    this.street.update(d, q.reduced ? 0 : t, p);
+    this.residents(g.active, q.reduced ? 0 : t, c.position, p);
     c.lookAt(origin);
     if (!q.reduced && !preview) c.rotateZ(-r.bank * (air ? 0.09 : 0.021));
     c.aspect = innerWidth / innerHeight;
@@ -318,7 +334,7 @@ export class RealmView {
     this.streaks(g, c, delta, q.reduced || preview);
     this.snap = false;
     sun.target.position.copy(p);
-    sun.position.copy(p).add(new V(66, 109, 47));
+    sun.position.copy(p).add(new V(53, 78, -92));
     const start = p.clone().add(new V(0, 0.37, 0));
     const hit = r.physics.clearance(start, start.clone().add(new V(0, -73, 0)));
     this.shadow.visible = hit < 72;

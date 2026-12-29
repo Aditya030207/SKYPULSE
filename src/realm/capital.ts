@@ -81,15 +81,31 @@ export function capital(map: Kingdom, scene: T.Scene) {
       x,
       y + height * 0.34,
       z,
-      height * 0.035,
+      height * 0.021,
       height * 0.69,
-      height * 0.035,
+      height * 0.021,
     );
     for (let i = 0; i < 6; i++) {
       const a = i * 2.4,
         dx = Math.cos(a) * height * 0.21,
         dz = Math.sin(a) * height * 0.21;
       const h = y + height * (0.56 + r() * 0.38);
+      // Each spray grows out from a fork in the trunk.
+      const dy = h - y - height * 0.34;
+      add(
+        drum,
+        brick,
+        0x45352e,
+        x + dx * 0.5,
+        y + height * 0.34 + dy * 0.5,
+        z + dz * 0.5,
+        height * 0.012,
+        Math.hypot(dy, dx, dz),
+        height * 0.012,
+        Math.atan2(dz, dy),
+        0,
+        -Math.atan2(dx, Math.hypot(dy, dz)),
+      );
       add(
         crown,
         brick,
@@ -97,9 +113,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
         x + dx,
         h,
         z + dz,
-        height * 0.19,
-        height * 0.18,
-        height * 0.21,
+        height * 0.107,
+        height * 0.095,
+        height * 0.112,
         r(),
         r(),
       );
@@ -110,7 +126,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
           leaves,
           j % 2 ? tone : tone === 0xb95376 ? 0xff90a5 : 0xa3b957,
           x + dx + Math.sin(angle) * height * 0.14,
-          h + height * (0.05 + r() * 0.14),
+          h + height * (-0.03 + r() * 0.12),
           z + dz + Math.cos(angle) * height * 0.14,
           height * 0.68,
           height * 0.58,
@@ -535,20 +551,41 @@ export function capital(map: Kingdom, scene: T.Scene) {
         tree(px, pz, 6 + r() * 5, j % 2 ? local.tree : 0x355438);
         add(drum, stonework.slate, cream, px, 0.32, pz, 1.6, 0.64, 1.6);
         add(drum, metal, gold, px, 0.61, pz, 1.71, 0.09, 1.71);
-        for (let q = 0; q < 12; q++)
+        for (let q = 0; q < 12; q++) {
+          const angle = (q * TAU) / 12,
+            X = px + Math.cos(angle) * 1.2,
+            Z = pz + Math.sin(angle) * 1.2;
           add(
-            rock,
-            brick,
-            q % 3 === 0 ? 0xf09885 : 0x51702f,
-            px + Math.cos(q) * 1.2,
-            0.98,
-            pz + Math.sin(q) * 1.2,
-            0.53,
-            0.48,
-            0.48,
-            r(),
+            leafCard,
+            leaves,
+            q % 2 ? 0x729841 : local.tree,
+            X,
+            0.93,
+            Z,
+            1.37,
+            1.17,
+            1,
+            -0.28,
+            1.57 - angle,
             r(),
           );
+          add(
+            leafCard,
+            leaves,
+            q % 3 ? 0x91b053 : local.trim,
+            X,
+            1.02,
+            Z,
+            0.83,
+            0.85,
+            1,
+            -0.56,
+            r() * 4,
+            r(),
+          );
+          if (q % 2 === 0)
+            add(drum, metal, gold, X, 0.49, Z, 0.044, 0.44, 0.044);
+        }
       }
       for (let j = 0; j < 5; j++) {
         const gx = x + sign * (10 + j * 5.7),

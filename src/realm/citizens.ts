@@ -3,11 +3,21 @@ import * as T from "three";
 import { V } from "../game/movement";
 import type { Citizen } from "./kingdom";
 import { footstep, thighLength } from "./gait";
+import { portraitBatch, blocksView, expressionAt } from "./pedestrians";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { Kit, halo } from "../art/mesh";
 
 // Independent coat, head, arms and boots. All residents sharing a uniform
 // animate in a single batch for each moving part.
-export function cast(scene: T.Scene) {
+export function cast(scene: T.Scene, heads: T.Object3D[]) {
+  const faces = heads.map((head) => portraitBatch(scene, head));
+  const skinTones = [
+    0xc7855f, 0xfff7e4, 0xdaa580, 0x996441, 0xecc9a1, 0xc89374, 0xffdfbc,
+    0xecbea7,
+  ];
+  const brow = new T.Matrix4(),
+    neck = new T.Matrix4(),
+    shape = new V();
   const uniforms = [0xa13e24, 0x334974, 0x327565, 0x252e44, 0x734b78, 0xb46a34],
     gold = 0xe1b165,
     boot = 0x35222b;
@@ -23,6 +33,9 @@ export function cast(scene: T.Scene) {
       const k = new Kit();
       fn(k);
       const part = k.mesh();
+      part.geometry.deleteAttribute("normal");
+      part.geometry = mergeVertices(part.geometry, 0.00004);
+      part.geometry.computeVertexNormals();
       const obj = new T.InstancedMesh(
         part.geometry,
         part.material,
@@ -56,12 +69,12 @@ export function cast(scene: T.Scene) {
     ) => k.add(body, c, new V(x, y, z), new V(w, h, d));
     make((k) => {
       k.add(
-        new T.CylinderGeometry(0.224, 0.17, 0.36, 14),
+        new T.CylinderGeometry(0.205, 0.163, 0.36, 16),
         coat,
         new V(0, 1.244, 0),
         new V(1, 1, 0.69),
       );
-      ball(k, coat, 0, 1.38, 0, 0.242, 0.084, 0.151);
+      ball(k, coat, 0, 1.38, 0, 0.217, 0.074, 0.145);
       ball(k, coat, 0, 1.245, 0, 0.188, 0.216, 0.159);
       // Sculpt a graded yoke and bright seam on the fitted overcoat.
       for (const sign of [-1, 1]) {
@@ -125,69 +138,58 @@ export function cast(scene: T.Scene) {
           side * 0.12,
         );
       }
-      // Faces are inset into separate swept hair caps.
-      ball(k, skin, 0, 1.616, -0.018, 0.096, 0.126, 0.109);
-      ball(k, skin, 0, 1.557, -0.044, 0.079, 0.074, 0.083);
-      ball(k, hair, 0, 1.694, 0.004, 0.112, 0.081, 0.124);
-      ball(k, hair, 0, 1.631, 0.064, 0.099, 0.107, 0.072);
-      for (const side of [-1, 1]) {
-        ball(k, skin, side * 0.092, 1.594, 0, 0.016, 0.028, 0.022);
-        ball(k, gold, side * 0.093, 1.569, -0.008, 0.009, 0.012, 0.009);
-        ball(k, 0xffeadc, side * 0.037, 1.613, -0.121, 0.017, 0.007, 0.005);
-        ball(k, boot, side * 0.035, 1.613, -0.125, 0.007, 0.007, 0.004);
-        if (job === 4 || job === 2 || job === 1)
-          for (let j = 0; j < 6; j++)
-            ball(
-              k,
-              hair,
-              side * (0.077 + 0.009 * Math.sin(j * 2)),
-              1.647 - j * 0.039,
-              0.076 + j * 0.011,
-              0.041 - j * 0.003,
-              0.054,
-              0.038,
-            );
-        if (job === 5)
-          k.beam(
-            hair,
-            new V(side * 0.081, 1.571, -0.061),
-            new V(side * 0.013, 1.483, -0.112),
-            0.03,
-            0.58,
+      // Contour the front of the apron over the waist, then flare the hem.
+      if (job === 1 || job === 2) {
+        const panel = (i: number, j: number) => {
+          const v = i / 8,
+            u = j / 8 - 0.5;
+          return new V(
+            u * (0.185 + v * 0.16),
+            1.383 - v * 0.593,
+            -0.173 - 0.044 * v - 0.01 * Math.cos(v * 7) + u * u * 0.123,
           );
-        k.box(
-          hair,
-          side * 0.037,
-          1.634,
-          -0.119,
-          0.045,
-          0.007,
-          0.008,
-          0,
-          -side * 0.27,
-          side * 0.1,
-        );
-        k.beam(
-          hair,
-          new V(side * 0.084, 1.7, -0.064),
-          new V(side * 0.081, 1.594, -0.067),
-          0.023,
-          0.17,
-        );
+        };
+        for (let i = 0; i < 8; i++)
+          for (let j = 0; j < 8; j++) {
+            const dye =
+              j === 0 || j === 7 || i === 7
+                ? 0xb77c47
+                : job === 1
+                  ? 0x673826
+                  : 0x5c7352;
+            k.tri(panel(i, j), panel(i + 1, j), panel(i + 1, j + 1), dye);
+            k.tri(panel(i, j), panel(i + 1, j + 1), panel(i, j + 1), dye);
+          }
+        for (const side of [-1, 1])
+          k.beam(
+            boot,
+            new V(0.096 * side, 1.44, -0.092),
+            new V(0.078 * side, 1.27, -0.172),
+            0.018,
+            0.97,
+          );
       }
-      ball(k, skin, 0, 1.591, -0.126, 0.011, 0.021, 0.014);
-      k.box(0x743a36, 0, 1.55, -0.127, 0.038, 0.005, 0.005);
-      if (job === 0 || job === 5) {
-        round(k, coat, 0, 1.718, 0, 0.131, 0.083, 0.143);
-        round(k, boot, 0, 1.691, -0.061, 0.129, 0.017, 0.132);
-        round(k, gold, 0, 1.708, 0, 0.133, 0.013, 0.145);
+      for (const side of [-1, 1]) {
         k.beam(
-          gold,
-          new V(0.107, 1.695, 0.026),
-          new V(0.179, 1.877, 0.072),
-          0.028,
-          0.08,
+          0x39262a,
+          new V(0.07 * side, 0.76, 0.137),
+          new V(0.155 * side, 1.03, 0.095),
+          0.018,
+          0.87,
         );
+        for (let j = 0; j < 3; j++)
+          k.box(
+            gold,
+            0.145 * side,
+            1.36 - j * 0.036,
+            -0.127,
+            0.039,
+            0.008,
+            0.012,
+            side * 0.24,
+          );
+      }
+      if (job === 0 || job === 5) {
         k.box(boot, 0, 1.224, 0.167, 0.308, 0.289, 0.14);
         k.box(0x995635, 0, 1.298, 0.243, 0.309, 0.145, 0.022);
         k.box(gold, 0, 1.274, 0.258, 0.043, 0.067, 0.02);
@@ -211,39 +213,7 @@ export function cast(scene: T.Scene) {
             new V(0.105, 1.35, -0.14),
             0.019,
           );
-      } else if (job === 1) {
-        k.box(0x764233, 0, 1.076, -0.158, 0.268, 0.552, 0.034);
-        k.box(boot, 0, 1.268, -0.186, 0.168, 0.084, 0.024);
-        for (const side of [-1, 1]) {
-          ball(k, gold, side * 0.053, 1.689, -0.097, 0.055, 0.056, 0.036);
-          ball(k, 0x174658, side * 0.053, 1.689, -0.115, 0.047, 0.047, 0.034);
-          ball(
-            k,
-            0x98e5ff,
-            side * 0.053 - 0.012,
-            1.706,
-            -0.145,
-            0.013,
-            0.009,
-            0.009,
-          );
-        }
       } else if (job === 2 || job === 4) {
-        const wide = job === 2 ? 0.218 : 0.158;
-        round(k, coat, 0, 1.717, 0, wide, 0.027, wide);
-        k.cyl(
-          coat,
-          0,
-          1.831,
-          0,
-          0.138,
-          0.226,
-          job === 4 ? 0.32 : 0.76,
-          12,
-          0,
-          -0.11,
-        );
-        round(k, gold, 0, 1.748, 0, 0.139, 0.019, 0.139);
         if (job === 2) {
           k.cyl(0x874b29, 0, 1.189, 0.182, 0.113, 0.247, 1.29);
           for (let i = -3; i <= 3; i++)
@@ -259,18 +229,6 @@ export function cast(scene: T.Scene) {
           k.box(0xffd393, 0, 1.225, 0.241, 0.28, 0.344, 0.034);
           k.box(boot, 0, 1.225, 0.265, 0.046, 0.366, 0.024);
         }
-      } else {
-        ball(k, 0x7d92a1, 0, 1.702, 0, 0.134, 0.121, 0.143);
-        round(k, gold, 0, 1.671, 0, 0.141, 0.028, 0.149);
-        k.beam(
-          0xb9392c,
-          new V(0, 1.775, -0.064),
-          new V(0, 1.861, 0.191),
-          0.065,
-          0.18,
-        );
-        for (const side of [-1, 1])
-          k.box(0x526786, side * 0.114, 1.62, 0.006, 0.044, 0.124, 0.116);
       }
     });
     make((k) => {
@@ -282,8 +240,28 @@ export function cast(scene: T.Scene) {
       ball(k, coat, 0, -0.104, 0, 0.063, 0.155, 0.066);
       round(k, boot, 0, -0.192, 0, 0.066, 0.086, 0.062);
       round(k, gold, 0, -0.224, 0, 0.067, 0.014, 0.064);
-      ball(k, skin, 0, -0.283, -0.012, 0.045, 0.085, 0.049);
-      ball(k, skin, 0, -0.264, -0.054, 0.024, 0.048, 0.024);
+      // Glove with a cuff and four individually curled fingers.
+      ball(k, boot, 0, -0.279, -0.01, 0.032, 0.058, 0.044);
+      ball(k, 0x754636, 0, -0.274, -0.046, 0.016, 0.039, 0.021);
+      for (let j = 0; j < 4; j++) {
+        const z = -0.044 + 0.021 * j;
+        k.beam(
+          boot,
+          new V(0, -0.304, z),
+          new V(0, -0.351 + 0.004 * Math.abs(j - 1), z - 0.008),
+          0.012,
+          0.81,
+        );
+        k.beam(
+          boot,
+          new V(0, -0.351 + 0.004 * Math.abs(j - 1), z - 0.008),
+          new V(0, -0.368 + 0.004 * Math.abs(j - 1), z - 0.021),
+          0.009,
+          0.66,
+        );
+      }
+      for (const y of [-0.087, -0.127])
+        round(k, coat, 0, y, 0, 0.065, 0.012, 0.068);
     });
     make((k) => {
       k.cyl(0x282941, 0, -0.201, 0, 0.069, 0.402, 1.4, 12);
@@ -330,6 +308,121 @@ export function cast(scene: T.Scene) {
       for (const s of [-1, 1])
         ball(k, 0xffffff, s * 0.192, 1.397, 0.002, 0.086, 0.052, 0.124);
     });
+    make((k) => {
+      ball(k, hair, 0, 1.678, 0.029, 0.091, 0.079, 0.101);
+      ball(k, hair, 0, 1.624, 0.072, 0.081, 0.092, 0.061);
+      for (const side of [-1, 1]) {
+        ball(k, gold, 0.083 * side, 1.575, -0.002, 0.008, 0.014, 0.008);
+        for (let i = 0; i < 6; i++) {
+          const x = side * (0.073 + 0.005 * Math.sin(i * 1.2));
+          k.beam(
+            hair,
+            new V(x, 1.69, -0.04 + 0.015 * i),
+            new V(x * 0.97, 1.571 + 0.017 * Math.sin(i), -0.047 + 0.016 * i),
+            0.014,
+            0.29,
+          );
+        }
+        if (job === 1 || job === 2 || job === 4)
+          for (let j = 0; j < 7; j++)
+            ball(
+              k,
+              hair,
+              side * (0.062 + 0.011 * Math.sin(2 * j)),
+              1.627 - j * 0.031,
+              0.085 + j * 0.012,
+              0.037 - j * 0.002,
+              0.038,
+              0.025,
+            );
+      }
+      // Tapered locks follow the crown down towards the ears. A different
+      // fringe, knot or cap reads even when the face itself has switched LOD.
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.4,
+          x = 0.083 * Math.sin(a),
+          z = 0.102 * Math.cos(a);
+        const p = new V(x, 1.686, 0.009 + z);
+        const tint = i % 5 === 1 ? 0x634131 : hair;
+        k.beam(tint, new V(x * 0.11, 1.749, 0.036), p, 0.013, 1.18, 5);
+        k.beam(
+          tint,
+          p,
+          new V(
+            x * 0.91,
+            1.631 - 0.061 * Math.cos(a) + 0.008 * Math.sin(i * 7),
+            z + 0.007,
+          ),
+          0.015,
+          0.049,
+          5,
+        );
+      }
+      if (job === 1 || job === 2) {
+        ball(k, hair, 0.008, 1.658, 0.156, 0.071, 0.071, 0.063);
+        round(k, gold, 0.008, 1.682, 0.142, 0.069, 0.011, 0.061);
+      }
+      if (job === 0 || job === 5) {
+        round(k, coat, 0, 1.718, 0, 0.105, 0.063, 0.119);
+        round(k, boot, 0, 1.691, -0.061, 0.107, 0.012, 0.101);
+        round(k, gold, 0, 1.708, 0, 0.107, 0.009, 0.12);
+        k.beam(
+          gold,
+          new V(0.107, 1.695, 0.026),
+          new V(0.179, 1.877, 0.072),
+          0.028,
+          0.08,
+        );
+      } else if (job === 1) {
+        for (const side of [-1, 1]) {
+          ball(k, gold, side * 0.053, 1.689, -0.097, 0.044, 0.046, 0.032);
+          ball(k, 0x174658, side * 0.053, 1.689, -0.115, 0.039, 0.039, 0.027);
+          ball(
+            k,
+            0x98e5ff,
+            side * 0.053 - 0.012,
+            1.706,
+            -0.145,
+            0.013,
+            0.009,
+            0.009,
+          );
+        }
+      } else if (job === 2 || job === 4) {
+        const wide = job === 2 ? 0.193 : 0.144;
+        round(k, coat, 0, 1.717, 0, wide, 0.027, wide);
+        k.cyl(
+          coat,
+          0,
+          1.831,
+          0,
+          0.138,
+          0.226,
+          job === 4 ? 0.32 : 0.76,
+          12,
+          0,
+          -0.11,
+        );
+        round(k, gold, 0, 1.748, 0, 0.139, 0.019, 0.139);
+      } else {
+        ball(k, 0x7d92a1, 0, 1.702, 0, 0.134, 0.121, 0.143);
+        round(k, gold, 0, 1.671, 0, 0.141, 0.028, 0.149);
+        k.beam(
+          0xb9392c,
+          new V(0, 1.775, -0.064),
+          new V(0, 1.861, 0.191),
+          0.065,
+          0.18,
+        );
+        for (const side of [-1, 1])
+          k.box(0x526786, side * 0.114, 1.62, 0.006, 0.044, 0.124, 0.116);
+      }
+    });
+    make((k) => {
+      ball(k, skin, 0, 1.603, -0.012, 0.078, 0.109, 0.088);
+      for (const s of [-1, 1])
+        ball(k, hair, 0.032 * s, 1.605, -0.094, 0.013, 0.005, 0.009);
+    });
     parts.push(groups);
   }
   const m = new T.Matrix4(),
@@ -352,11 +445,16 @@ export function cast(scene: T.Scene) {
     scale = new V(),
     torso = new T.Matrix4(),
     angle = new T.Euler();
-  return (active: Citizen[], time: number) => {
+  return (active: Citizen[], time: number, camera: V, player: V) => {
+    for (const { obj } of faces) obj.count = 0;
     contacts.count = 0;
     for (const group of parts) for (const p of group) p.count = 0;
     for (const n of active) {
-      const [chest, arm, fore, leg, shin, foot, stole] = parts[n.role];
+      if (blocksView(camera, player, n.p)) continue;
+      const [chest, arm, fore, leg, shin, foot, stole, hat, distant] =
+        parts[n.role];
+      const variant = (n.id * 13 + n.home * 7) % 17;
+      const model = variant % 2;
       const size = 0.927 + 0.021 * ((n.id * 7) % 8);
       root
         .makeRotationY(n.rotation)
@@ -368,6 +466,11 @@ export function cast(scene: T.Scene) {
           .copy(root)
           .multiply(temp.makeTranslation(0, n.p.y > 0.1 ? 0.085 : 0.038, 0)),
       );
+      const index = n.id % residentsPerWard;
+      const selling = index >= 84 && index < 94 && !n.greeting;
+      const pause = n.stride === null ? 1 : 0;
+      const shift = pause * 0.032 * Math.sin(time * 1.64 + n.id);
+      const offer = selling ? Math.max(0, Math.sin(time * 1.6 + n.id)) ** 2 : 0;
       const left = footstep(n.stride, -1, size),
         right = footstep(n.stride, 1, size);
       const step = left.z / 0.27;
@@ -375,14 +478,51 @@ export function cast(scene: T.Scene) {
         .copy(root)
         .multiply(
           temp
-            .makeRotationY(0.112 * step)
+            .makeRotationFromEuler(
+              angle.set(-offer * 0.038, 0.112 * step + shift * 2, -shift * 0.8),
+            )
             .setPosition(
-              0.014 * step,
+              0.014 * step + shift,
               left.hip - 0.806 + 0.003 * Math.sin(time * 2 + n.id),
               0,
             ),
         );
+      const width = 0.87 + 0.032 * (variant % 6);
+      torso.scale(shape.set(width, 1, 0.94));
+      chest.setColorAt(
+        chest.count,
+        tint.set(
+          [0xffe6cb, 0x9cc5d9, 0xdba894, 0xb0a6cf, 0xd8d4c7][variant % 5],
+        ),
+      );
       chest.setMatrixAt(chest.count++, torso);
+      const gaze = time * 1.36 + n.id * 0.82;
+      const glance = n.greeting
+        ? 0.078 * Math.cos(gaze * 2)
+        : 0.23 * Math.sin(gaze) * Math.sin(gaze * 0.53);
+      neck.copy(torso).multiply(temp.makeTranslation(0, 1.494, -0.012));
+      neck.multiply(
+        temp.makeRotationFromEuler(
+          angle.set(
+            0.04 * Math.sin(gaze * 2.6) +
+              (n.greeting
+                ? -0.08 + 0.075 * Math.sin(gaze * 3.4)
+                : -offer * 0.24),
+            glance - 0.112 * step,
+            0.031 * Math.cos(gaze),
+          ),
+        ),
+      );
+      neck.scale(shape.set((0.99 + (variant % 3) * 0.04) / width, 1, 0.99));
+      brow.copy(neck).multiply(temp.makeTranslation(0, -1.494, 0.012));
+      hat.setMatrixAt(hat.count++, brow);
+      if (camera.distanceToSquared(n.p) < 121) {
+        const { obj: f, feeling } = faces[model];
+        const { blink, smile } = expressionAt(n.id, time, n.greeting);
+        feeling.setXY(f.count, blink, smile);
+        f.setColorAt(f.count, tint.set(skinTones[variant % skinTones.length]));
+        f.setMatrixAt(f.count++, neck);
+      } else distant.setMatrixAt(distant.count++, brow);
       const ward = customs[n.home];
       stole.setColorAt(
         stole.count,
@@ -399,15 +539,21 @@ export function cast(scene: T.Scene) {
         ? Math.max(0, Math.sin(time * 1.15 + n.id)) ** 2
         : 0;
       for (const side of [-1, 1]) {
+        const show = side === 1 ? offer : 0.32 * offer;
         const greet = side > 0 ? wave : 0,
           f = side < 0 ? left : right;
         m.copy(torso).multiply(
           temp
             .makeRotationFromEuler(
               angle.set(
-                f.z * 1.37 - 0.16 + greet * 1.06,
+                f.z * 1.37 -
+                  0.16 +
+                  greet * 1.06 +
+                  show * 0.57 +
+                  0.038 * Math.sin(gaze * 2 + side),
                 0,
-                side * 0.133 + greet * 1.04,
+                side * (0.113 + 0.022 * Math.sin(gaze) + 0.18 * show) +
+                  greet * 1.04,
               ),
             )
             .setPosition(0.229 * side, 1.374, 0),
@@ -417,7 +563,11 @@ export function cast(scene: T.Scene) {
           temp
             .makeRotationFromEuler(
               angle.set(
-                0.342 + 0.21 * step * step + greet * 0.89,
+                0.312 +
+                  0.21 * step * step +
+                  show * 0.99 +
+                  greet * 0.89 +
+                  0.079 * Math.cos(gaze * 1.1 + side),
                 0,
                 greet * (0.37 + 0.32 * Math.sin(time * 10)),
               ),
@@ -438,6 +588,12 @@ export function cast(scene: T.Scene) {
       }
     }
     contacts.instanceMatrix.needsUpdate = true;
+    for (const { obj: f, feeling } of faces) {
+      feeling.needsUpdate = true;
+      f.visible = f.count > 0;
+      f.instanceMatrix.needsUpdate = true;
+      if (f.instanceColor) f.instanceColor.needsUpdate = true;
+    }
     for (const group of parts)
       for (const p of group) {
         p.instanceMatrix.needsUpdate = true;

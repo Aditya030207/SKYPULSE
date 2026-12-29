@@ -9,6 +9,12 @@ Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`,
 
 ## Open World · The Nine Isles
 
+![Lyra wearing the flight suit](evidence/16-select.jpg)
+
+Choose **Visor down** to inspect the flight gear. In play, the visor lowers automatically for flight and combat. Use **Tab** and choose street level to meet the residents. Visit High Aurel and Blackglass to compare the market in sun and twilight. The top two quality settings add reflections on the paving. The runners and nearby residents use [adapted CC0 MakeHuman face assets](public/licenses/makehuman.txt).
+
+![The street market in High Aurel](evidence/29-boulevard.jpg)
+
 Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 inter-island bridges, 44 elevated walkways and 3,693 fixed grapple points. The nine districts have 144 residents each. Each launch deck has one stationary guide. The other 143 residents work or walk at street level. Airships circle the towers and machines guard the roofs. Only residents within 92 metres in the current district are drawn. Find 45 seals and deliver nine letters. Press F to ask the local guide about the district. Tab opens the map. Choose a district, go to street level or use **Track beast** to start 16 metres from a surviving creature. The red dots on your radar mark these creatures and the mint diamond marks the guide.
 
 | District | Landmark | Guide | Creature | Encounters |

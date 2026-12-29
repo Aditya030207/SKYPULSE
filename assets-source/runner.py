@@ -61,6 +61,7 @@ def piece(o,m,vs,fs):
  mesh=bpy.data.meshes.new(m);mesh.from_pydata([xyz(*v) for v in vs],[],fs);mesh.update()
  p=bpy.data.objects.new(m+'Piece',mesh);bpy.context.collection.objects.link(p);p.parent=o;mesh.materials.append(pal[m])
  for poly in mesh.polygons:poly.use_smooth=len(fs)>20
+ return p
 def panel(o,m,pts,depth=.008,trim=None):
  n=len(pts);a=sum(p[2] for p in pts)/n
  if a<0:depth=-depth
@@ -134,83 +135,80 @@ def strand(o,m,points,widths,n=7):
     l=(j-1)*n+i;u=(j-1)*n+(i+1)%n
     fs.append([l,u,u+n,l+n])
  piece(o,m,vs,fs)
-def smooth(y,knots):
- # Interpolate soft anatomical contours, keeping visible creases at the lips.
- for j in range(1,len(knots)):
-  if y<=knots[j][0]:
-   a,b=knots[j-1:j+1];t=(y-a[0])/(b[0]-a[0])
-   return tuple(p+(q-p)*t for p,q in zip(a[1:],b[1:]))
- return knots[-1][1:]
-def faceDepth(x,y):
- g=lambda u,v: math.exp(-(u*u+v*v))
- a=abs(x)
- bridge=.012*g(x/.010,(y-.091)/.034)+.016*g(x/.010,(y-.071)/.009)
- cheek=.006*g((a-.046)/.021,(y-.081)/.016)
- sockets=.007*g((a-.033)/.022,(y-.111)/.017)
- brow=.004*g((a-.032)/.029,(y-.13)/.012)
- return bridge+cheek+brow-sockets
-knots=[(0,.017,.035,-.053),(.005,.027,.043,-.051),(.016,.044,.057,-.04),(.027,.048 if not male else .059,.067,-.029),(.045,.056 if not male else .064,.079,-.021),(.062,.062 if not male else .07,.086,-.011),(.084,.075,.094,-.004),(.106,.076,.095,-.003),(.132,.078,.096,0),(.16,.081,.09,.005),(.19,.072,.079,.004),(.212,.046,.05,.009),(.222,.001,.001,0)]
-vs=[];fs=[]
-for i in range(61):
- y=i*.222/60
- w,d,offset=smooth(y,knots)
- for j in range(72):
-  a=j*pi/36; x=w*sin(a);z=offset-d*cos(a)
-  if cos(a)>0:
-   z-=faceDepth(x,y)*cos(a)**.4
-   z-=.006*sin(a*2)**2*cos(a)
-  vs.append((x,y,z))
-  if i>0:
-   l=(i-1)*72+j;u=(i-1)*72+(j+1)%72
-   fs.append([l,l+72,u+72,u])
-piece(head,'skin',vs,fs)
+pigment("pupil","100c14",.03,.12)
+# Head-only CC0 topology, mixed and fitted to each pilot in metres.
+from mathutils.bvhtree import BVHTree
+import gzip,json,random
+facepath=root+'/assets-source/faces/'+model
+with gzip.open(facepath+'.json.gz') as source:
+ verts,quads,coords,lid=json.load(source)
+# Widen the eye opening slightly near the pupil and soften the static mouth.
+def portrait(p):
+ x,y,z=p
+ if z<-.077:
+  width=math.exp(-((abs(x)-.031)/.014)**4)
+  middle=.107 if male else .108
+  y+=width*.0013*math.exp(-((y-middle-.005)/.004)**2)
+  y+=.0015*math.exp(-((abs(x)-.023)/.012)**2-((y-.041)/.011)**2)
+ return (x,y,z)
+verts=list(map(portrait,verts))
+faceTree=BVHTree.FromPolygons(verts,quads)
+pigment('complexion','bf8865' if male else 'ffe4cb',0,.52)
+mat=pal['complexion'];graph=mat.node_tree
+tex=graph.nodes.new('ShaderNodeTexImage')
+tex.image=bpy.data.images.load(facepath+'.jpg');tex.image.pack()
+graph.links.new(tex.outputs['Color'],graph.nodes['Principled BSDF'].inputs['Base Color'])
+face=piece(head,'complexion',verts,quads)
+uvs=face.data.uv_layers.new()
+for poly,uvs0 in zip(face.data.polygons,coords):
+ for l,uv in zip(poly.loop_indices,uvs0):uvs.data[l].uv=uv
+# One subdivision pass for the lips and cheeks. Preserve the UV seams.
+bpy.context.view_layer.objects.active=face
+sub=face.modifiers.new('Portrait surface','SUBSURF');sub.levels=1
+bpy.ops.object.modifier_apply(modifier=sub.name)
+def depth(x,y):
+ hit=faceTree.ray_cast((x,y,-.16),(0,0,1),.14)[0]
+ return hit.z if hit else -.089
+rand=random.Random(83)
 for s in [-1,1]:
- ell(head,'skin',s*.075,.085,.002,.014,.029,.018)
- ell(head,'shadow',s*.084,.083,-.003,.005,.015,.009)
- ell(head,'rivet',s*.08,.063,-.008,.004,.006,.005)
- ell(head,'skin',s*.009,.068,-.104,.008,.005,.006)
- ell(head,'shadow',s*.008,.066,-.11,.003,.0015,.002)
- # Almond eyelids built around the spherical iris.
- def trace(pts,m,ww):
-  strand(head,m,mirror(s,pts),ww)
- trace([(.010,.106,-.095),(.022,.114,-.095),(.035,.117,-.091),(.049,.116,-.081),(.057,.113,-.074)],'lashes',[.0003,.0018,.0022,.002,.0002])
- trace([(.011,.106,-.094),(.022,.103,-.095),(.035,.101,-.09),(.046,.105,-.083),(.054,.112,-.074)],'shadow',[.0002,.0009,.001,.0008,.0001])
- eye=[]
- for j in range(15):
-  t=j/14;xx=.011+.043*t; mid=.106+.006*t
-  z=-.093-.007*sin(t*pi)+.017*t*t
-  for k in range(3):
-   eye.append((s*xx,mid+(.008 if k==2 else -.006 if k==0 else 0)*sin(t*pi),z+abs(k-1)*.001))
- ef=[]
- for j in range(14):
-  for k in range(2):
-   i=j*3+k;order=[i,i+1,i+4,i+3];ef.append(order if s>0 else order[::-1])
- piece(head,'whites',eye,ef)
- # Seat the pupils directly on the whites. The arcs wrap towards the temple.
- for material,cx,cy,radius,offset in [('iris',.032,.11,.0076,.00045),('brow',.032,.11,.0045,.00087),('catchlight',.032-s*.0023,.1125,.0017,.0013)]:
-  disc=[];quads=[]
-  for row in range(13):
-   an=pi*(row/12-.5)
-   x=cx+radius*sin(an);t=(x-.011)/.043
-   top=sin(t*pi)*.008;bottom=sin(t*pi)*.006
-   mid=.106+.006*t
-   for col in range(7):
-    y=max(mid-bottom,min(mid+top,cy+radius*cos(an)*(col/3-1)))
-    z=-.093-.007*sin(t*pi)+.017*t*t+.001*abs(y-mid)/(top if y>=mid else bottom)-offset
-    disc.append((s*x,y,z))
-    if row and col:
-     a=row*7+col;order=[a-8,a-7,a,a-1]
-     quads.append(order if s>0 else order[::-1])
-  piece(head,material,disc,quads)
- trace([(.011,.107,-.096),(.021,.113,-.099),(.032,.116,-.097),(.045,.116,-.091),(.057,.114,-.079)],'brow',[.0005,.0018,.002,.0022,.0001])
- trace([(.009,.126,-.099),(.019,.127,-.102),(.037,.133,-.096),(.051,.133,-.085),(.061,.127,-.071)],'brow',[.001,.0048 if male else .0032,.0047 if male else .0035,.0026,.0002])
- if not male:
+ # Rounded corneas, radial irises and pin lights, seated under the lid margin.
+ cx=.031*s;cy=.107 if male else .108
+ def surface(dx,dy):
+  return -.074-math.sqrt(max(.000004,.0173**2-dx*dx-dy*dy))+s*dx*.14
+ for m,radius,forward in [('whites',.01655,0),('iris',.00635,.00019),('pupil',.00265,.00035)]:
+  diskV=[];diskF=[]
+  for j in range(10):
+   r=radius*max(.00001,j/9)
+   for i in range(36):
+    a=i*math.pi/18;dx=r*math.cos(a);dy=r*math.sin(a)
+    diskV.append((cx+dx,cy+dy,surface(dx,dy)-forward))
+    if j:
+     a=(j-1)*36+i;b=(j-1)*36+(i+1)%36;diskF.append([a,b,b+36,a+36])
+  piece(head,m,diskV,diskF)
+ for dx,dy,w in [(-.0017,.0019,.00074),(.0025,.0007,.00033)]:
+  ell(head,'catchlight',cx+dx,cy+dy,surface(dx,dy)-.00046,w,w*.72,w*.45,10)
+ # An upper lid margin made of individually curved tapered lashes.
+ lp=[(s*x,y,z-.0005) for x,y,z in map(portrait,lid)]
+ strand(head,'lashes',lp,[.00008,.0003,.00044,.00048,.0006,.00067,.00067,.00066,.00063,.00046,.00037,.00014],6)
+ for i in range(36):
+  q=1.3+i/36*8.4;n=int(q)
+  a,b=lp[n:n+2];x,y,z=[u+(w-u)*(q-n) for u,w in zip(a,b)]
+  r=rand.uniform(.0025,.005)*(1 if not male else .7)
+  strand(head,'lashes',[(x,y,z),(x+s*r*.29,y+.00036,z-r*.53),(x+s*r*.51,y+.00152,z-r*.83)], [.00019,.00016,.00002],4)
+ # Combed brows follow the underlying supraorbital ridge.
+ for i in range(94):
+  t=i/94;x=s*(.012+.042*t)
+  y=.125+.006*math.sin(t*3.6)-.0025*t+rand.uniform(-1,1)*(.0037 if male else .00236)*(1-t**3)
+  pts=[]
   for j in range(3):
-   x=.04+.004*j
-   ell(head,'shadow',s*x,.083+.002*sin(j*5),-.092+j*.003,.0009,.001,.0014,8)
- trace([(0,.043,-.101),(.006,.045,-.101),(.014,.044,-.099),(.022,.0445,-.096)],'lip',[.0026,.003,.0024,.0002])
- trace([(0,.037,-.1),(.01,.038,-.099),(.02,.043,-.095)],'lip',[.0038,.0028,.0004])
- trace([(0,.041,-.103),(.01,.041,-.102),(.022,.044,-.095)],'shadow',[.0009,.001,.0001])
+   u=j*.5;xx=x+s*(.0018+.005*t)*u
+   yy=y+(.004-.007*t)*u+.00083*math.sin(u*pi)
+   pts.append((xx,yy,depth(xx,yy)-.00065))
+  strand(head,'brow',pts,[.00038,.00033,.000035],4)
+ # Short flyaways in front of the ear and temples frame the jaw.
+ for i in range(19 if not male else 9):
+  t=rand.random()
+  strand(head,'locks' if i%5==0 else 'hair',mirror(s,[(.061,.174,-.064),(.078,.115,-.048+t*.021),(.071,.087,-.062+t*.027),(.068,.052,-.077+t*.032),(.052+.014*t,.019+t*.017+(.025 if male else 0),-.087+.02*t)]),[.0019,.0018,.0012,.0006,.0001],5)
 # Swept, asymmetric hair with side locks and tied high crown for Lyra.
 loft(head,'hair',[(.042,.047,.036,0,.061),(.091,.08,.076,0,.041),(.139,.085,.091,0,.024),(.168,.088,.105,0,.004),(.208,.076,.089,0,.009),(.23,.048,.072,0,.021),(.244,.012,.018,0,.025)],36)
 for i in range(42):
@@ -225,13 +223,6 @@ if male:
  for i in range(18):
   x=.076*sin(i*15)
   strand(head,'locks' if i%6==0 else 'hair',[(x,.167,-.064),(x-.008,.211,-.067),(.83*x+.004,.246+sin(i)*.012,-.032),(.63*x+.03,.253+.014*cos(i),.022),(.043+x*.43,.229+.017*sin(i*2),.08)],[.01,.017,.022,.015,.001])
- for s in [-1,1]:
-  for i in range(19):
-   t=i/18
-   x=.058*t
-   y=.004+.03*t*t
-   z=-.091+.038*t*t
-   strand(head,'brow',mirror(s,[(x,y+.013,z-.004),(x,y,z),(x*.94,y-.004-.001*sin(i),z+.008)]),[.003,.004,.0005])
 else:
  band(tail,'gold',.003,.035,.027,.028,0,.01)
 # The lenses pivot down from the brow at takeoff.
@@ -320,9 +311,9 @@ for s in [-1,1]:
   loft(blade,'gold',[(-.138,.025,.026),(.182,.025,.026)],8,True)
   loft(blade,'energy',[(.172,.056,.014),(.96,.032,.013),(1.17,.002,.002)],6,True)
 if male:
- torso.scale.x=1.055;hips.scale.x=1.045;head.scale.x=.971
+ torso.scale.x=1.055;hips.scale.x=1.045;head.scale.x=.984
 else:
- torso.scale.x=.902;hips.scale.x=1.018;head.scale.x=1.062
+ torso.scale.x=.902;hips.scale.x=1.018;head.scale.x=1.053
 # Lapel piping, belt keeper, pilot insignia and boot toe caps.
 for s in [-1,1]:
  k='R' if s==1 else 'L'
@@ -621,4 +612,4 @@ for group in sorted(set(region(o) for o in meshes)):
    cols.data[v.index].color=(brightness,brightness,brightness,1)
 
 bpy.ops.wm.save_as_mainfile(filepath=root+'/assets-source/'+model+'.blend')
-bpy.ops.export_scene.gltf(filepath=root+'/public/assets/'+model+'.glb',export_format='GLB',export_animations=False,export_vertex_color='ACTIVE')
+bpy.ops.export_scene.gltf(filepath=root+'/public/assets/'+model+'.glb',export_format='GLB',export_animations=False,export_image_format="AUTO",export_vertex_color='ACTIVE')

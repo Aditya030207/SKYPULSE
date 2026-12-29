@@ -10,7 +10,7 @@ import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
 export async function character(male = false, sky?: T.Texture) {
   const { scene } = await new GLTFLoader().loadAsync(
-    male ? "./assets/cael.glb?rig=5" : "./assets/runner.glb?rig=5",
+    male ? "./assets/cael.glb?rig=6" : "./assets/runner.glb?rig=6",
   );
   const materials = new Map<string, T.MeshStandardMaterial>();
   const joints: Record<string, T.Object3D> = {},
@@ -42,10 +42,23 @@ export async function character(male = false, sky?: T.Texture) {
         m.envMap = sky;
         m.envMapIntensity = m.name === "lens" ? 1.84 : 0.68;
       }
-      if (m.name === "skin") scatter(m);
-      if (m.name === "lip") m.roughness = 0.48;
+      if (m.name === "complexion") {
+        m.color.set(male ? 0xca9375 : 0xffeee0);
+        if (m.map) m.map.anisotropy = 4;
+        scatter(m, male);
+      } else if (m.name === "skin") {
+        m.color.set(male ? 0x996144 : 0xd6997d);
+        scatter(m);
+      }
+      if (m.name === "brow" || m.name === "lashes") {
+        m.side = T.DoubleSide;
+        m.roughness = 0.92;
+        m.color.set(0x251516);
+      }
+      if (m.name === "iris") m.color.set(male ? 0x855832 : 0x38706e);
+      if (m.name === "pupil") m.roughness = 0.35;
       if (["whites", "iris"].includes(m.name)) cornea(m, sky);
-      if (m.name === "catchlight") m.emissive.set(0xfffcef);
+      if (m.name === "catchlight") m.emissive.set(0xaaa2a1);
       if (m.name === "lens") {
         m.side = T.DoubleSide;
         m.roughness = 0.085;
@@ -193,6 +206,16 @@ export async function character(male = false, sky?: T.Texture) {
       1 - Math.abs(cycle - 5.38) / 0.105,
     );
     for (const mesh of faces) {
+      if (
+        ["pupil", "iris", "catchlight"].includes(
+          (mesh.material as T.Material).name,
+        )
+      ) {
+        const look =
+          shooting || g.death ? 0 : Math.tanh(5 * sin(time * 1.13 + 0.51));
+        mesh.position.x = look * 0.00059;
+        mesh.position.y = look * 0.00019;
+      }
       const w = mesh.morphTargetInfluences!;
       w[0] = g.death ? 1 : T.MathUtils.smoothstep(blink, 0, 0.85);
       w[1] = !air && !g.death && !shooting ? 0.6 + 0.3 * sin(time * 1.62) : 0;
@@ -243,7 +266,8 @@ export async function character(male = false, sky?: T.Texture) {
       -0.117 * shift + 0.019 * idle * sin(time * 1.3),
       0.023 * sin(time * 2),
     );
-    pose("goggles", 0);
+    pose("goggles", air || shooting || attack >= 0 ? 0 : 0.88);
+    joints.goggles.visible = joints.goggles.rotation.x < 0.69;
     wind(r, t, cloth, skin.light, reset);
     for (const s of [-1, 1]) {
       const k = s === 1 ? "R" : "L",

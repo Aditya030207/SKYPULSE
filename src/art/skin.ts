@@ -3,8 +3,9 @@ import * as T from "three";
 // Real-time approximation of subsurface scattering. Broaden the red
 // diffuse lobe around the terminator and scatter backlight through thin
 // parts of the face. Use the same lights and visibility as Three's BRDF.
-export function scatter(material: T.MeshStandardMaterial) {
-  material.roughness = 0.69;
+export function scatter(material: T.MeshStandardMaterial, beard = false) {
+  material.roughness = material.map ? 0.53 : 0.67;
+  material.customProgramCacheKey = () => "skin-" + beard + "-" + !!material.map;
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
       "varying vec3 tissue;\n" +
@@ -40,9 +41,16 @@ export function scatter(material: T.MeshStandardMaterial) {
         vec3 tone=vec3(1.);
         tone+=vec3(.11,-.18,-.13)*exp(-dot(cheek,cheek));
         tone-=vec3(.22,.29,.23)*exp(-dot(eye,eye));
+        float along=clamp((uvSkin.x-.012)/.042,0.,1.);
+        vec2 browPoint=vec2(.012+.042*along,.126+.006*sin(along*3.6)-.0025*along);
+        vec2 hairline=(uvSkin-browPoint)/vec2(.003,.0035-.002*along*along);
+        tone*=1.-.67*exp(-dot(hairline,hairline));
         tone-=vec3(.078,.068,.043)*exp(-dot(jaw,jaw));
         float speck=fract(sin(dot(floor(tissue.xy*1310.),vec2(18.43,6.723)))*6482.);
         tone+=.048*(speck-.5)*(1.-smoothstep(.0006,.002,length(fwidth(tissue))));
+        float whiskers=${beard ? "1." : "0."}*(1.-smoothstep(.037,.056+uvSkin.x*.45,uvSkin.y));
+        float lips=length((uvSkin-vec2(0.,.043))/vec2(.025,.009));
+        tone*=1.-whiskers*vec3(.35,.27,.21)*smoothstep(.86,1.43,lips)*(.43+speck);
         diffuseColor.rgb*=mix(vec3(1.),tone,face);
       `,
         );
@@ -51,20 +59,40 @@ export function scatter(material: T.MeshStandardMaterial) {
 
 export function cornea(material: T.MeshStandardMaterial, sky?: T.Texture) {
   material.metalness = 0;
-  material.roughness = material.name === "iris" ? 0.135 : 0.32;
-  if (material.name === "whites") material.color.multiplyScalar(0.6);
+  material.customProgramCacheKey = () => "cornea-" + material.name;
+  material.roughness = material.name === "iris" ? 0.17 : 0.32;
+  if (material.name === "whites") material.color.set(0xb8a99d);
   if (sky) {
     material.envMap = sky;
-    material.envMapIntensity = material.name === "iris" ? 1.36 : 0.41;
+    material.envMapIntensity = material.name === "iris" ? 0.39 : 0.22;
   }
   material.onBeforeCompile = (shader) => {
+    if (material.name === "iris") {
+      shader.vertexShader =
+        "varying vec2 polar;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n polar=(vec2(abs(position.x),position.y)-vec2(.031,.1076))/.00635;",
+        );
+      shader.fragmentShader =
+        "varying vec2 polar;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+        float ring=length(polar);
+        float phi=atan(polar.y,polar.x);
+        float spoke=sin(phi*41.+2.*sin(83.*phi+ring));
+        diffuseColor.rgb*= (.49+.15*spoke)*(.92-.75*smoothstep(.76,1.04,ring))*(1.-.49*polar.y);
+        diffuseColor.rgb+=vec3(.17,.07,.011)*(1.-smoothstep(.42,.71,ring));`,
+        );
+    }
     // Rounded optical normals over the inset, almond-shaped geometry.
     shader.vertexShader =
       "varying vec3 ocular;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-      vec3 centre=vec3(sign(position.x)*.032,.11,-.073);
+      vec3 centre=vec3(sign(position.x)*.031,.108,-.074);
       ocular=normalMatrix*normalize(position-centre);`,
       );
     shader.fragmentShader =
@@ -82,14 +110,13 @@ export function cornea(material: T.MeshStandardMaterial, sky?: T.Texture) {
 export function expression(mesh: T.Mesh, material: string) {
   if (
     ![
-      "whites",
+      "complexion",
       "iris",
+      "whites",
       "catchlight",
+      "pupil",
       "brow",
       "lashes",
-      "lip",
-      "skin",
-      "shadow",
     ].includes(material)
   )
     return false;
@@ -101,30 +128,55 @@ export function expression(mesh: T.Mesh, material: string) {
     const x = Math.abs(p.getX(i)),
       y = p.getY(i),
       z = p.getZ(i);
-    if (z > -0.066) continue;
-    const t = T.MathUtils.clamp((x - 0.011) / 0.043, 0, 1);
-    const crease = 0.106 + 0.006 * t - 0.005 * Math.sin(t * Math.PI);
-    if (
-      ["whites", "iris", "catchlight", "lashes", "brow"].includes(material) &&
-      y < 0.12
-    ) {
-      closed.setY(
-        i,
-        crease + (y - crease) * (material === "lashes" ? 0.2 : 0.018),
-      );
-      if (material !== "lashes") closed.setZ(i, z + 0.002);
+    if (z > -0.065) continue;
+    // Top lid covers the upper edge of the iris even at rest.
+    const eyelid = Math.exp(-(((x - 0.031) / 0.014) ** 4));
+    if (material === "complexion" || material === "lashes") {
+      const shift =
+        0.00185 *
+        eyelid *
+        T.MathUtils.smoothstep(y, 0.105, 0.112) *
+        (1 - T.MathUtils.smoothstep(y, 0.114, 0.122));
+      p.setY(i, y - shift);
+      smile.setY(i, y - shift);
     }
-    if (material === "brow" && y > 0.12)
+    if (material === "complexion") {
+      const cheek = Math.exp(
+        -(((x - 0.023) / 0.016) ** 2 + ((y - 0.043) / 0.013) ** 2),
+      );
+      smile.setY(i, p.getY(i) + 0.0031 * cheek);
+      smile.setX(i, p.getX(i) + Math.sign(p.getX(i)) * 0.0014 * cheek);
+      const above =
+        T.MathUtils.smoothstep(y, 0.104, 0.11) *
+        (1 - T.MathUtils.smoothstep(y, 0.112, 0.125));
+      const arch = Math.exp(-(((x - 0.031) / 0.013) ** 4));
+      closed.setY(i, y - 0.0101 * above * arch);
+      closed.setZ(i, z - 0.0014 * above * arch);
+    } else if (material === "brow") {
       smile.setY(
         i,
-        y + (p.getX(i) > 0 ? 0.001 : 0.003) * Math.sin(t * Math.PI),
+        y +
+          (p.getX(i) > 0 ? 0.001 : 0.002) *
+            Math.exp(-(((x - 0.026) / 0.018) ** 2)),
       );
-    if (y < 0.061 && y > 0.022 && x < 0.039) {
-      const d = Math.exp(
-        -(((x - 0.023) / 0.011) ** 2 + ((y - 0.043) / 0.011) ** 2),
-      );
-      smile.setY(i, y + 0.0044 * d);
-      smile.setX(i, p.getX(i) + Math.sign(p.getX(i)) * 0.002 * d);
+    } else if (material === "lashes") {
+      closed.setY(i, y - 0.0096 * Math.exp(-(((x - 0.031) / 0.013) ** 4)));
+    } else {
+      const pupil = material !== "whites";
+      if (pupil) {
+        p.setX(
+          i,
+          (p.getX(i) - Math.sign(p.getX(i)) * 0.031) * 1.06 +
+            Math.sign(p.getX(i)) * 0.031,
+        );
+        p.setY(i, y + 0.0006);
+        p.setZ(i, z - 0.00024);
+        smile.setX(i, p.getX(i));
+        smile.setY(i, p.getY(i));
+        smile.setZ(i, p.getZ(i));
+      }
+      closed.setY(i, 0.105 + 0.03 * (y - 0.105));
+      closed.setZ(i, z + 0.007);
     }
   }
   g.morphAttributes.position = [closed, smile];

@@ -190,22 +190,50 @@ export function stone() {
   };
 }
 export function foliage() {
-  const map = paint(256, (c, r) => {
-    for (let i = 0; i < 900; i++) {
-      const a = r() * 6.283,
-        d = 113 * Math.pow(r(), 0.56),
-        x = 128 + Math.sin(a) * d,
-        y = 128 + Math.cos(a) * d;
-      c.fillStyle = "hsl(70 19% " + (50 + 36 * r() + 11 * (1 - y / 256)) + "%)";
+  const map = paint(512, (c, r) => {
+    for (let i = 0; i < 30; i++) {
+      const theta = i * 2.4,
+        dist = 68 + r() * 146;
+      const x = 256 + Math.cos(theta) * dist,
+        y = 256 + Math.sin(theta) * dist;
+      c.strokeStyle = "#55463c";
+      c.lineWidth = 2;
       c.beginPath();
-      c.ellipse(x, y, 4 + 4 * r(), 8 + r() * 6, a + r(), 0, 6.3);
-      c.fill();
+      c.moveTo(256, 292);
+      c.quadraticCurveTo(x * 0.5 + 128, y * 0.5 + 197, x, y);
+      c.stroke();
+      for (let j = 0; j < 21; j++) {
+        const a = j * 2.4 + r() * 0.6,
+          d = 4 + r() * 37;
+        const X = x + Math.cos(a) * d,
+          Y = y + Math.sin(a) * d;
+        c.save();
+        c.translate(X, Y);
+        c.rotate(a + Math.PI * 0.5 + 0.5 * r());
+        const l = 7 + 12 * r(),
+          w = 4 + 7 * r();
+        c.fillStyle =
+          "hsl(70 18% " + (47 + 33 * r() + 18 * (1 - Y / 512)) + "%)";
+        c.beginPath();
+        c.moveTo(0, l);
+        c.quadraticCurveTo(w * 1.58, 0, 0, -l);
+        c.quadraticCurveTo(-w * 1.53, -l * 0.4, 0, l);
+        c.fill();
+        c.fillStyle = "#28283135";
+        c.fill();
+        c.beginPath();
+        c.moveTo(0, l);
+        c.quadraticCurveTo(w * 1.58, 0, 0, -l);
+        c.fillStyle = "#fff6ca61";
+        c.fill();
+        c.restore();
+      }
     }
   });
   map.anisotropy = 1;
   return new T.MeshStandardMaterial({
     map,
-    alphaTest: 0.44,
+    alphaTest: 0.34,
     side: T.DoubleSide,
     roughness: 0.9,
   });

@@ -26,11 +26,11 @@ css = css
 js = js
   .replace("./assets/utopia.glb", url("assets/utopia.glb", "model/gltf-binary"))
   .replace(
-    "./assets/runner.glb?rig=5",
+    "./assets/runner.glb?rig=6",
     url("assets/runner.glb", "model/gltf-binary"),
   )
   .replace(
-    "./assets/cael.glb?rig=5",
+    "./assets/cael.glb?rig=6",
     url("assets/cael.glb", "model/gltf-binary"),
   )
   .replace("./assets/sky.jpg", url("assets/sky.jpg", "image/jpeg"))
