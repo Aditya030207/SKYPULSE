@@ -1,2 +1,9 @@
 # Gates
 Use Vitest for deterministic trajectories, jump windows, grapple, energy, blocking, deck travel, damage and progress. Repeat campaign via simulated inputs. Use Playwright against preview for cold start, control events, pause, resume, settings, save/load, failure requests and screenshots. Review lighting, aim, player read and frame pacing. Manually stress interrupted lock, resize, muted sound, checkpoint retries, repeated region loads, trial records and ending. Record coverage and gaps separately.
+
+## Recorded results
+22 Vitest checks pass. Coverage includes identical swing trajectories under 30/60/120 Hz display grouping, occlusion, rapid latch spam, moving decks on both axes, camera transforms at large coordinates and steep pitch, projectiles, shields, cooldowns, powers, save rejection and migration, upgrade accounting, checkpoint recovery, all four story routes, trial and record retention, boarding-lane stability and boss phase restoration.
+
+The real-time browser tests check pointer state, control remap, opening movement and interaction, pause, inventory, graphics, storage and trial launch. An independent Chrome input replay starts with empty storage, plays all chapters, observes the ending, and checks the four replay choices. See evidence/campaign.json and the compatibility matrix. Synthetic traces do not modify player stats, rewards or positions.
+
+Regression history includes overshooting the first gap, gaining energy through repeated latches, a collision with the Three.js pivot field, vertical platform jitter and camera penetration while looking up. All corresponding checks now pass. Unverified work includes a physical human playthrough, every combination of bindings and skills, every side route, prolonged background tab suspension, a long-duration heap stress run, Safari and a production host.

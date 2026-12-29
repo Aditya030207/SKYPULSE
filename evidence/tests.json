@@ -1,0 +1,94 @@
+{
+  "passed": 22,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "crosses Emerald and defeats Guardian with input only",
+      "result": "passed"
+    },
+    {
+      "name": "trials",
+      "result": "passed"
+    },
+    {
+      "name": "intercepts the patrol, clears guards, sabotages engines and escapes",
+      "result": "passed"
+    },
+    {
+      "name": "survives Stormbelt without purchases",
+      "result": "passed"
+    },
+    {
+      "name": "chases Leviathan, destroys siphons, overloads core, finishes",
+      "result": "passed"
+    },
+    {
+      "name": "keeps a personal best after save migration and replay without duplicating the reward",
+      "result": "passed"
+    },
+    {
+      "name": "restores the exposed core without respawning either siphon",
+      "result": "passed"
+    },
+    {
+      "name": "lets the ship carry the passenger from either boarding lane",
+      "result": "passed"
+    },
+    {
+      "name": "fires traveling bolts and awards once",
+      "result": "passed"
+    },
+    {
+      "name": "uses invulnerability, pulse cap and cooldown",
+      "result": "passed"
+    },
+    {
+      "name": "migrates and rejects invalid slots",
+      "result": "passed"
+    },
+    {
+      "name": "buys every upgrade once",
+      "result": "passed"
+    },
+    {
+      "name": "saves a relay once and restores after a fall",
+      "result": "passed"
+    },
+    {
+      "name": "spends full charge on overdrive and expires an anchor",
+      "result": "passed"
+    },
+    {
+      "name": "stuns a nearby drone and loses sight beyond the aggro radius",
+      "result": "passed"
+    },
+    {
+      "name": "lands the same swing at 30/60/120 Hz",
+      "result": "passed"
+    },
+    {
+      "name": "obstruction blocks anchors and shortens camera",
+      "result": "passed"
+    },
+    {
+      "name": "moves with deck, inherits once",
+      "result": "passed"
+    },
+    {
+      "name": "limits repeated attachment speed and energy",
+      "result": "passed"
+    },
+    {
+      "name": "keeps the runner framed far from origin",
+      "result": "passed"
+    },
+    {
+      "name": "stays grounded through changing vertical platform velocity",
+      "result": "passed"
+    },
+    {
+      "name": "keeps the boom above the arena while aiming high",
+      "result": "passed"
+    }
+  ]
+}

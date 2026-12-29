@@ -1,0 +1,13 @@
+{
+  "browser": "chrome",
+  "errors": [],
+  "timings": {
+    "menuMs": 139,
+    "firstRenderMs": 315
+  },
+  "version": "159.0.8154.113",
+  "pointerLock": true,
+  "objective": "01   /   EMERALD EXPANSE\nDefeat the Heavy Guardian",
+  "checkpoint": 1,
+  "passed": true
+}

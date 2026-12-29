@@ -1,0 +1,13 @@
+{
+  "browser": "msedge",
+  "errors": [],
+  "timings": {
+    "menuMs": 130,
+    "firstRenderMs": 533
+  },
+  "version": "159.0.4402.72",
+  "pointerLock": true,
+  "objective": "01   /   EMERALD EXPANSE\nDefeat the Heavy Guardian",
+  "checkpoint": 1,
+  "passed": true
+}

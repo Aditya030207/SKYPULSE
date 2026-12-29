@@ -1,1 +1,9 @@
-# Verification pending
+# Remaining scope and limitations
+- **Medium · Competition eligibility** — Codex cannot certify the required model history. No public or signed-out hosted URL has been tested. The release is local.
+- **Medium · Collision detail** — Approach the outer rocks, foliage, deck cargo or decorative temple pieces. Some meshes permit passage or camera clipping. Gameplay collision uses deck bounds and marked wall and arch proxies. The ledge assist snaps short steps. A full mantle animation, rope wrapping around obstacles, and foot IK remain future work.
+- **Medium · Scale and depth** — The playable chapters are short. There is one boardable patrol craft. Two conduit interactions form the storm mission. Large port interiors, an extended puzzle chain, additional ship classes, dialogue performances and a fully streamed contiguous overworld are deferred.
+- **Low · Presentation** — The runner has rigid articulated armor with procedural poses, simple UV grain and emissive accents. There are no per-part baked normal and AO maps, full motion capture library, separate mesh LODs or authored facial performance. Enemies share modular parts. Some props, sound cues, and transitions share assets. Shield hits and elite combat need more human playtesting.
+- **Low · Browser differences** — Without pointer lock use drag or arrow keys. WebKit automation did not capture the mouse. Actual Safari, low-end integrated graphics, very long sessions and simultaneous multi-tab play remain unverified. Small windows may require scrolling in menus. Browsers can restrict storage on file URLs.
+- **Low · Shot and checkpoint behavior** — Checkpoints retain defeated enemies, unlocked flags and rewards. Partial enemy health and exact player position reset on reload. Local saves do not synchronize across origins. Some very fast runs can overshoot a beacon. Turn back toward the gold marker or restart the checkpoint.
+
+No blocking failure remained in the tested full Chrome run. The tests are automated and do not establish subjective feel or a hardware-wide frame guarantee.

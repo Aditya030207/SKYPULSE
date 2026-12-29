@@ -1,1380 +1,2214 @@
 {
+  "scope": "IDs follow supplied ASSETS.json. Shared paths are counted once for package budgets. Verified denotes a checked file, not every pose or gameplay event.",
+  "pipeline": {
+    "cost": "No Meshy credits or purchases used",
+    "geometry": "One articulated GLB at 1.84 m, indexed UV meshes with rigid joint transforms. Environment meshes generated per route. Target 500k visible triangles and under 500 calls. Distance culling instead of separate GLB LODs.",
+    "animation": "Runtime joint blending, shader time and moving transforms. No external clip loader.",
+    "delivery": "One GLB, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript."
+  },
   "assets": [
     {
       "id": "runner/sky-runner",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/outfit-a",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/outfit-b",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/outfit-c",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/stormblade",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/gauntlet",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/grapple",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/core",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/wings",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "runner/boots",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/runner.glb",
+      "format": "glb",
+      "source": "assets-source/runner.py via Blender 5.3",
+      "rights": "Project original",
+      "bytesInSharedFile": 420852,
+      "status": "integrated",
+      "dependencies": [
+        "src/art/runner.ts"
+      ],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "clips/idle",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/walk",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/run",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/sprint",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/turn",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/takeoff",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/rise",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/fall",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/double-jump",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/dash",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/attach",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/swing",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/release",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/glide",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/wall-run",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/mantle",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "clips/land",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/hard-land",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/combo",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/aerial-hit",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/shoot",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/dodge",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/damage",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/death",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "integrated",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "clips/victory",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/runner.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4262,
+      "status": "shared or simplified",
+      "dependencies": [
+        "public/assets/runner.glb"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/drone",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/sentinel",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/ravager",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/warden",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/guardian",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/leviathan",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/leviathan.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4476,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/armor-siphon",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "enemies/boss-core",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/scout",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ships/patrol",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/carrier",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ships/deck",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/rail",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/grapple-bracket",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/cargo",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/engine",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ships/turret",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ships/controls",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "shared or simplified",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/island",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/cliff",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/rock",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/arch",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/boulder",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/grass",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/tree",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/shrub",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/flowers",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/roots",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "wild/vine",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/moss",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "shared or simplified",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/waterfall",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/river",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "wild/ruin",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/path",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "wild/cloud",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/sky.jpg",
+      "format": "jpg",
+      "source": "OpenAI image generation",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 417241,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "industrial/deck",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/walkway",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "industrial/bridge",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "industrial/stair",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "industrial/railing",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/column",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/wall",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/pipe",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/vent",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "industrial/engine",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/crate",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/crane",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/machine",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/hatch",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "industrial/door",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "industrial/conduit",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/beacon",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/dock",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "industrial/lift",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/port.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5368,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/pillar",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/temple-wall",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/platform",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/bridge",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ancient/ornament",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/machine",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/gate",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/statue",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ancient/rings",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/glyph",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/terrain.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 13931,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ancient/arena",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/fragment",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/artifact",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "shared or simplified",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/checkpoint",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "shared or simplified",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/health",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "props/terminal",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/objective",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/upgrade-station",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "props/anchor",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/machines.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 3933,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/breakable",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "props/trial-marker",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "shared or simplified",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/logo",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/mark.svg",
+      "format": "svg",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 205,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/menu",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/poster.jpg",
+      "format": "jpg",
+      "source": "OpenAI image generation",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 606063,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": true,
+      "validation": "Checked in browser"
     },
     {
       "id": "ui/HUD",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/ui/hud.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5385,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/reticle",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/ui/hud.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5385,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/gear-icons",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ui/skill-icons",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ui/objectives",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/ui/hud.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 5385,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/bindings",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/main.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16212,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/regions",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "ui/loading",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/main.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16212,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/medals",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/main.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16212,
+      "status": "shared or simplified",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "ui/credits",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/main.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16212,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/grapple",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/dash",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/wind",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/pulse",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/charge",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/impact",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/spark",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/mist",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "fx/lightning",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/debris",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "fx/defeat",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "integrated",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "fx/boss-damage",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/art/world.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 16659,
+      "status": "shared or simplified",
+      "dependencies": [
+        "three",
+        "src/art/mesh.ts"
+      ],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/footsteps",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/jump",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/landing",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/grapple-launch",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/arc.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 13293,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/latch",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/arc.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 13293,
+      "status": "shared or simplified",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/tension",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "sound/release",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/wind",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/wind.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 327981,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/dash",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/glide",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "shared or simplified",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/charge",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "shared or simplified",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/abilities",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/burst.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 40845,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/melee",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/blade.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 12789,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/projectile",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/impact",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/enemy-alert",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "shared or simplified",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/attack",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/damage",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/defeat",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/burst.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 40845,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/engines",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "sound/machinery",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "sound/waterfall",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "sound/thunder",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/burst.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 40845,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/lightning",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/pickup",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/menu",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/mission",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "src/audio.ts",
+      "format": "ts",
+      "source": "Original project code",
+      "rights": "Project original",
+      "bytesInSharedFile": 4080,
+      "status": "integrated",
+      "dependencies": [],
+      "verified": false,
+      "validation": "Shared implementation, see tests and capture coverage"
     },
     {
       "id": "sound/boss",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/burst.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 40845,
+      "status": "shared or simplified",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "sound/victory",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/home.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 874605,
+      "status": "shared or simplified",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/menu",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/home.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 874605,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/emerald",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/flight.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 1121325,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/ironhaven",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/forge.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 750813,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/stormbelt",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/storm.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 619485,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/crown",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/home.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 874605,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/combat",
-      "status": "planned",
-      "source": null,
-      "rights": null,
+      "status": "deferred",
       "path": null,
       "verified": false
     },
     {
       "id": "music/leviathan",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/leviathan.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 979917,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     },
     {
       "id": "music/ending",
-      "status": "planned",
-      "source": null,
-      "rights": null,
-      "path": null,
-      "verified": false
+      "path": "public/assets/home.mp3",
+      "format": "mp3",
+      "source": "OpenAI Sound, original recording",
+      "rights": "Generated for this project, subject to service terms",
+      "bytesInSharedFile": 874605,
+      "status": "integrated",
+      "dependencies": [
+        "src/audio.ts"
+      ],
+      "verified": true,
+      "validation": "Decoded and auditioned"
     }
-  ],
-  "kitTargets": {
-    "islands": "8-12",
-    "rocks": "12-20",
-    "vegetation": "8-12",
-    "ruin": "10-15",
-    "industrial": "25-40",
-    "ancient": "20-30"
-  }
+  ]
 }
