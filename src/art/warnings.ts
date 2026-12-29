@@ -31,7 +31,7 @@ export function warning() {
       mat.color.set(committed ? 0xff4a27 : 0xffb349);
       mat.opacity = 0.45 + 0.44 * (1 - m.clock / m.warning);
       const sweep = m.attack === "sweep",
-        blast = m.attack === "blast";
+        blast = m.attack === "blast" || m.attack === "slam";
       ring.visible = blast;
       arc.visible = sweep;
       dir.subVectors(m.mark, m.p);
@@ -43,7 +43,7 @@ export function warning() {
         ring.rotation.x = -Math.PI / 2;
         ring.position.copy(m.mark);
         ring.position.y += 0.11;
-        ring.scale.setScalar(blastRadius(m));
+        ring.scale.setScalar(m.attack === "slam" ? 2.1 : blastRadius(m));
       }
       for (const [i, line] of paths.entries()) {
         line.visible = !sweep && !blast && (m.attack === "volley" || i === 1);

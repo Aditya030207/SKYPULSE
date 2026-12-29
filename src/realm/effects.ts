@@ -1,3 +1,4 @@
+import { strikes } from "../art/strikes";
 import { warning } from "../art/warnings";
 import { bestiary } from "./beasts";
 import { Enemy } from "../game/levels";
@@ -38,19 +39,8 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
     scene.add(mesh);
     return { mesh, fire };
   });
-  const circles = Array.from({ length: 5 }, () => {
-    const obj = new T.Mesh(
-      new T.RingGeometry(0.92, 1, 48),
-      new T.MeshBasicMaterial({
-        color: 0xff5d19,
-        side: T.DoubleSide,
-        transparent: true,
-      }),
-    );
-    obj.rotation.x = -Math.PI / 2;
-    scene.add(obj);
-    return obj;
-  });
+  const blasts = strikes(g.fight);
+  scene.add(blasts.root);
   const strike = new T.Mesh(
     new T.RingGeometry(2.1, 2.35, 36, 1, 0, 2.34),
     new T.MeshBasicMaterial({
@@ -62,8 +52,8 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
     }),
   );
   scene.add(strike);
-  return (preview: boolean) => {
-    animals(world.settings.reduced ? 0 : g.cityTime);
+  return (preview: boolean, lens: V) => {
+    animals(world.settings.reduced ? 0 : g.cityTime, lens);
     const { fight, r } = g,
       p = g.data.profile;
     const alerts = preview
@@ -73,11 +63,13 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
     for (const { model, actor, i } of actors) {
       const enemy = fight.map.mobs[i];
       actor.obj.visible =
-        !preview && enemy.hp > 0 && enemy.p.distanceTo(r.p) < 135;
+        !preview &&
+        (enemy.hp > 0 || enemy.falling > 0) &&
+        enemy.p.distanceTo(r.p) < 135;
       if (!actor.obj.visible) continue;
       // Render instances hold a proxy. Never write actor data into another district.
       Object.assign(model, enemy);
-      actor.animate(r.time, r.chest);
+      actor.animate(r.time, r.chest, lens);
     }
     for (const [i, { mesh, fire }] of shots.entries()) {
       const b = fight.bolts[i];
@@ -91,15 +83,7 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
       const d = b.bad ? 0.86 : p.weapon === 2 ? 1.9 : 1;
       mesh.scale.set(d, b.bad ? 1.55 : p.weapon === 2 ? 5 : 2, d);
     }
-    circles.forEach((o, i) => {
-      const z = fight.zones[i];
-      o.visible = !!z;
-      if (!z) return;
-      o.position.copy(z.p);
-      o.position.y += 0.08;
-      o.scale.setScalar(z.r);
-      o.material.opacity = 0.7 + 0.29 * Math.cos(z.t * 18);
-    });
+    blasts.update();
     strike.visible = fight.slash > 0;
     if (strike.visible) {
       const u = fight.slash / (fight.combo === 2 ? 0.44 : 0.29);

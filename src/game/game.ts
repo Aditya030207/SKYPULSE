@@ -17,6 +17,10 @@ export class Game {
   weather = 4;
   boss = new V();
   phase = 0;
+  defeatAge = Infinity;
+  get opening() {
+    return this.phase === 2 ? this.map.mobs[4].shield / 0.9 : 0;
+  }
   death = 0;
   private useWindow = 0;
   private useGoal?: V;
@@ -52,7 +56,7 @@ export class Game {
       this.boss.set(0, 14, -44);
     }
     this.respawn();
-    this.say(this.route.brief, 4);
+    if (!s.cp && !this.phase) this.say(this.route.brief, 4);
   }
   get index() {
     return indexOfRoute(this.s);
@@ -114,7 +118,7 @@ export class Game {
         [
           "Chase the Leviathan",
           "Destroy both siphons",
-          "Strike the exposed core",
+          this.opening ? "Brace for the shockwave" : "Strike the exposed core",
           "Redirect the Pulse Core",
         ][this.phase],
         this.phase === 3,
@@ -187,8 +191,7 @@ export class Game {
     this.useWindow = 0;
     this.useGoal = undefined;
     this.fight.hurt = this.fight.confirm = 0;
-    this.fight.zones = [];
-    this.fight.bolts = [];
+    this.fight.clearAttacks();
     this.death = 0;
     this.fight.focus = undefined;
   }
@@ -198,7 +201,9 @@ export class Game {
       this.r.wings = true;
       this.flag("wings");
       this.say("Glide Wings online   /   Hold jump while falling", 5);
-    } else this.say("Machine down   /   +1 fragment", 1.4);
+    } else if (m.kind === "Siphon")
+      this.say("Siphon shattered   /   +1 fragment", 1.2);
+    else this.say("Machine down   /   +1 fragment", 1.4);
     this.flag(m.id);
   }
   use() {
@@ -396,21 +401,29 @@ export class Game {
       this.intro = Math.max(0, this.intro - dt);
       if (this.phase === 1 && !this.alive("Siphon")) {
         this.phase = 2;
-        this.weather = 1.7;
-        this.say("Core exposed   /   Fire in motion for extra damage");
-        this.signal("thunder", r.p);
+        this.fight.clearAttacks();
+        map.mobs[4].shield = 0.9;
+        this.weather = 3.8;
+        this.say("Armor opening", 0.74);
+        this.fight.wave(arena.clone().add(new V(0, 0, -15)), 18, 39, 0.72);
+      }
+      if (this.opening) {
+        const core = map.mobs[4];
+        core.shield = Math.max(0, core.shield - dt);
+        if (!core.shield) this.signal("break", core.p);
       }
       if (this.phase === 2 && this.trial < 0 && (this.weather -= dt) <= 0) {
-        this.weather = 2.9;
-        this.fight.zone(r.p, 18, 4.4);
+        this.weather = 4.6;
+        this.fight.wave(arena.clone().add(new V(0, 0, -15)), 18, 39, 0.78);
       }
       if (this.phase === 2 && !this.alive("Core")) {
         this.phase = 3;
+        this.defeatAge = 0;
         this.fight.focus = undefined;
-        this.fight.zones = [];
-        this.fight.bolts = [];
-        this.say("Siphons offline   /   Return power to the islands", 4);
+        this.fight.clearAttacks();
+        this.say("Leviathan defeated   /   Return power to the islands", 4);
       }
+      if (this.phase === 3) this.defeatAge += dt;
       const active = this.phase && this.trial < 0,
         fast = this.phase === 2;
       if (active) {

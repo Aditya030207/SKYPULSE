@@ -12,6 +12,7 @@ import { type Save, abilities, costs } from "./progress";
 // Pick an attack at wind-up. Its warning, visuals and eventual hit all
 // describe the same move, including when the player dodges during the cue.
 export function intent(m: Enemy, dist: number): Attack {
+  if (m.enraged && dist < 9 && m.hits % 2 === 1) return "slam";
   if (m.kind === "Ravager") return "dive";
   if ((m.kind === "Guardian" || m.kind === "Sentinel") && dist < 4.5)
     return "sweep";
@@ -23,7 +24,7 @@ export function intent(m: Enemy, dist: number): Attack {
   if (
     m.species === "Silk viper" ||
     m.kind === "Core" ||
-    (m.kind === "Guardian" && m.hp < m.max / 2) ||
+    m.enraged ||
     (m.kind === "Drone" && !m.species && m.level >= 8 && m.hits % 3 === 2)
   )
     return "volley";
@@ -35,7 +36,29 @@ export const warningLabel: Record<Attack, string> = {
   dive: "Charge",
   blast: "Blast",
   sweep: "Sweep",
+  slam: "Slam",
 };
+export const waveSpeed = 15;
+export function waveRadius(z: Zone) {
+  return Math.min(z.r, Math.max(0, -z.t * waveSpeed));
+}
+export function waveETA(z: Zone, p: V) {
+  const d = Math.hypot(p.x - z.p.x, p.z - z.p.z);
+  if (!z.wave || z.struck || d > z.r) return Infinity;
+  return z.t + Math.max(0, d - 0.61) / waveSpeed;
+}
+export function evade(m: Enemy) {
+  return (
+    warningLabel[m.attack] +
+    (m.attack === "slam"
+      ? m.clock > 0.35
+        ? " · Brace"
+        : " · Jump"
+      : m.attack === "blast"
+        ? " · Move"
+        : " · Dodge")
+  );
+}
 export const spreadAngles = [-0.21, 0, 0.21];
 export function blastRadius(m: Enemy) {
   return m.kind === "Core" ? 5 : m.species === "Shard drake" ? 4.7 : 3.8;
@@ -48,6 +71,8 @@ export interface Bolt {
   bad: boolean;
 }
 export interface Zone {
+  wave?: boolean;
+  struck?: boolean;
   p: V;
   t: number;
   r: number;
@@ -56,6 +81,46 @@ export interface Zone {
 export class Combat {
   bolts: Bolt[] = [];
   zones: Zone[] = [];
+  impacts: Zone[] = [];
+  clearAttacks() {
+    this.zones = [];
+    this.impacts = [];
+    this.bolts = [];
+  }
+  get framing() {
+    const m = this.focus;
+    if (!m) return 0;
+    if (m.kind === "Core" || m.kind === "Siphon" || m.kind === "Warden")
+      return 1;
+    if (m.kind !== "Guardian" && m.kind !== "Sentinel") return 0.54;
+    return clamp((10 - this.r.p.distanceTo(m.p)) / 6, 0, 1);
+  }
+  // Remove only inward motion. Preserve strafing, jumping and the deck boundary.
+  private separate(m: Enemy) {
+    const r = this.r;
+    if (
+      (m.kind !== "Guardian" && m.kind !== "Sentinel") ||
+      Math.abs(r.p.y - m.base.p.y) > 2.6 ||
+      r.rope
+    )
+      return;
+    const gap = m.radius + 0.85;
+    const normal = r.p.clone().sub(m.p).setY(0);
+    const d = normal.length();
+    if (d >= gap) return;
+    if (d < 0.001) normal.set(-Math.sin(r.facing), 0, Math.cos(r.facing));
+    else normal.divideScalar(d);
+    const dest = r.p.clone().addScaledVector(normal, gap - d);
+    const from = r.chest;
+    if (
+      !inside(dest, r.ground ?? m.base, -0.42) ||
+      r.physics.clearance(from, dest.clone().setY(from.y)) < gap - d - 0.001 ||
+      r.physics.clearance(from, m.p) < from.distanceTo(m.p) - 0.01
+    )
+      return;
+    r.p.copy(dest);
+    r.v.addScaledVector(normal, -Math.min(0, r.v.dot(normal)));
+  }
   shot = 0;
   confirm = 0;
   focus?: Enemy;
@@ -157,7 +222,8 @@ export class Combat {
     return enemy;
   }
   hit(m: Enemy, n: number, force = false) {
-    if (m.hp <= 0 || !m.active) return;
+    if (m.hp <= 0 || !m.active || m.shield) return;
+    const plated = m.kind === "Guardian" && !m.enraged;
     const { r } = this;
     if (
       !force &&
@@ -171,14 +237,28 @@ export class Combat {
     m.hp = Math.max(0, m.hp - Math.round(n * (r.over ? 1.65 : 1)));
     m.flash = 0.12;
     this.confirm = m.hp ? 0.11 : 0.2;
+    if (plated && m.enraged && m.hp) {
+      m.phase = "recover";
+      m.clock = m.stagger = 0.68;
+      m.cool = 0.76;
+      m.released = Infinity;
+      r.fx("break", m.p);
+    }
     if (force && !["Siphon", "Core", "Engine"].includes(m.kind)) {
       m.phase = "recover";
-      m.clock = 1.25;
-      m.vel.copy(m.p).sub(r.p).setY(0).normalize().multiplyScalar(8);
+      m.clock = m.stagger = 1.25;
+      m.released = Infinity;
+      m.vel
+        .copy(m.p)
+        .sub(r.p)
+        .setY(0)
+        .normalize()
+        .multiplyScalar(m.kind === "Guardian" ? 1.9 : 8);
     }
     r.fx(m.hp ? "impact" : "break", m.p);
     if (!r.ground) r.gain(3);
     if (!m.hp) {
+      m.falling = 1;
       this.kill(m);
       r.gain(13);
       r.hp = Math.min(health(this.profile), r.hp + 12);
@@ -202,6 +282,10 @@ export class Combat {
     this.direction = Math.atan2(source.x - r.p.x, r.p.z - source.z);
     r.fx("damage", r.p);
   }
+  wave(p: V, damage: number, r: number, delay = 0) {
+    this.zones.push({ p: p.clone(), damage, r, t: delay, wave: true });
+    this.r.fx("thunder", p);
+  }
   zone(p: V, damage = 20, r = 4) {
     this.zones.push({ p: p.clone(), damage, r, t: 1.45 });
     this.r.fx("warn", p);
@@ -219,6 +303,17 @@ export class Combat {
     this.r.fx(bad ? "enemy" : "fire", p);
   }
   tick(k: Keys) {
+    for (const m of this.map.mobs) {
+      if (m.falling > 0)
+        m.falling = Math.max(
+          0,
+          m.falling - dt / (m.kind === "Guardian" ? 1.18 : 0.64),
+        );
+      if (!m.active || !m.hp) continue;
+      m.released += dt;
+      m.stagger = Math.max(0, m.stagger - dt);
+      this.separate(m);
+    }
     const { r, save, map } = this,
       { down, hit } = k,
       dir = aim(k),
@@ -313,7 +408,7 @@ export class Combat {
           }
       } else r.fx("empty", r.p);
     }
-    for (const m of this.enemies) this.ai(m);
+    for (const m of this.enemies) if (!m.shield) this.ai(m);
     for (const b of this.bolts) {
       b.time -= dt;
       const old = b.p.clone();
@@ -336,19 +431,31 @@ export class Combat {
           }
     }
     this.bolts = this.bolts.filter((b) => b.time > 0);
-    for (const z of this.zones)
-      if ((z.t -= dt) <= 0) {
-        if (r.p.distanceTo(z.p) < z.r) {
-          const source = z.p.clone().add(new V(0, 0.15, 0));
-          if (
-            r.physics.clearance(source, r.chest) >=
-            source.distanceTo(r.chest) - 0.01
-          )
-            this.damage(z.damage, z.p);
-        }
+    for (const z of this.impacts) z.t -= dt;
+    this.impacts = this.impacts.filter((z) => z.t > -0.32);
+    for (const z of this.zones) {
+      z.t -= dt;
+      if (z.t > 0 || z.struck) continue;
+      if (z.wave) {
+        const d = Math.hypot(r.p.x - z.p.x, r.p.z - z.p.z);
+        if (Math.abs(d - waveRadius(z)) > 0.61) continue;
+        z.struck = true;
+        if (r.p.y - z.p.y > 0.86 || r.p.y - z.p.y < -0.45) continue;
+      } else {
         r.fx("thunder", z.p);
+        this.impacts.push(z);
+        if (r.p.distanceTo(z.p) >= z.r) continue;
       }
-    this.zones = this.zones.filter((z) => z.t > 0);
+      const source = z.p.clone().add(new V(0, 0.15, 0));
+      if (
+        r.physics.clearance(source, r.chest) >=
+        source.distanceTo(r.chest) - 0.01
+      )
+        this.damage(z.damage, z.p);
+    }
+    this.zones = this.zones.filter((z) =>
+      z.wave ? waveRadius(z) < z.r : z.t > 0,
+    );
   }
   ai(m: Enemy) {
     const { r, map } = this,
@@ -431,7 +538,8 @@ export class Combat {
     if (m.phase === "alert") {
       // Track through the first part of the warning, then commit so a dodge works.
       if (m.clock > 0.18) {
-        if (m.attack === "blast") m.mark.copy(r.p);
+        if (m.attack === "slam") m.mark.copy(m.p).setY(m.base.p.y);
+        else if (m.attack === "blast") m.mark.copy(r.p);
         else if (m.attack === "sweep") m.mark.copy(r.chest);
         else
           m.mark.copy(r.chest).addScaledVector(r.v, Math.min(dist / 50, 0.24));
@@ -442,19 +550,23 @@ export class Combat {
       }
       if (m.clock > 0) return;
       m.hits++;
+      m.released = 0;
       m.cool =
         delay *
+        (m.enraged ? 0.85 : 1) *
         (m.species === "Cinder hound"
           ? 0.75
           : m.species === "Lotus wisp"
             ? 1.26
             : 1);
       m.phase = "recover";
-      m.clock = guard ? 0.48 : 0.32;
+      m.clock = m.attack === "slam" ? 0.82 : guard ? 0.48 : 0.32;
       if (m.attack === "dive") {
         m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(34);
         m.phase = "charge";
         m.clock = Math.min(1.04, (m.p.distanceTo(m.mark) + 3) / 34);
+      } else if (m.attack === "slam") {
+        this.wave(m.mark, damage, 11);
       } else if (m.attack === "sweep") {
         const forward = m.mark.clone().sub(m.p).setY(0).normalize();
         if (dist < 4.5 && forward.dot(dir) >= -0.05) this.damage(damage, m.p);
@@ -513,16 +625,20 @@ export class Combat {
     ) {
       m.phase = "alert";
       m.attack = intent(m, dist);
-      m.warning = m.clock = charge
-        ? 0.58
-        : boss
-          ? 0.56
-          : guard
-            ? 0.46
-            : m.attack === "volley"
-              ? 0.48
-              : 0.36;
-      m.mark.copy(m.attack === "blast" ? r.p : r.chest);
+      m.warning = m.clock =
+        m.attack === "slam"
+          ? 0.88
+          : charge
+            ? 0.58
+            : boss
+              ? 0.56
+              : guard
+                ? 0.46
+                : m.attack === "volley"
+                  ? 0.48
+                  : 0.36;
+      if (m.attack === "slam") m.mark.copy(m.p).setY(m.base.p.y);
+      else m.mark.copy(m.attack === "blast" ? r.p : r.chest);
       r.fx("warn", m.p);
     }
   }

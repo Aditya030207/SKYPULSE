@@ -525,11 +525,11 @@
     },
     {
       "id": "enemies/drone",
-      "path": "src/art/machines.ts",
+      "path": "src/art/utopia.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 9369,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -540,11 +540,11 @@
     },
     {
       "id": "enemies/sentinel",
-      "path": "src/art/machines.ts",
+      "path": "src/art/utopia.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 9369,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -585,11 +585,11 @@
     },
     {
       "id": "enemies/guardian",
-      "path": "src/art/machines.ts",
+      "path": "src/art/utopia.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 9369,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -604,7 +604,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5628,
+      "bytesInSharedFile": 8956,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -615,11 +615,11 @@
     },
     {
       "id": "enemies/armor-siphon",
-      "path": "src/art/machines.ts",
+      "path": "src/art/leviathan.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 8956,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -630,11 +630,11 @@
     },
     {
       "id": "enemies/boss-core",
-      "path": "src/art/machines.ts",
+      "path": "src/art/leviathan.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 8956,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -943,7 +943,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1339,7 +1339,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1369,7 +1369,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1384,7 +1384,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1399,7 +1399,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "shared or simplified",
       "dependencies": [
         "three",
@@ -1414,7 +1414,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "shared or simplified",
       "dependencies": [
         "three",
@@ -1450,7 +1450,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1486,7 +1486,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1501,7 +1501,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "shared or simplified",
       "dependencies": [
         "three",
@@ -1540,7 +1540,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 7224,
+      "bytesInSharedFile": 7707,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1552,7 +1552,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 7224,
+      "bytesInSharedFile": 7707,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1576,7 +1576,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 7224,
+      "bytesInSharedFile": 7707,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1642,7 +1642,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1657,7 +1657,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1672,7 +1672,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1687,7 +1687,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1702,7 +1702,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1717,7 +1717,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1732,7 +1732,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1758,11 +1758,11 @@
     },
     {
       "id": "fx/lightning",
-      "path": "src/art/world.ts",
+      "path": "src/art/strikes.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 3252,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1783,7 +1783,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 20190,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1794,11 +1794,11 @@
     },
     {
       "id": "fx/boss-damage",
-      "path": "src/art/world.ts",
+      "path": "src/art/leviathan.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 20813,
+      "bytesInSharedFile": 8956,
       "status": "shared or simplified",
       "dependencies": [
         "three",

@@ -1,3 +1,4 @@
+import { strikes } from "./strikes";
 import { warning } from "./warnings";
 import { atlas } from "./utopia";
 import { leviathan } from "./leviathan";
@@ -333,8 +334,8 @@ export class World {
         cue.update(g.trial < 0 ? m : undefined),
       );
       this.add(obj, m.p, (t) => {
-        obj.visible = m.active && m.hp > 0 && g.trial < 0;
-        if (obj.visible) animate(t, r.chest);
+        obj.visible = m.active && (m.hp > 0 || m.falling > 0) && g.trial < 0;
+        if (obj.visible) animate(t, r.chest, this.camera.position);
       });
     }
     // Jet ribbons follow the actual boot sockets across the past few frames.
@@ -498,31 +499,8 @@ export class World {
         aura.scale.setScalar(b.bad ? 1.25 : 0.94);
       });
     }
-    for (let i = 0; i < 6; i++) {
-      const k = new Kit();
-      k.ring(0xff3729, 0, 0, 0, 1, 0.028, 1.57);
-      k.ring(0xffa035, 0, 0, 0, 0.88, 0.012, 1.57);
-      const circle = k.mesh(false),
-        ray = new T.Mesh(
-          new T.CylinderGeometry(0.05, 0.15, 46),
-          new T.MeshBasicMaterial({
-            color: 0xff5533,
-            transparent: true,
-            opacity: 0.5,
-          }),
-        );
-      this.add(ray);
-      this.add(circle, undefined, (t) => {
-        const z = fight.zones[i];
-        circle.visible = ray.visible = !!z;
-        if (z) {
-          circle.position.copy(z.p).y += 0.22;
-          circle.scale.setScalar(z.r);
-          ray.position.copy(z.p).y += 22;
-          ray.scale.x = ray.scale.z = z.t < 0.18 ? 10 : 1 + Math.sin(t * 23);
-        }
-      });
-    }
+    const blasts = strikes(fight);
+    this.add(blasts.root, undefined, blasts.update);
     const wave = new T.Mesh(
       new T.TorusGeometry(1, 0.024, 6, 54),
       new T.MeshBasicMaterial({
@@ -619,6 +597,7 @@ export class World {
       settings.fov,
       settings.offset,
       settings.reduced,
+      g.fight.framing,
     );
     for (const fn of this.updates) fn(r.time);
     sun.target.position.copy(r.p);

@@ -1,4 +1,4 @@
-import { warningLabel } from "../game/combat";
+import { evade } from "../game/combat";
 import { customs, residentsPerWard } from "./customs";
 import {
   type Gear,
@@ -201,7 +201,7 @@ function combatHud(view: RealmView, yaw: number) {
       continue;
     }
     const title = alert
-      ? warningLabel[m.attack] + " · Dodge"
+      ? evade(m)
       : open
         ? "Counter +" + recoveryBonus(p) + "%"
         : "LV " + m.level;

@@ -12,11 +12,18 @@ export const types = {
   Core: [326, 22, 1.52, 2.55],
 };
 export type Kind = keyof typeof types;
-export type Attack = "shot" | "volley" | "dive" | "blast" | "sweep";
+export type Attack = "shot" | "volley" | "dive" | "blast" | "sweep" | "slam";
 export class Enemy {
   level = 1;
   attack: Attack = "shot";
   warning = 0;
+  released = Infinity;
+  stagger = 0;
+  falling = 0;
+  shield = 0;
+  get enraged() {
+    return this.kind === "Guardian" && this.hp <= this.max * 0.55;
+  }
   species?: string;
   hp: number;
   max: number;
@@ -173,6 +180,9 @@ export class MapData {
       this.enemy(3, "Ravager", -2, 3, 1);
       this.enemy(4, "Siphon", -7, 5, -9);
       this.enemy(4, "Siphon", 7, 5, -9);
+      // Offset the right turbine by half a cycle and alternate its attack.
+      this.mobs[3].cool += types.Siphon[2] / 2;
+      this.mobs[3].hits = 1;
       this.enemy(4, "Core", 0, 5, -9);
       this.current.push(new V(-2, 3, -59), new V(4, 8, -95), new V(3, 6, -138));
     }

@@ -1,4 +1,4 @@
-import { warningLabel } from "../game/combat";
+import { evade, waveETA } from "../game/combat";
 import { icon } from "./icons";
 import { clock, type Game } from "../game/game";
 import { abilities, costs, defaults } from "../game/progress";
@@ -84,7 +84,8 @@ export function hud(g: Game, k: Keys, w: World) {
   const direction = g.goal.clone().sub(r.p);
   const behind = direction.dot(forward) < -1;
   const left = direction.dot(right) < 0;
-  if (!g.interact && dist > 4.5) {
+  const duel = g.phase > 0 && g.phase < 3 && g.trial < 0;
+  if (!duel && !g.interact && dist > 4.5) {
     if (behind) {
       html +=
         '<div class="backtrack ' +
@@ -101,10 +102,11 @@ export function hud(g: Game, k: Keys, w: World) {
         true,
       );
   }
-  if (a && !r.rope && !g.track) mark(a, key("grapple"), "hook", true);
+  if (!duel && a && !r.rope && !g.track) mark(a, key("grapple"), "hook", true);
   if (g.trial < 0)
     for (const m of f.enemies) {
       if (m !== f.focus && m.p.distanceTo(r.p) > 48) continue;
+      if (m.shield) continue;
       const aimed = f.focus === m;
       const offset = m.p.clone().sub(r.p);
       const screen = m.p.clone().project(w.camera);
@@ -123,7 +125,7 @@ export function hud(g: Game, k: Keys, w: World) {
       mark(
         m.p.clone().add(new V(0, m.radius + 1, 0)),
         (m.phase === "alert"
-          ? '<b class="evade">' + warningLabel[m.attack] + " · DODGE</b>"
+          ? '<b class="evade">' + evade(m).toUpperCase() + "</b>"
           : aimed
             ? '<b class="lockName">' + m.kind + "</b>"
             : "") +
@@ -135,13 +137,14 @@ export function hud(g: Game, k: Keys, w: World) {
   if (g.finale) return '<div class="notice">The islands are rising.</div>';
   let prompt = "",
     tip = "";
-  if (s.region === 3 && g.phase > 0 && g.phase < 3)
-    tip =
-      key("track") +
-      (g.track ? " Unlock camera" : " Track weak point") +
-      " &nbsp; " +
-      key("shoot") +
-      " Fire";
+  if (duel)
+    tip = g.opening
+      ? "Iris unlocking"
+      : key("track") +
+        (g.track ? " Unlock camera" : " Track weak point") +
+        " &nbsp; " +
+        key("shoot") +
+        " Fire";
   else if (g.interact) prompt = key("use") + " &nbsp; " + g.objective[1];
   else if (r.rope) prompt = key("grapple") + " Release";
   else if (g.track)
@@ -212,11 +215,12 @@ export function hud(g: Game, k: Keys, w: World) {
     );
     html +=
       '<div class="boss">Storm Leviathan &nbsp; / &nbsp; ' +
-      (g.phase === 1 ? "Siphons" : "Exposed core") +
-      rail(
-        list.reduce((n, m) => n + m.hp, 0) /
-          list.reduce((n, m) => n + m.max, 0),
-      ) +
+      (g.phase === 1 ? "Siphons" : g.opening ? "Opening" : "Exposed core") +
+      '<div class="turbines">' +
+      (g.opening
+        ? rail(1 - g.opening)
+        : list.map((m) => rail(m.hp / m.max)).join("")) +
+      "</div>" +
       "</div>";
   } else
     html +=
@@ -227,6 +231,15 @@ export function hud(g: Game, k: Keys, w: World) {
       " &nbsp; · &nbsp; " +
       key("trial") +
       " Trial</div>";
+  const eta = f.zones.reduce((t, z) => Math.min(t, waveETA(z, r.p)), Infinity);
+  if (eta > 0 && eta < Infinity) {
+    tip =
+      eta > 0.55
+        ? "Shockwave in " + eta.toFixed(1) + " s"
+        : r.ground
+          ? '<b class="evade">' + key("jump") + " Jump now</b>"
+          : "Stay above the ring";
+  }
   if (f.hurt > 0)
     html +=
       '<div class="hurt" style="transform:translate(-50%,-50%) rotate(' +

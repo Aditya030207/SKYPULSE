@@ -3,6 +3,7 @@ import { Runner, V, aim, flat, clamp, inside, type Keys } from "./movement";
 export class Chase extends PerspectiveCamera {
   chasePoint = new V();
   smooth = false;
+  framing = 0;
   follow(
     player: Runner,
     k: Keys,
@@ -11,8 +12,13 @@ export class Chase extends PerspectiveCamera {
     fov = 63,
     offset = 0.65,
     reduced = false,
+    framing = 0,
   ) {
-    const dir = aim(k),
+    this.framing += (framing - this.framing) * (1 - Math.exp(-9 * t));
+    // Retain the weak point's aim direction for the weapon, but keep the
+    // camera above the floor so a wave crossing the deck stays visible.
+    const pitch = k.pitch - this.framing * clamp(k.pitch + 0.085, 0.08, 0.74);
+    const dir = aim({ ...k, pitch }),
       p = player.prev.clone().lerp(player.p, alpha),
       target = p
         .add(new V(0, 1.39, 0))
@@ -22,7 +28,8 @@ export class Chase extends PerspectiveCamera {
     const snap = !this.smooth || this.chasePoint.distanceToSquared(target) > 81;
     this.chasePoint.lerp(target, snap ? 1 : 1 - Math.exp(-18 * t));
     this.smooth = true;
-    const boom = 4.35 + clamp((player.speed - 7) * 0.07, 0, 0.94);
+    const boom =
+      4.35 + 2.41 * this.framing + clamp((player.speed - 7) * 0.07, 0, 0.94);
     const end = this.chasePoint.clone().addScaledVector(dir, -boom);
     this.position
       .copy(this.chasePoint)
@@ -53,6 +60,7 @@ export class Chase extends PerspectiveCamera {
       }
     }
     this.lookAt(this.chasePoint);
+    this.rotateX(this.framing * clamp(k.pitch * 0.36, 0, 0.17));
     if (!reduced) {
       this.rotateZ(
         clamp(

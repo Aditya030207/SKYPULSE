@@ -44,6 +44,7 @@ export class RealmView {
   heroes: Awaited<ReturnType<typeof character>>[] = [];
   focus = new V();
   boom = 4.3;
+  framing = 0;
   snap = true;
   relics: T.Group[] = [];
   marker = new T.Group();
@@ -151,7 +152,6 @@ export class RealmView {
       return;
     }
     if (this.snap) h.scene.rotation.y = -r.facing;
-    this.effects(preview);
 
     const p = h.scene.position;
     if (r.wall > 0.02 && !r.ground && !r.rope) {
@@ -292,33 +292,54 @@ export class RealmView {
       : clamp(r.v.y * 0.008 - plunge * 0.43, -0.92, 0.14);
     this.fallTilt +=
       (tilt - this.fallTilt) * (this.snap ? 1 : 1 - Math.exp(-delta * 9));
-    const boom = 3.65 + zoom - collapse * 0.63;
+    this.framing +=
+      (g.fight.framing - this.framing) *
+      (this.snap ? 1 : 1 - Math.exp(-9 * delta));
+    const boom = 3.65 + 1.95 * this.framing + zoom - collapse * 0.63;
     this.boom +=
       (boom - this.boom) * (this.snap ? 1 : 1 - Math.exp(-delta * 4.8));
-    const pitch = clamp(k.pitch + this.fallTilt, -1.36, 1.1);
+    const pitch = clamp(
+      k.pitch + this.fallTilt - 0.33 * this.framing,
+      -1.36,
+      1.1,
+    );
     const direction = aim({ ...k, pitch });
     const shoulder = r.chest,
-      across = this.focus.clone().sub(shoulder),
-      gap = r.physics.clearance(shoulder, this.focus);
+      across = this.focus.clone().sub(shoulder);
+    const gap = r.physics.clearance(shoulder, this.focus);
     const origin =
       gap < across.length()
-        ? shoulder.addScaledVector(
-            across.normalize(),
-            Math.max(0.02, gap - 0.1),
-          )
+        ? shoulder
+            .clone()
+            .addScaledVector(across.normalize(), Math.max(0, gap - 0.38))
         : this.focus;
     const end = origin.clone().addScaledVector(direction, -this.boom);
     const clear = r.physics.clearance(origin, end);
-    c.position
-      .copy(origin)
-      .addScaledVector(
-        direction,
-        -Math.max(0.16, Math.min(this.boom, clear - 0.29)),
-      );
-    h.scene.visible = clear > 0.85;
+    // The shop fronts extend beyond the Jolt walls. When backing into one
+    // during a dash, raise the lens and look out from the runner's side.
+    const pinned = g.fight.focus && clear < 1.24;
+    if (pinned) {
+      c.position.copy(shoulder).y += 0.49;
+      const to = g.fight.focus!.p.clone().sub(c.position).normalize();
+      if (to.dot(direction) > 0.65) direction.lerp(to, 0.74).normalize();
+      const ahead = c.position.clone().addScaledVector(direction, 0.82);
+      const room = r.physics.clearance(c.position, ahead);
+      c.position.addScaledVector(direction, Math.max(0, room - 0.19));
+      c.lookAt(c.position.clone().add(direction));
+    } else {
+      const margin = g.fight.focus ? 0.76 : 0.29;
+      c.position
+        .copy(origin)
+        .addScaledVector(
+          direction,
+          -Math.max(0.16, Math.min(this.boom, clear - margin)),
+        );
+      c.lookAt(origin);
+    }
+    this.effects(preview, c.position);
+    h.scene.visible = !pinned && clear > 0.85;
     this.street.update(d, q.reduced ? 0 : t, p);
     this.residents(g.active, q.reduced ? 0 : t, c.position, p);
-    c.lookAt(origin);
     if (!q.reduced && !preview) c.rotateZ(-r.bank * (air ? 0.09 : 0.021));
     c.aspect = innerWidth / innerHeight;
     const desired =

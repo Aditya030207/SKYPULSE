@@ -1,5 +1,5 @@
 {
-  "passed": 79,
+  "passed": 92,
   "failed": 0,
   "tests": [
     {
@@ -20,6 +20,58 @@
     },
     {
       "name": "tracks the mouse yaw when idle and keeps a defeated machine cleared",
+      "result": "passed"
+    },
+    {
+      "name": "holds melee spacing without cancelling a strafe or an aerial pass",
+      "result": "passed"
+    },
+    {
+      "name": "keeps the same lead fist from wind-up through the damaging frame and settles after contact",
+      "result": "passed"
+    },
+    {
+      "name": "interrupts an attack on armor break, then allows a new ground slam",
+      "result": "passed"
+    },
+    {
+      "name": "uses the expanding edge at a player height of 0 metres exactly once",
+      "result": "passed"
+    },
+    {
+      "name": "uses the expanding edge at a player height of 1.2 metres exactly once",
+      "result": "passed"
+    },
+    {
+      "name": "preserves lightning for the afterglow without keeping an active hitbox",
+      "result": "passed"
+    },
+    {
+      "name": "lets a disabled machine collapse while immediately releasing target lock and loot",
+      "result": "passed"
+    },
+    {
+      "name": "gives the Drone a distinct attack and recovery pose",
+      "result": "passed"
+    },
+    {
+      "name": "gives the Ravager a distinct attack and recovery pose",
+      "result": "passed"
+    },
+    {
+      "name": "gives the Warden a distinct attack and recovery pose",
+      "result": "passed"
+    },
+    {
+      "name": "stages the two turbines on separate beats and alternates the opening attacks",
+      "result": "passed"
+    },
+    {
+      "name": "transfers lock, protects the core during the iris animation and clears the arena on defeat",
+      "result": "passed"
+    },
+    {
+      "name": "keeps the heavy Guardian in counter range after a blade finisher",
       "result": "passed"
     },
     {

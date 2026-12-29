@@ -1345,3 +1345,10 @@ kbd {
 .atlas .chip {
   text-align: left;
 }
+.turbines {
+  display: flex;
+  gap: 0.42em;
+}
+.turbines .rail {
+  flex: 1;
+}

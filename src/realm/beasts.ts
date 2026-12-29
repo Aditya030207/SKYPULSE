@@ -2,6 +2,7 @@ import * as T from "three";
 import type { Journey } from "./journey";
 import { V } from "../game/movement";
 import { Kit, gold, ivory, glow, TAU, halo } from "../art/mesh";
+import { attackPose, lensScale, type AttackPose } from "../art/attackPose";
 import { customs } from "./customs";
 
 function sculpture(id: number) {
@@ -229,28 +230,34 @@ function sculpture(id: number) {
   return {
     root,
     shadow,
-    animate(
-      t: number,
-      alert: boolean,
-      charge: boolean,
-      hit: boolean,
-      stride: number,
-      recovery: number,
-    ) {
-      const phase = t * (charge ? 13 : 5);
+    animate(t: number, a: AttackPose, hit: boolean, stride: number) {
+      const phase = t * 5;
       wings.forEach(
         (w, i) =>
-          (w.rotation.z = (i ? 1 : -1) * (0.17 + Math.sin(phase) * 0.48)),
+          (w.rotation.z =
+            (i ? 1 : -1) *
+            (0.17 +
+              Math.sin(phase) * 0.48 * (1 - a.dive) +
+              a.wind * 0.96 -
+              0.82 * a.dive -
+              a.down)),
       );
       legs.forEach(
         (l, i) =>
           (l.rotation.x = Math.sin(phase + i * Math.PI) * 0.49 * stride),
       );
       fan.rotation.y = id === 8 ? t * 0.8 : Math.sin(phase * 0.6) * 0.41;
-      body.rotation.x = alert ? -0.23 : charge ? 0.15 : 0.19 * recovery;
-      body.position.y = -0.18 * recovery;
-      flare.scale.setScalar(hit ? 3.4 : alert ? 2.51 : 0.54);
-      flare.material.color.set(hit ? ivory : alert ? 0xff462b : trim);
+      body.rotation.x =
+        -0.41 * a.wind +
+        0.32 * a.reach +
+        0.24 * a.dive -
+        a.flinch +
+        0.89 * a.down;
+      body.position.y = -0.27 * a.wind - 0.27 * a.stagger;
+      flare.scale.setScalar(
+        (hit ? 3.4 : 0.54 + a.charge * 1.97 + 2.8 * a.trail) * (1 - a.down),
+      );
+      flare.material.color.set(hit ? ivory : a.charge ? 0xff462b : trim);
     },
   };
 }
@@ -263,30 +270,43 @@ export function bestiary(scene: T.Scene, g: Journey) {
       return { id, model, enemy };
     }),
   );
-  return (t: number) => {
+  return (t: number, lens: V) => {
     for (const { id, model, enemy: e } of actors) {
       const { root, shadow } = model;
       shadow.visible = root.visible =
-        id === g.last && e.hp > 0 && e.p.distanceTo(g.r.p) < 110;
+        id === g.last &&
+        (e.hp > 0 || e.falling > 0) &&
+        e.p.distanceTo(g.r.p) < 110;
       if (!root.visible) continue;
-      root.position.copy(e.p);
+      const pose = attackPose(e);
+      root.position.copy(e.p).y -= pose.down * 0.82;
+      root.scale.setScalar(pose.scale * lensScale(e, lens, g.r.chest));
+      shadow.scale.setScalar(pose.scale);
+      root.rotation.z = pose.down * 1.43;
+      root.rotation.x =
+        e.phase === "charge"
+          ? -Math.asin(e.vel.clone().normalize().y) * pose.dive
+          : 0;
       shadow.position.set(e.p.x, 0.052, e.p.z);
       const to = e.phase === "alert" ? e.mark : g.r.p;
-      root.rotation.y =
+      const yaw =
         e.phase === "charge"
           ? Math.atan2(e.vel.x, e.vel.z)
           : Math.atan2(to.x - e.p.x, to.z - e.p.z);
+      const offset = yaw - root.rotation.y;
+      root.rotation.y +=
+        Math.atan2(Math.sin(offset), Math.cos(offset)) *
+        (1 - pose.down) *
+        (e.phase === "recover" ? 1 - pose.dive : 1);
       model.animate(
         t,
-        e.phase === "alert",
-        e.phase === "charge",
+        pose,
         e.flash > 0,
         e.phase === "charge"
           ? 1
           : e.phase === "ready"
             ? Math.min(1, e.steering.length() / 4)
             : 0,
-        e.phase === "recover" ? Math.min(1, e.clock * 3) : 0,
       );
     }
   };

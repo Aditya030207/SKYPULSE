@@ -37,7 +37,9 @@ The map shows the enemy level in each district. Start at High Aurel (level 1) or
 
 Lines show the paths of shots and charges. A semicircle marks a sweep and a full circle marks a blast. When the warning turns red, sidestep with **A** or **D** and tap **C**. Move clear of the circle before a blast lands. Watch the dash cooldown under your health. Attacking an enemy in recovery deals 35% extra damage at level 1. Every player level adds two percentage points, reaching 65% at level 16. Both pilots share the bonus.
 
-![A spread attack in Dawnmarket](evidence/33-spread.jpg)
+The Guardian plants its feet before a sweep. Dash across the red arc and strike as its fist passes. At 55% health its armor breaks. When both fists rise, wait for **Jump** and clear the expanding ring. Attack while the Guardian is crouched.
+
+![The Guardian winds up for a sweep in High Aurel](evidence/35-guardian.jpg)
 
 ### Open World controls
 
@@ -77,6 +79,12 @@ Open **SKYPULSE.html** directly in a desktop browser, or visit the Vite preview 
 Use Level Select to see the campaign and return to unlocked levels. Replaying replaces the current checkpoint and keeps collected gear, best times and unlocked routes.
 
 Run toward the gold marker. Aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release movement over solid ground to brake as you descend. A cyan circle shows the landing surface below you. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Tap F beside the beacon as you land. The game remembers a tap up to 0.34 seconds before touchdown. Hold the right mouse button to fire. R toggles target lock and E releases it when grappling. Nearby threats take priority over distant drones. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New campaign asks before replacing your slot.
+
+### The Storm Leviathan
+
+Press **R** to track a siphon. They alternate shots and delayed blasts. Move out of the outer circle before the inner ring closes. When the second siphon breaks, the camera follows the central iris. The core takes damage once the armor retracts. Jump when the wave cue turns red, then fire while strafing to hit the exposed core. After the Leviathan falls, use **F** at the gold beacon.
+
+![Jumping the Leviathan’s shockwave as the core winds up a spread](evidence/37-leviathan.jpg)
 
 ## Rebuild and verify
 - Run `npm run portable` to build dist and regenerate the self-contained file. Run `PORTABLE=1 npm run campaign` to play through it in Chrome with networking disabled.

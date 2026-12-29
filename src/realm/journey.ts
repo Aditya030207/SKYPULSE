@@ -216,12 +216,12 @@ export class Journey {
       enemy.steering.setScalar(0);
       enemy.vel.setScalar(0);
       enemy.phase = "idle";
-      enemy.clock = 0;
+      enemy.clock = enemy.falling = enemy.stagger = 0;
+      enemy.released = Infinity;
       enemy.cool = 1.5;
       enemy.hits = enemy.flash = enemy.warning = 0;
     }
-    this.fight.bolts = [];
-    this.fight.zones = [];
+    this.fight.clearAttacks();
     this.fight.focus = undefined;
     this.fight.slash = this.fight.shot = this.fight.hurt = 0;
     this.spawn = street ? d.ground : d.gate;
@@ -266,6 +266,8 @@ export class Journey {
     const d = this.district,
       p = this.r.p;
     if (p.y > 210) return;
+    const guard = this.mobs[d.id][5];
+    const battle = guard.hp > 0 && guard.phase !== "idle" && p.y < 8;
     for (
       let i = d.id * residentsPerWard;
       i < (d.id + 1) * residentsPerWard;
@@ -276,7 +278,26 @@ export class Journey {
         n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
         n.stride = null;
         n.pause += dt;
-      } else walk(n, d, this.cityTime);
+      } else {
+        walk(n, d, this.cityTime);
+        // Keep the street fight clear. Stop incoming foot traffic on its
+        // existing lane and hurry anyone already inside the arc through it.
+        if (
+          battle &&
+          n.stride !== null &&
+          n.p.distanceToSquared(guard.p) < 100
+        ) {
+          const x = n.p.x - guard.p.x,
+            z = n.p.z - guard.p.z;
+          const approaching =
+            x * Math.sin(n.rotation) + z * Math.cos(n.rotation) > 0;
+          if (approaching && x * x + z * z > 36) {
+            n.pause += dt;
+            n.rotation = Math.atan2(x, z);
+            n.stride = null;
+          } else n.pause -= 1.7 * dt;
+        }
+      }
       const dist = n.p.distanceTo(p);
       n.greeting = dist < 5.2 && (n.stride === null || this.speaking === n);
       if (n.greeting) n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
@@ -719,8 +740,7 @@ export class Journey {
       r.wall = r.dash = r.bank = r.launch = r.land = r.stun = 0;
       this.fight.focus = undefined;
       this.fight.slash = this.fight.shot = 0;
-      this.fight.bolts = [];
-      this.fight.zones = [];
+      this.fight.clearAttacks();
       const vertical = Math.min(0, v.y);
       v.copy(flat(this.fight.direction)).multiplyScalar(-3.5);
       v.y = vertical;
@@ -742,8 +762,7 @@ export class Journey {
       this.data.ward = d.id;
       this.fight.map.mobs = this.mobs[d.id];
       this.fight.focus = undefined;
-      this.fight.bolts = [];
-      this.fight.zones = [];
+      this.fight.clearAttacks();
       this.collectDistrict(d.id);
       this.save();
       if (!this.notice.startsWith("Level ") || this.ttl <= 0)
