@@ -77,6 +77,36 @@ export function leviathan(game: Game) {
     }
     k.beam(navy, new V(s * 4, 0, 0), new V(s * 7, 0, 2.5), 1.32, 1.42);
     k.ring(gold, 7 * s, 0, 2.62, 2.1, 0.29);
+    // Turbine vanes around the siphons and layered whiskers under the jaw.
+    for (let j = 0; j < 14; j++) {
+      const a = (TAU * j) / 14;
+      k.box(
+        j % 2 ? iron : ivory,
+        7 * s + 1.93 * Math.cos(a),
+        1.93 * Math.sin(a),
+        2.92,
+        0.39,
+        0.55,
+        0.78,
+        a + 0.31,
+      );
+      e.box(
+        cyan,
+        7 * s + 1.68 * Math.cos(a),
+        1.68 * Math.sin(a),
+        3.05,
+        0.11,
+        0.29,
+        0.34,
+        a,
+      );
+    }
+    for (let j = 0; j < 3; j++) {
+      const a = new V(s * (2.4 + j * 0.53), -0.96, 3.9 - j * 0.62),
+        b = new V(s * (7.6 + j * 1.23), -3.5 - j, -0.45);
+      k.beam(j === 0 ? gold : ivory, a, b, 0.27, 0.32);
+      k.beam(gold, b, new V(b.x + s * 3, b.y + 0.86, -5.1), 0.1, 0.018);
+    }
     const flap = new T.Group(),
       w = new Kit(),
       trim = new Kit();
@@ -127,11 +157,23 @@ export function leviathan(game: Game) {
     update: (t: number) => {
       const { boss, phase } = game;
       face.position.copy(boss);
+      const attack = game.map.mobs.some(
+        (m) =>
+          m.active &&
+          m.hp &&
+          m.phase === "alert" &&
+          (m.kind === "Siphon" || m.kind === "Core"),
+      );
+      light.scale.setScalar(attack ? 10 + 1.5 * Math.sin(t * 24) : 7);
       shield.rotation.z = t;
       shield.visible = phase < 2;
       light.visible = phase === 2;
       for (let i = 0; i < 2; i++)
-        fins[i].rotation.z = (i ? 1 : -1) * (0.24 * Math.sin(t * 2.4) + 0.08);
+        fins[i].rotation.z =
+          (i ? 1 : -1) *
+          (0.24 * Math.sin(t * (phase === 2 ? 3.9 : 2.4)) +
+            0.08 +
+            (attack ? 0.24 : 0));
       let last = boss;
       tail.forEach((o, i) => {
         const d = i + 1,

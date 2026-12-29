@@ -20,7 +20,7 @@ export async function character() {
   const core = glow(0x00fbff, 0.56);
   core.position.set(0, 0.319, 0.25);
   joints.chest.add(core);
-  let stride = 0;
+  let spread = 0;
   function update(g: Game, t: number, alpha: number) {
     const { r, fight } = g,
       time = r.time,
@@ -41,7 +41,8 @@ export async function character() {
     scene.position.lerpVectors(r.prev, r.p, alpha);
     const diff = -r.facing - scene.rotation.y;
     scene.rotation.y += Math.atan2(sin(diff), Math.cos(diff)) * smooth;
-    stride += t * Math.min(18, r.speed * 1.72);
+    const stride = r.stride;
+    spread += ((r.glide ? 1 : 0) - spread) * (1 - Math.exp(-t * 10));
     const swing = sin(stride) * run,
       attack = fight.slash
         ? (fight.combo === 2 ? 0.44 : 0.29) - fight.slash
@@ -59,12 +60,12 @@ export async function character() {
           : fly
             ? -0.98
             : r.rope
-              ? 0.29
+              ? -0.63
               : air
                 ? -0.23
                 : 0,
       0,
-      r.wall ? 0.57 : 0,
+      r.wall ? 0.57 : -r.bank * (fly ? 0.58 : air ? 0.29 : 0.16),
     );
     pose(
       "chest",
@@ -73,7 +74,7 @@ export async function character() {
     );
     pose(
       "head",
-      fly ? 0.74 : air ? 0.13 : run * 0.17,
+      fly ? 0.85 : r.rope ? 0.64 : air ? 0.13 : run * 0.17,
       0,
       0.035 * sin(time * 3),
     );
@@ -95,11 +96,13 @@ export async function character() {
         "thigh" + k,
         air
           ? fly
-            ? -0.08
+            ? -0.08 + s * 0.14 * sin(time * 3.7)
             : s > 0
-              ? 0.95
+              ? r.rope
+                ? 0.32
+                : 0.95
               : -0.22
-          : cycle * 0.83 + 0.11 * run + r.land * 1.5,
+          : cycle * 0.95 + 0.105 * run + r.land * 1.5,
         0,
         s * (0.075 + leap * 0.15),
       );
@@ -134,8 +137,13 @@ export async function character() {
       );
       pose("fore" + k, arm ? 0.17 : air ? 0.2 : 0.23 + run * 0.86);
       joints["wing" + k].visible = r.wings || g.s.skills.includes("Cable");
-      pose("wing" + k, 0, 0, s * (r.glide ? 1.43 : 0.08));
-      joints["wing" + k].scale.y = r.glide ? 3.6 : 1;
+      pose(
+        "wing" + k,
+        0,
+        0,
+        s * (0.08 + spread * (1.35 + 0.09 * sin(time * 4))),
+      );
+      joints["wing" + k].scale.y = 1 + spread * 2.6;
     }
     joints.blade.visible = attack >= 0 || (!air && !fight.shot);
     pose("blade", attack >= 0 ? Math.PI : 0, attack >= 0 ? -0.72 : 0.36);

@@ -1,3 +1,4 @@
+import { atlas } from "./utopia";
 import { leviathan } from "./leviathan";
 import { patrol } from "./port";
 import * as T from "three";
@@ -7,7 +8,7 @@ import { type options } from "../game/progress";
 import { Chase } from "../game/camera";
 import { character } from "./runner";
 import { isle, horizon } from "./terrain";
-import { bracket, machine, terminal } from "./machines";
+import { bracket, terminal, landmark } from "./machines";
 import { glow, ivory, cyan, gold, halo, Kit, dispose, rand, TAU } from "./mesh";
 
 function waterfall(w: number) {
@@ -17,8 +18,25 @@ function waterfall(w: number) {
     depthWrite: false,
     side: T.DoubleSide,
     uniforms: { t: { value: 0 } },
-    vertexShader: `varying vec2 v; uniform float t; void main(){v=uv;vec3 p=position;p.z+=.15*sin(uv.x*18.+t*3.+uv.y*14.)+1.8*(1.-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float t;void main(){float f=sin(v.x*60.+sin(v.y*19.+t*8.))*.18+sin(v.x*117.+v.y*7.+t*3.)*.14+sin(v.x*31.+t+v.y*3.)*.18;float a=smoothstep(.0,.2,v.x)*smoothstep(.0,.2,1.-v.x);gl_FragColor=vec4(mix(vec3(.18,.72,.94),vec3(.98,1.,1.),.49+f+.27*pow(v.y,20.)),a*v.y*(.87+f));}`,
+    vertexShader: `varying vec2 v; uniform float t;
+    void main(){
+      v=uv; vec3 p=position;
+      float fall=1.-uv.y;
+      p.z+=.093*sin(uv.x*19.+t*3.+uv.y*14.)+2.8*sqrt(fall);
+      p.x+=fall*(.9*sin(uv.x*11.+t*.6)+2.*(uv.x-.5));
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+    fragmentShader: `varying vec2 v;uniform float t;
+    void main(){
+      float u=v.x+.012*sin(v.y*11.+t*1.5+v.x*8.);
+      float s=sin(u*123.+sin(u*15.)+v.y*4.+t*1.5)*.21+sin(u*249.+v.y*3.+t*1.2)*.12;
+      float droplets=sin(v.y*100.+t*21.+sin(u*71.)*12.)*.08;
+      float edge=smoothstep(.0,.19,v.x)*smoothstep(.0,.19,1.-v.x);
+      float fall=1.-v.y;
+      float foam=pow(v.y,22.)+.28*pow(fall,2.);
+      vec3 color=mix(vec3(.13,.53,.81),vec3(1.),clamp(.43+s+foam+droplets,0.,1.));
+      gl_FragColor=vec4(color,edge*smoothstep(.0,.75,v.y)*(.84+s+droplets));
+    }`,
   });
   return new T.Mesh(geo, material);
 }
@@ -32,6 +50,7 @@ export class World {
   env = new T.Group();
   sun = new T.DirectionalLight(0xffedc5, 2.32);
   sky = new T.TextureLoader().load("./assets/sky.jpg");
+  models!: Awaited<ReturnType<typeof atlas>>;
   hero!: Awaited<ReturnType<typeof character>>;
   updates: ((t: number) => void)[] = [];
   fx: { p: V; v: V; ttl: number; c: T.Color }[] = [];
@@ -66,7 +85,7 @@ export class World {
     this.resize();
   }
   async init() {
-    this.hero = await character();
+    [this.hero, this.models] = await Promise.all([character(), atlas()]);
     this.scene.add(this.hero.scene);
   }
   resize() {
@@ -103,17 +122,53 @@ export class World {
     this.sun.shadow.mapSize.setScalar([512, 1024, 2048, 3072][q]);
     this.scene.fog = new T.FogExp2(
       [0xb6e3fa, 0xdec2ac, 0x655b9e, 0xffeee0][reg],
-      reg === 2 ? 0.014 : 0.0088,
+      reg === 2 ? 0.012 : reg === 1 ? 0.0081 : 0.0063,
     );
-    this.scene.backgroundIntensity = reg === 2 ? 0.21 : 1;
+    this.scene.backgroundIntensity =
+      reg === 2 ? 0.21 : [1, 0.93, 0.86, 1.06, 0.81][s.slot];
+    this.scene.backgroundRotation.y = -0.86 + s.slot * 0.56;
+    if (s.slot && this.scene.fog instanceof T.FogExp2)
+      this.scene.fog.color.lerp(
+        new T.Color([0, 0x9ce8fa, 0xffc38e, 0xd2ebff, 0xf89cab][s.slot]),
+        reg === 2 ? 0.1 : 0.32,
+      );
     this.sun.color.set(reg === 2 ? 0xaa96ff : reg === 1 ? 0xffc287 : 0xffedc5);
-    const far = horizon(reg);
+    if (s.slot && reg !== 2)
+      this.sun.color.lerp(
+        new T.Color([0, 0xffffdc, 0xffad62, 0xffefc6, 0xff9553][s.slot]),
+        0.46,
+      );
+    const far = horizon(reg, g.key);
+    if (reg === 0 || reg === 3) {
+      const city = this.models.city();
+      const side = g.key % 3 === 1 ? -1 : 1;
+      const pos = new V(50 * side, reg === 0 ? 4 : 12, -110 - s.slot * 8);
+      this.add(city, pos);
+      for (const [x, y, z, w] of [
+        [-13, 0, 30, 7],
+        [-5, 0, 32, 4],
+        [2, 0, 32, 9],
+        [14, 0, 29, 5],
+        [-20, 6, 14, 6],
+        [10, 10, 17, 8],
+        [19, 10, 15, 5],
+      ]) {
+        const sheet = waterfall(w);
+        this.add(
+          sheet,
+          pos.clone().add(new V(x, y - 23.68, z + 1.2)),
+          (t) => (sheet.material.uniforms.t.value = t + x),
+        );
+      }
+    }
     this.add(far, undefined, () => {
       far.position.y = g.finale * 6;
     });
     if (reg === 3) {
-      const monster = leviathan(g);
-      this.add(monster.root, undefined, monster.update);
+      if (!s.slot) {
+        const monster = leviathan(g);
+        this.add(monster.root, undefined, monster.update);
+      }
       for (let j = 0; j < 3; j++) {
         const ornament = new Kit();
         ornament.ring(gold, 0, 0, 0, 32 + j * 7, 0.52);
@@ -133,7 +188,7 @@ export class World {
           );
         }
         const ring = ornament.mesh();
-        this.add(ring, new V(0, 21, -212), (t) => {
+        this.add(ring, new V(0, 21, g.decks[map.last].p.z - 54), (t) => {
           ring.rotation.z = t * (j === 1 ? -0.08 : 0.05);
           ring.rotation.x = 0.36 * j;
           ring.rotation.y = 0.12 * j;
@@ -166,7 +221,7 @@ export class World {
         });
         return;
       }
-      const land = isle(b, i, reg, map.last, q);
+      const land = isle(b, i, reg, map.last, q, g.key);
       this.add(land, b.p, (t) => {
         land.position.copy(b.p);
         land.visible = b.p.distanceTo(r.p) < (q === 0 ? 78 : 124);
@@ -176,7 +231,10 @@ export class World {
         this.add(
           water,
           b.p.clone().add(new V(b.w * 0.32, -23.91, b.d + 0.44)),
-          (t) => (water.material.uniforms.t.value = t),
+          (t) => {
+            water.position.y = b.p.y - 23.91;
+            water.material.uniforms.t.value = t;
+          },
         );
       }
     });
@@ -193,6 +251,21 @@ export class World {
       extra.visible = !!fight.anchor;
       if (fight.anchor) extra.position.copy(fight.anchor);
     });
+    for (const [i, action] of g.route.tasks) {
+      if (!action) continue;
+      const device = landmark(action),
+        b = g.decks[i];
+      this.add(device, b.p, (t) => {
+        device.position
+          .copy(b.p)
+          .add(new V(0, 2.9 + 0.15 * Math.sin(2 * t), -2.8));
+        device.rotation.y = 0.4 * Math.sin(t);
+        const lit = g.has("task" + i);
+        device.rotation.z = lit ? 0.16 * Math.sin(t * 5) : 0;
+        device.children[1].visible = lit || g.objective[0] === i;
+        device.scale.setScalar(lit ? 0.72 : 1);
+      });
+    }
     const pad = terminal();
     this.add(pad, undefined, (t) => {
       pad.visible = g.objective[2];
@@ -238,31 +311,39 @@ export class World {
       const gem = k.mesh(false);
       gem.add(glow(gold, 2.6));
       this.add(gem, p, (t) => {
+        gem.position.copy(p);
         gem.rotation.y = 2 * t;
         gem.position.y = p.y + 0.24 * Math.sin(t * 2);
-        gem.visible = !s.loot.includes(reg + "-" + i);
+        gem.visible = !s.loot.includes(g.key + "-" + i);
       });
     });
     for (const m of map.mobs) {
-      const obj = machine(m.kind);
-      const mat = (
-        obj.children[0] as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
-      ).material;
+      const { obj, animate } = this.models.enemy(m);
+      const guide = new T.Mesh(
+        new T.CylinderGeometry(0.018, 0.036, 1, 5),
+        new T.MeshBasicMaterial({
+          color: 0xff8023,
+          transparent: true,
+          opacity: 0.68,
+          depthWrite: false,
+        }),
+      );
+      this.add(guide, undefined, () => {
+        guide.visible = !!(
+          m.active &&
+          m.hp &&
+          g.trial < 0 &&
+          m.phase === "alert"
+        );
+        if (!guide.visible) return;
+        const delta = m.mark.clone().sub(m.p);
+        guide.position.lerpVectors(m.p, m.mark, 0.5);
+        guide.scale.y = delta.length();
+        guide.quaternion.setFromUnitVectors(new V(0, 1, 0), delta.normalize());
+      });
       this.add(obj, m.p, (t) => {
         obj.visible = m.active && m.hp > 0 && g.trial < 0;
-        if (!obj.visible) return;
-        obj.position.copy(m.p);
-        obj.lookAt(r.chest);
-        obj.scale.setScalar(
-          m.radius *
-            (m.kind === "Sentinel" || m.kind === "Guardian" ? 0.62 : 0.86),
-        );
-        mat.emissive.set(
-          m.flash ? 0xffddb0 : m.phase === "alert" ? 0xb52d10 : 0,
-        );
-        obj.children[2].scale.setScalar(
-          m.phase === "alert" ? 4 + Math.sin(t * 30) : 1.8,
-        );
+        if (obj.visible) animate(t, r.chest);
       });
     }
     // Jet ribbons follow the actual boot sockets across the past few frames.

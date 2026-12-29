@@ -211,6 +211,35 @@ function ground(
         );
       }
       k.rock(c, p.x, -0.45, p.z, size, 0.49 + r() * 0.28, size, 0, r());
+      if (!far) {
+        for (let j = 0; j < 3; j++) {
+          const f = 0.43 + r() * 0.54,
+            y = -1.6 - r() * w * 0.72;
+          const x = p.x * (1 + y / (w * 3.8)) + 0.55 * Math.cos(j * 2),
+            z = p.z * (1 + y / (w * 3.8)) + 0.59 * Math.sin(j * 2);
+          k.rock(
+            region === 2 ? 0x382546 : [0x485365, 0x707677, 0x92918a][j],
+            x,
+            y,
+            z,
+            size * f,
+            1.45 + f * size,
+            size * f,
+            0,
+            r(),
+          );
+          if (region === 0 && j === 1)
+            k.rock(
+              0x588237,
+              x,
+              y + 0.98 + f * size,
+              z,
+              size * f,
+              0.26,
+              size * f,
+            );
+        }
+      }
       if (!far && region === 0)
         for (let z = 0; z < 3; z++) {
           const q = p.clone().multiplyScalar(1.03 + r() * 0.075);
@@ -254,10 +283,11 @@ export function isle(
   region: number,
   last: number,
   q: number,
+  seed = 0,
 ) {
   const group = new T.Group(),
     k = new Kit(),
-    r = rand(14 + id * 872),
+    r = rand(14 + id * 872 + seed * 379),
     { w, d } = b;
   if (region === 1) dock(k, b, id);
   else ground(k, w, d, r, region, false);
@@ -318,6 +348,8 @@ export function isle(
     }
     for (let i = 0; i < 6; i++) {
       const s = i % 2 ? 1 : -1;
+      const wall = id <= last && hasWall(region, id, s);
+      if (wall && i >= 1 && i <= 3) continue;
       tree(
         k,
         s * (w - 0.4 - r() * 1.6),
@@ -446,6 +478,74 @@ export function isle(
       k.ring(0xdd82ff, 0, 0, -d * 0.54, 6.2, 0.074, 0, Math.PI);
     }
   }
+  if (region === 0 || region === 3) {
+    for (const side of [-1, 1]) {
+      // Broken edging along the paving, flower beds, and strands of ivy.
+      for (let i = 0; i < Math.floor(d * 1.45); i++) {
+        const z = -d + 0.8 + i * 1.34;
+        k.box(
+          i % 4 ? stone : ivory,
+          side * 2.2,
+          0.036,
+          z,
+          0.29,
+          0.115,
+          1.21 + r() * 0.1,
+          0,
+          r() * 0.078,
+        );
+        if (i % 3 !== 0)
+          for (let j = 0; j < 5; j++) {
+            const x = side * (2.46 + r() * 0.68),
+              height = 0.17 + r() * 0.28,
+              depth = z + r() * 0.67;
+            k.beam(
+              0x426d27,
+              new V(x, 0, depth),
+              new V(x, height, depth),
+              0.02,
+              0.5,
+              3,
+            );
+            k.rock(
+              [0xffe486, 0xfffcf0, 0xc9a2ff][i % 3],
+              x,
+              height,
+              depth,
+              0.11,
+              0.072,
+              0.1,
+            );
+          }
+      }
+      if (region === 0 && [0, 2, last].includes(id)) {
+        for (let j = 0; j < 20; j++) {
+          const a = r() * 1.4;
+          const x = side * 4.1 * Math.cos(a),
+            y = 4.76 + 4.1 * Math.sin(a),
+            z = -d * 0.58 + 0.62;
+          const length = 0.34 + r() * 1.64;
+          k.beam(
+            0x456329,
+            new V(x, y, z),
+            new V(x, y - length, z),
+            0.054,
+            0.32,
+          );
+          for (let i = 0; i < 5; i++)
+            k.rock(
+              i % 2 ? 0x446d27 : 0x86a837,
+              x + 0.1 * Math.sin(i * 4),
+              y - (i * length) / 5,
+              z,
+              0.16,
+              0.21,
+              0.14,
+            );
+        }
+      }
+    }
+  }
   const c =
     region === 3
       ? ivory
@@ -478,9 +578,48 @@ export function isle(
         k.box(c, x, h * 0.5, j * 1.5 - 5, 2.09, h - 0.24, 1.44);
       k.box(gold, x - s * 1.06, 1.45, -2, 0.04, 0.15, 7.6);
       k.box(c, x, h, -2, 2.38, 0.28, 8);
+      for (let j = 0; j < 4; j++) {
+        const z = 1.42 - j * 2.23;
+        k.box(
+          region === 2 ? iron : stone,
+          x - s * 1.06,
+          h * 0.5,
+          z,
+          0.34,
+          h,
+          0.4,
+        );
+        k.box(gold, x - s * 1.26, h * 0.5, z, 0.065, h * 0.72, 0.078);
+        k.box(ivory, x - s * 1.12, h - 0.41, z, 0.6, 0.4, 0.8);
+        for (const f of [0.16, 0.84])
+          k.box(gold, x - s * 1.1, h * f, z, 0.48, 0.125, 0.58);
+      }
+      if (region === 0) {
+        for (let j = 0; j < 32; j++) {
+          const z = 1.95 - r() * 7.82,
+            l = 0.2 + r() * 2.9;
+          k.beam(
+            0x315722,
+            new V(x - s * 1.24, h, z),
+            new V(x - s * 1.33, h - l, z),
+            0.065,
+            0.14,
+          );
+          for (let a = 0; a < 6; a++)
+            k.rock(
+              a % 2 ? 0x49762a : 0x779732,
+              x - s * 1.31,
+              h - (l * a) / 6,
+              z + 0.1 * Math.sin(a * 3.6),
+              0.18,
+              0.25,
+              0.2,
+            );
+        }
+      }
       flag(k, x, h - 0.28, 1.98, 3.1, region === 2 ? 0x882d72 : 0xe65b21);
     }
-  if (id === last && region !== 3) {
+  if (id === last && (region !== 3 || seed !== 3)) {
     k.ring(gold, 0, 3.1, -2, 3.24, 0.2);
     k.ring(cyan, 0, 3.1, -2, 2.98, 0.09);
     for (let i = 0; i < 16; i++)
@@ -499,15 +638,21 @@ export function isle(
   group.position.copy(b.p);
   return group;
 }
-export function horizon(region: number) {
+export function horizon(region: number, seed = 0) {
   const k = new Kit(),
-    r = rand(800 + region);
+    r = rand(800 + region + seed * 102);
   for (let i = 0; i < 62; i++) {
     const sign = i % 2 ? -1 : 1,
-      x = sign * (38 + r() * 125),
-      z = 65 - r() * 340,
+      x = sign * (53 + r() * 118),
+      z = 65 - r() * 423,
       y = r() * 60 - 34,
       w = 5 + r() * 17;
+    if (
+      (region === 0 || region === 3) &&
+      Math.abs(z + 101) < 51 &&
+      Math.abs(x - 46 * (seed % 3 === 1 ? -1 : 1)) < 48
+    )
+      continue;
     const sub = new Kit();
     ground(sub, w, w * 0.88, r, region, true);
     if (region === 0 || region === 3)

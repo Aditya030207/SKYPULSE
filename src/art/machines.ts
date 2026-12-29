@@ -6,8 +6,7 @@ export function machine(type: Kind) {
   const k = new Kit(),
     group = new T.Group(),
     e = new Kit();
-  const heavy = type === "Guardian" || type === "Sentinel",
-    orb = type === "Warden";
+  const orb = type === "Warden";
   const hue = orb ? 0xd35bff : red;
   k.rock(navy, 0, 0, 0, 0.74, 0.65, 0.61, 1);
   k.ring(gold, 0, 0, 0.49, 0.39, 0.069);
@@ -16,40 +15,39 @@ export function machine(type: Kind) {
   e.ring(0xffd55c, 0, 0, 0.67, 0.214, 0.037);
   for (const s of [-1, 1]) {
     k.rock(ivory, s * 0.45, 0.32, 0.09, 0.44, 0.32, 0.51, 0, s * 0.38);
-    if (heavy) {
-      k.rock(iron, s * 0.36, -0.64, -0.09, 0.36, 0.38, 0.35, 1);
-      k.box(navy, s * 0.41, -1, 0, 0.39, 0.91, 0.43);
-      k.rock(ivory, s * 0.39, -1.23, 0.15, 0.39, 0.49, 0.4);
-      k.box(iron, s * 0.43, -1.51, 0.15, 0.59, 0.23, 0.78);
-      k.rock(gold, s * 0.88, 0.25, 0, 0.55, 0.48, 0.57, 1);
-      k.rock(ivory, s * 0.94, 0.46, 0.07, 0.62, 0.42, 0.63);
+    if (type === "Ravager") {
+      const wing = new Kit();
+      const root = new V(0, 0, 0.47),
+        tip = new V(s * 2.84, 0.41, -1.26);
+      for (let j = 0; j < 6; j++) {
+        const point = (i: number) =>
+          new V(
+            s * (2.84 - 0.36 * i),
+            0.41 - 0.16 * i,
+            -1.26 - 0.68 * Math.sin(i * 0.66),
+          );
+        wing.tri(root, point(j), point(j + 1), j % 2 ? iron : navy);
+        wing.beam(j % 2 ? gold : ivory, root, point(j), 0.079, 0.11);
+      }
+      wing.beam(gold, root, tip, 0.18, 0.06);
+      wing.beam(iron, tip, new V(s * 3.22, 0.88, -1.52), 0.095, 0.01);
+      const part = wing.mesh();
+      part.name = s === 1 ? "FoilR" : "FoilL";
+      part.position.set(s * 0.47, 0.05, -0.13);
+      group.add(part);
       k.beam(
-        iron,
-        new V(s * 0.86, 0.14, 0),
-        new V(s * 1.16, -0.61, 0.38),
-        0.25,
+        ivory,
+        new V(s * 0.34, 0.2, 0.33),
+        new V(s * 0.13, -0.18, 1.31),
+        0.24,
+        0.04,
       );
-      k.cyl(navy, s * 1.12, -0.7, 0.36, 0.39, 0.69, 0.76);
-      k.cyl(gold, s * 1.12, -0.79, 0.36, 0.4, 0.13);
-      e.cyl(red, s * 1.12, -0.97, 0.36, 0.41, 0.064);
-    } else if (type === "Drone" || type === "Ravager") {
-      const span = type === "Drone" ? 1.27 : 2.8;
-      k.beam(
-        navy,
-        new V(s * 0.39, 0.05, 0),
-        new V(s * span, 0.46, -0.48),
-        0.39,
-        0.07,
-      );
-      k.rock(iron, s * 0.94, 0.12, -0.13, 0.79, 0.25, 0.68, 0, s * 0.5);
-      k.ring(gold, s * 1.17, 0.38, 0, 0.43, 0.073, 1.32);
-      e.ring(hue, s * 1.17, 0.38, 0, 0.32, 0.038, 1.32);
       k.beam(
         gold,
-        new V(s * 0.44, -0.29, 0),
-        new V(s * 0.34, -0.59, 0.64),
-        0.11,
-        0.64,
+        new V(s * 0.38, 0, -0.27),
+        new V(s * 0.81, -0.2, -2.81),
+        0.14,
+        0.01,
       );
     } else
       for (let j = 0; j < 5; j++) {
@@ -76,14 +74,25 @@ export function machine(type: Kind) {
         );
       }
   }
-  if (heavy) {
-    k.rock(navy, 0, 0.71, 0, 0.39, 0.37, 0.4, 1);
-    k.box(ivory, 0, 0.85, 0, 0.68, 0.22, 0.61);
-    e.box(red, 0, 0.73, 0.39, 0.43, 0.08, 0.03);
+  if (orb) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      k.ring(navy, 0, 0, 0, 1.33, 0.13, 0, 1.18, a + 0.19);
+      e.ring(hue, 0, 0, 0.135, 1.33, 0.025, 0, 1.1, a + 0.22);
+      k.beam(
+        gold,
+        new V(Math.cos(a) * 0.68, Math.sin(a) * 0.68, 0),
+        new V(Math.cos(a) * 1.72, Math.sin(a) * 1.72, 0),
+        0.28,
+        0.01,
+      );
+    }
   }
   const light = glow(hue, 1.8);
   light.position.z = 0.78;
-  group.add(k.mesh(), e.mesh(false), light);
+  const wings = [...group.children];
+  group.clear();
+  group.add(k.mesh(), e.mesh(false), light, ...wings);
   return group;
 }
 export function bracket() {
@@ -135,5 +144,51 @@ export function terminal() {
   const s = glow(cyan, 2.4);
   s.position.y = 1.45;
   g.add(k.mesh(), e.mesh(false), s);
+  return g;
+}
+
+/** Physical objectives above the activation plinth on the new routes. */
+export function landmark(action: string) {
+  const g = new T.Group(),
+    k = new Kit(),
+    e = new Kit();
+  if (action.includes("bell")) {
+    k.cyl(gold, 0, 0, 0, 1, 1.42, 0.56, 16);
+    k.cyl(navy, 0, -0.64, 0, 1.1, 0.18, 1, 16);
+    k.ring(gold, 0, -0.76, 0, 1.13, 0.086, 1.57);
+    k.ring(gold, 0, 0.91, 0, 0.29, 0.07);
+    e.rock(cyan, 0, -0.92, 0, 0.25, 0.27, 0.25, 1);
+  } else if (/sluice|valve|furnace|crane|cargo|bridge|barrier/.test(action)) {
+    k.ring(0xc14922, 0, 0, 0, 1.22, 0.14);
+    k.cyl(iron, 0, 0, 0, 0.43, 0.61, 1, 12, 1.57);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * TAU) / 8;
+      k.beam(
+        gold,
+        new V(),
+        new V(1.45 * Math.cos(a), 1.45 * Math.sin(a), 0),
+        0.088,
+      );
+    }
+    e.ring(cyan, 0, 0, 0.33, 0.24, 0.038);
+  } else if (/lens|mirror|prism|sun/.test(action)) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12;
+      k.beam(
+        gold,
+        new V(Math.cos(a), Math.sin(a), 0),
+        new V(1.64 * Math.cos(a), 1.64 * Math.sin(a), 0),
+        0.18,
+        0.03,
+      );
+    }
+    k.ring(ivory, 0, 0, 0, 1.03, 0.14);
+    e.rock(0xffcf52, 0, 0, 0, 0.87, 0.87, 0.27, 1);
+  } else {
+    k.rock(navy, 0, 0, 0, 0.6, 1.34, 0.6);
+    for (const s of [-1, 1]) k.ring(gold, 0, 0, 0, 1.21, 0.082, s * 1.12);
+    e.rock(cyan, 0, 0, 0.22, 0.48, 1.08, 0.55);
+  }
+  g.add(k.mesh(), e.mesh(false));
   return g;
 }

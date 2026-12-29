@@ -44,6 +44,8 @@ export class Runner {
   prev = new V();
   v = new V();
   facing = 0;
+  bank = 0;
+  stride = 0;
   energy = 60;
   hp = 100;
   time = 0;
@@ -113,6 +115,9 @@ export class Runner {
     this.energy = Math.max(this.energy, 55);
     this.immune = 2;
     this.glide = false;
+    this.step = 0;
+    this.bank = 0;
+    this.stride = 0;
   }
   target(k: Keys, anchors: V[]) {
     const origin = this.chest,
@@ -151,12 +156,13 @@ export class Runner {
   release(boost = true) {
     if (!this.rope) return;
     const good = boost && this.time - this.latch > 0.32 && this.speed > 10;
-    this.rope = undefined;
     if (good) {
-      this.v.y = clamp(this.v.y + 3, 5, 12);
+      const climb = clamp((this.rope.y - this.p.y - 6) * 1.16, 0, 5);
+      this.v.y = clamp(this.v.y + 3, 5 + climb, 12);
       this.gain(this.skills.includes("Twin") ? 15 : 7);
       this.move("release");
     }
+    this.rope = undefined;
   }
   lift() {
     if (this.ground) {
@@ -193,6 +199,11 @@ export class Runner {
       .addScaledVector(flat(yaw + Math.PI / 2), axis("right", "left"))
       .normalize();
     const moving = dir.lengthSq() > 0;
+    const right = flat(yaw + Math.PI / 2);
+    const turn = dir.dot(right) - v.dot(right) / Math.max(9, this.speed);
+    this.bank +=
+      (clamp(turn * 0.64 + dir.dot(right) * 0.36, -1, 1) - this.bank) *
+      (1 - Math.exp(-dt * 9));
     if (moving) this.facing = Math.atan2(dir.x, -dir.z);
     if (hit.has("jump")) this.buffer = 0.14;
     if (this.buffer && (this.coyote || this.jump < 2 || this.wall)) {
@@ -214,7 +225,8 @@ export class Runner {
           this.rope = a;
           this.length = this.chest.distanceTo(a);
           this.latch = this.time;
-          v.y = Math.max(v.y, 6);
+          // A high anchor needs more lift before the rope turns vertical.
+          v.y = Math.max(v.y, 6 + clamp((a.y - p.y - 9) * 1.35, 0, 5.8));
           this.move("hook");
         } else this.fx("miss", p);
       }
@@ -245,12 +257,23 @@ export class Runner {
     this.glide =
       !ground && v.y < 0 && down.has("jump") && this.wings && !this.rope;
     const speed =
-      (this.glide ? 16 : down.has("sprint") ? 13 : 8.5) *
-      (this.over ? 1.35 : 1);
+      (this.glide
+        ? 18
+        : ground && down.has("walk")
+          ? 3.45
+          : down.has("sprint")
+            ? 13
+            : 8.5) * (this.over ? 1.35 : 1);
     if (!this.stun && this.dash < 0.33) {
       const accel =
         dt *
-        (ground ? 74 : this.skills.includes("Fins") ? 34 : 22) *
+        (ground
+          ? !moving
+            ? 87
+            : v.dot(dir) < 0
+              ? 106
+              : 74
+          : (this.skills.includes("Fins") ? 34 : 22) + (this.glide ? 14 : 0)) *
         (this.over ? 1.55 : 1);
       if (ground || moving) {
         const diff = dir
@@ -264,7 +287,12 @@ export class Runner {
     }
     if (!ground) {
       v.y -= dt * (v.y > 0 && !down.has("jump") && !this.rope ? 39 : 25);
-      if (this.glide) v.y = Math.max(-2.6, v.y);
+      if (this.glide) {
+        const dive = clamp(-k.pitch - 0.22, 0, 0.78);
+        v.y = Math.max(-2.35 - dive * 8 + Math.max(0, k.pitch) * 0.9, v.y);
+        if (moving && dive > 0 && this.speed < 24)
+          v.addScaledVector(dir, dt * 13 * dive);
+      }
       if (this.wall) v.y = Math.max(-1.4, v.y);
       if (wind) {
         v.y = Math.min(12, v.y + dt * 56);
@@ -331,7 +359,13 @@ export class Runner {
     } else if (previous) this.jump = 1;
     if (this.speed > 8 && !this.over && moving)
       this.gain(dt * (this.rope ? 13 : this.speed > 11 ? 8 : 3));
-    if (this.ground && this.speed > 3 && (this.step += this.speed * dt) > 2.5) {
+    if (this.ground) {
+      const distance = this.speed * dt;
+      this.stride +=
+        (distance * Math.PI) / (1.72 + Math.min(1, this.speed / 13) * 0.69);
+      this.step += distance;
+    }
+    if (this.ground && this.speed > 3 && this.step > 2.28) {
       this.fx("step", p);
       this.step = 0;
     }

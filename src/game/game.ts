@@ -1,7 +1,8 @@
+import { routes, indexOfRoute, recordKey } from "./routes";
 import { Runner, V, dt, type Keys } from "./movement";
 import { MapData, type Enemy } from "./levels";
 import { Combat } from "./combat";
-import { type Save, regions } from "./progress";
+import { type Save } from "./progress";
 export const clock = (t: number) =>
   Math.floor(t / 60) + ":" + (t % 60).toFixed(1).padStart(4, "0");
 export class Game {
@@ -25,7 +26,7 @@ export class Game {
     public persist: () => void = () => {},
     public signal: (kind: string, p: V) => void = () => {},
   ) {
-    this.map = new MapData(s.region);
+    this.map = new MapData(s.region, this.route);
     this.r = new Runner(this.decks, this.map.walls, (kind, p) => {
       if (kind === "empty") this.say("Low Pulse  /  Sprint to recharge");
       else if (kind === "miss") this.say("Aim toward a cyan ring", 1);
@@ -36,7 +37,7 @@ export class Game {
     this.fight = new Combat(this.r, this.map, s, (m) => this.kill(m));
     for (const m of this.map.mobs) if (this.has(m.id)) m.hp = 0;
     if (s.cp > this.map.last) s.cp = 0;
-    if (s.region === 3) {
+    if (s.region === 3 && !s.slot) {
       this.phase = this.has("m4")
         ? 3
         : this.has("m2") && this.has("m3")
@@ -47,14 +48,23 @@ export class Game {
       this.boss.set(0, 14, -44);
     }
     this.respawn();
-    this.say(
-      [
-        "RUNNER   /   The islands are falling. Wake the relay.",
-        "CONTROL   /   Board the patrol ship. Find its recorder.",
-        "RECORDER   /   The conduits lead into the storm.",
-        "RUNNER   /   There it is. Chase the Leviathan.",
-      ][s.region],
-      5,
+    this.say(this.route.brief, 4);
+  }
+  get index() {
+    return indexOfRoute(this.s);
+  }
+  get route() {
+    return routes[this.index];
+  }
+  get key() {
+    return recordKey(this.s);
+  }
+  get task() {
+    return this.route.tasks.find(
+      ([i, action]) =>
+        !this.has("task" + i) &&
+        (action ||
+          this.map.mobs.some((m) => m.base === this.decks[i] && m.hp > 0)),
     );
   }
   dispose() {
@@ -73,6 +83,25 @@ export class Game {
         "Land at gate " + this.gate + " / " + this.map.last,
         false,
       ];
+    if (this.s.slot) {
+      const task = this.task;
+      if (!task) return [this.map.last, "Cross the exit gate", true];
+      const [i, action] = task;
+      const foes = this.map.mobs.filter(
+        (m) => m.base === this.decks[i] && m.hp > 0,
+      );
+      if (foes.length)
+        return [
+          i,
+          foes.length > 1
+            ? "Clear the island  /  " + foes.length + " left"
+            : foes[0].kind === "Engine"
+              ? "Destroy the engine"
+              : "Defeat the " + foes[0].kind,
+          false,
+        ];
+      return [i, action, true];
+    }
     if (this.s.region === 3) {
       if (this.alive("Sentinel"))
         return [2, "Break through the Crown guard", false];
@@ -112,11 +141,7 @@ export class Game {
         return [2, "Retrieve the flight recorder", true];
     } else if (!this.has("relay")) return [1, "Activate the sky relay", true];
     if (this.alive("Guardian")) return [3, "Defeat the Heavy Guardian", false];
-    return [
-      this.map.last,
-      "Enter the gate to " + (regions[this.s.region + 1] || "home"),
-      true,
-    ];
+    return [this.map.last, "Enter " + routes[this.index + 1].name, true];
   }
   get interact() {
     return (
@@ -162,7 +187,7 @@ export class Game {
   }
   kill(m: Enemy) {
     this.s.shards++;
-    if (m.kind === "Guardian") {
+    if (!this.s.slot && m.kind === "Guardian") {
       this.r.wings = true;
       this.flag("wings");
       this.say("Glide Wings online   /   Hold jump while falling", 5);
@@ -172,7 +197,12 @@ export class Game {
   use() {
     if (!this.interact) return;
     this.signal("success", this.goal);
-    if (this.s.region === 3) {
+    if (this.s.slot && this.task) {
+      this.flag("task" + this.task[0]);
+      this.say("Signal locked   /   " + this.objective[1], 2.1);
+      return;
+    }
+    if (!this.s.slot && this.s.region === 3) {
       this.finale = dt;
       this.say("Power restored   /   The sky is rising.", 5);
       this.track = false;
@@ -180,6 +210,8 @@ export class Game {
     }
     if (this.objective[0] === this.map.last) {
       this.s.reach = Math.max(this.s.reach, Math.min(this.s.region + 1, 3));
+      this.s.unlocked = Math.max(this.s.unlocked, this.index + 1);
+      this.flag("cleared");
       this.state = "clear";
       this.persist();
       return;
@@ -269,10 +301,10 @@ export class Game {
       if (i === this.gate) {
         this.signal("gem", r.p);
         if (i === map.last) {
-          const best = s.bests[s.region],
+          const best = s.bests[this.key],
             t = this.trial;
-          if (!best || t < best) s.bests[s.region] = t;
-          const id = "trial" + s.region;
+          if (!best || t < best) s.bests[this.key] = t;
+          const id = "trial" + this.key;
           if (!s.loot.includes(id)) {
             s.shards += 2;
             s.loot.push(id);
@@ -283,7 +315,7 @@ export class Game {
       }
       return;
     }
-    if (s.region === 1 && i === 2 && !this.has("board")) {
+    if (!s.slot && s.region === 1 && i === 2 && !this.has("board")) {
       this.flag("board");
       this.say("On deck   /   Take out the guards");
     }
@@ -299,7 +331,7 @@ export class Game {
       this.persist();
     }
     map.gems.forEach((v, i) => {
-      const id = s.region + "-" + i;
+      const id = this.key + "-" + i;
       if (!s.loot.includes(id) && r.chest.distanceTo(v) < 2.25) {
         s.loot.push(id);
         s.shards += i >= map.last ? 3 : 1;
@@ -317,7 +349,14 @@ export class Game {
   updateWorld(k: Keys) {
     const { r, s, map } = this,
       t = r.time + dt;
-    if (s.region === 3) {
+    for (const { i, y } of map.lifts) {
+      const b = this.decks[i],
+        next = y + 1.9 * Math.sin(t * 1.16 + i * Math.PI);
+      b.velocity.y = (next - b.p.y) / dt;
+      b.p.y = next;
+      map.gems[i - 1].y = next + 1;
+    }
+    if (s.region === 3 && !s.slot) {
       const arena = this.decks[4].p;
       if (
         this.trial < 0 &&
@@ -406,7 +445,7 @@ export class Game {
       )
         r.v.x += dt * 3.4 * Math.sin(t);
     }
-    if (s.region === 1) {
+    if (s.region === 1 && !s.slot) {
       const b = this.decks[2],
         lift = this.decks[1];
       const p = new V(

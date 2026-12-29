@@ -1,3 +1,4 @@
+import { indexOfRoute, routes } from "./routes";
 export const regions = [
   "Emerald Expanse",
   "Ironhaven",
@@ -32,6 +33,7 @@ export const defaults = {
   right: "KeyD",
   jump: "Space",
   sprint: "ShiftLeft",
+  walk: "KeyZ",
   dodge: "KeyC",
   grapple: "KeyE",
   blade: "Mouse0",
@@ -59,6 +61,8 @@ export const options = {
 export const blank = () => ({
   version: 2,
   region: 0,
+  slot: 0,
+  unlocked: 0,
   reach: 0,
   cp: 0,
   flags: [] as string[],
@@ -67,7 +71,7 @@ export const blank = () => ({
   shards: 0,
   ability: 0,
   skin: 0,
-  bests: [0, 0, 0, 0],
+  bests: Array<number>(routes.length).fill(0),
   won: false,
   elapsed: 0,
   falls: 0,
@@ -79,10 +83,20 @@ export function decode(raw: string | null) {
     if (!x || ![1, 2].includes(x.version)) return;
     const s: Save = { ...blank(), ...x, version: 2 };
     if (
-      ![s.region, s.reach, s.ability, s.skin, s.cp, s.shards, s.falls].every(
-        (a) => Number.isInteger(a) && a >= 0,
-      ) ||
+      ![
+        s.slot,
+        s.unlocked,
+        s.region,
+        s.reach,
+        s.ability,
+        s.skin,
+        s.cp,
+        s.shards,
+        s.falls,
+      ].every((a) => Number.isInteger(a) && a >= 0) ||
       s.region > 3 ||
+      indexOfRoute(s) < 0 ||
+      s.unlocked >= routes.length ||
       s.reach > 3 ||
       s.ability > 3 ||
       s.skin > 2 ||
@@ -94,10 +108,16 @@ export function decode(raw: string | null) {
         (a) => Array.isArray(a) && a.every((y) => typeof y === "string"),
       ) ||
       !Array.isArray(s.bests) ||
-      s.bests.length !== 4 ||
+      ![4, routes.length].includes(s.bests.length) ||
       !s.bests.every(Number.isFinite)
     )
       return;
+    while (s.bests.length < routes.length) s.bests.push(0);
+    s.unlocked = Math.max(
+      s.unlocked,
+      indexOfRoute(s),
+      s.won ? routes.length - 1 : 0,
+    );
     return s;
   } catch {
     return;
@@ -145,6 +165,14 @@ export function preferences() {
     out.quality = Math.floor(out.quality);
     out.fov = Math.max(45, out.fov);
     out.sensitivity = Math.max(0.15, out.sensitivity);
+    // Preserve custom controls when migrating saves from before precision walking.
+    if (val.bindings && !val.bindings.walk) {
+      const used = Object.values(val.bindings);
+      val.bindings.walk = Array.from(
+        "ZVXBNMLPJKUIGHY",
+        (letter) => "Key" + letter,
+      ).find((code) => !used.includes(code));
+    }
     if (
       Object.keys(defaults).every((k) =>
         /^(Key[A-Z]|Digit[0-9]|ShiftLeft|ShiftRight|Space|Tab|Mouse[012])$/.test(

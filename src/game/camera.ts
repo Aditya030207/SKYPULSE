@@ -15,17 +15,22 @@ export class Chase extends PerspectiveCamera {
     const dir = aim(k),
       p = player.prev.clone().lerp(player.p, alpha),
       target = p
-        .add(new V(0, 1.48, 0))
+        .add(new V(0, 1.39, 0))
         .addScaledVector(flat(k.yaw + Math.PI / 2), offset);
     target.addScaledVector(player.v, 0.023);
     this.chasePoint.lerp(target, this.smooth ? 1 - Math.exp(-18 * t) : 1);
     this.smooth = true;
-    const end = this.chasePoint.clone().addScaledVector(dir, -5.1);
+    const boom = 4.35 + clamp((player.speed - 7) * 0.07, 0, 0.94);
+    const end = this.chasePoint.clone().addScaledVector(dir, -boom);
     this.position
       .copy(this.chasePoint)
       .addScaledVector(
         dir,
-        -clamp(player.physics.clearance(this.chasePoint, end) - 0.24, 0.3, 5.1),
+        -clamp(
+          player.physics.clearance(this.chasePoint, end) - 0.24,
+          0.3,
+          boom,
+        ),
       );
     // Sweep the boom toward the player before it can enter a deck.
     const distance = this.position.distanceTo(this.chasePoint);
@@ -48,7 +53,12 @@ export class Chase extends PerspectiveCamera {
     this.lookAt(this.chasePoint);
     if (!reduced) {
       this.rotateZ(
-        clamp(player.v.dot(flat(k.yaw + Math.PI / 2)) * 0.002, -0.05, 0.05),
+        clamp(
+          player.v.dot(flat(k.yaw + Math.PI / 2)) * 0.002 -
+            player.bank * (player.glide ? 0.056 : 0.018),
+          -0.07,
+          0.07,
+        ),
       );
       if (player.stun) this.position.y += Math.sin(player.time * 90) * 0.045;
     }

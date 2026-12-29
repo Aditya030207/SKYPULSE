@@ -1,3 +1,4 @@
+import { routes, label, recordKey, indexOfRoute } from "./game/routes";
 import "./ui/style.css";
 import { World } from "./art/world";
 import { keys, dt, clamp } from "./game/movement";
@@ -58,6 +59,7 @@ const labels: Record<string, string> = {
   shoot: "Gauntlet",
   gear: "Equipment",
   sprint: "Sprint / dash",
+  walk: "Hold to walk",
   jump: "Jump / glide",
   grapple: "Grapple",
   blade: "Stormblade",
@@ -85,8 +87,8 @@ function page(id: string) {
     audio.track = "home";
     audio.update();
     menu.innerHTML = `<section class="front"><div class="brand" role="img" aria-label="SkyPulse Beyond the Storm"><div class="crest"><img src="./mark.svg" alt=""></div><div class="word"><span>SKY</span><span>PULSE</span></div><div class="subtitle">BEYOND THE STORM</div></div>
- <nav>${saved ? action("continue", saved.won ? "Replay" : "Continue", "play", true) : ""}${action("new", "New Game", saved ? "restart" : "play", !saved)}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
- <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>V 1.0</small></footer>`;
+ <nav>${saved ? action("continue", saved.won ? "Replay" : "Continue", "play", true) : ""}${action("new", "New Game", saved ? "restart" : "play", !saved)}${action("replay", "Level select", "next")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
+ <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>20 LEVELS</small></footer>`;
     if (!o.reduced)
       for (let i = 0; i < 25; i++)
         menu.insertAdjacentHTML(
@@ -104,7 +106,7 @@ function page(id: string) {
   if (id === "pause") {
     submenu = "pause";
     title = "Paused";
-    note = regions[game.s.region];
+    note = label(game.index);
     body =
       "<nav>" +
       action("resume", "Resume", "play", true) +
@@ -127,12 +129,12 @@ function page(id: string) {
   } else if (id === "credits") {
     title = "Credits";
     body =
-      "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Character built in Blender. Game powered by Three.js and Jolt Physics.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
+      "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Character, city, drone and mechanical guards built in Blender. Game powered by Three.js and Jolt Physics.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
   } else if (id === "controls") {
     title = "Controls";
     wide = true;
     body =
-      '<p>Move the mouse to aim, or drag if capture is unavailable. Jump twice, latch onto the cyan rings and release to carry speed. Click a binding to change it.</p><div class="grid">' +
+      '<p>Move the mouse to aim, or drag if capture is unavailable. Jump twice, latch onto cyan rings and release to carry speed. With wings open, look down to dive and up to glide farther. Click a binding to change it.</p><div class="grid">' +
       Object.entries(o.bindings)
         .map(([a, b]) =>
           chip(
@@ -196,7 +198,7 @@ function page(id: string) {
     back = "resume";
   } else if (id === "clear" || id === "ending" || id === "result") {
     const s = game.s;
-    note = regions[s.region] + " &nbsp; / &nbsp; " + clock(s.elapsed);
+    note = label(game.index) + " &nbsp; / &nbsp; " + clock(s.elapsed);
     title =
       id === "result"
         ? (game.trial < 12 ? "Gold" : game.trial < 20 ? "Silver" : "Bronze") +
@@ -208,19 +210,39 @@ function page(id: string) {
     body =
       id === "result"
         ? "<p>Personal best &nbsp; " +
-          clock(s.bests[s.region]) +
+          clock(s.bests[game.key]) +
           "</p>" +
           action("trial", "Run again", "restart", true) +
           action("retry", "Return to story", "back")
         : id === "ending"
-          ? `<p>The Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.</p><h3>Sky Runner &nbsp; / &nbsp; ${s.falls} recoveries</h3><p>Created by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender</p>${action("continue", "Replay a region", "restart", true)}${action("home", "Main menu", "back")}`
-          : `<p>${["Glide Wings and Storm Burst are online. A patrol ship is carrying the engine records.", "Pulse Anchor acquired. The recorder points to a chain of broken storm conduits.", "Overdrive unlocked. The Leviathan is drawing power from the islands to contain the storm. Break its siphons."][s.region]}</p>${action("next", regions[s.region + 1], "next", true)}`;
+          ? `<p>The Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.</p><h3>Sky Runner &nbsp; / &nbsp; ${s.falls} recoveries</h3><p>Created by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender</p>${action("continue", "Replay a level", "restart", true)}${action("home", "Main menu", "back")}`
+          : `<p>${!s.slot ? ["Glide Wings and Storm Burst online. ", "Pulse Anchor acquired. ", "Overdrive unlocked. "][s.region] : ""}${routes[game.index + 1].brief}</p>${action("next", label(game.index + 1), "next", true)}${action("home", "Main menu", "back")}`;
     back = "";
   } else if (id === "replay") {
-    title = "Replay";
+    submenu = "home";
+    title = "Level select";
+    wide = true;
+    const limit = saved?.unlocked ?? 0;
+    note = "Campaign   /   " + (limit + 1) + " of " + routes.length + " open";
     body =
-      "<p>Keep your upgrades and best times. Restart a route to hunt its remaining fragments.</p>" +
-      regions.map((x, i) => action("region:" + i, x, "play")).join("");
+      '<p>Restart an open level with your gear and best times. This replaces the current checkpoint.</p><div class="atlas">' +
+      regions
+        .map(
+          (name, r) =>
+            "<section><h3>" +
+            name +
+            "</h3>" +
+            routes
+              .map((q, i) => {
+                if (q.region !== r) return "";
+                const best = saved?.bests[recordKey(q)];
+                return `<button class="chip" ${i <= limit ? 'data-do="region:' + i + '"' : "disabled"}><b>${String(i + 1).padStart(2, "0")}</b><span>${q.name}${best ? "<br><small>" + clock(best) + "</small>" : ""}</span></button>`;
+              })
+              .join("") +
+            "</section>",
+        )
+        .join("") +
+      "</div>";
   }
   menu.innerHTML = `<section class="panel ${wide ? "wide" : ""}"><div class="label">${note}</div><h1>${title}</h1>${body}${back ? '<div class="bottom">' + small(back, icon("back") + " Back") + '<span class="label">ESC</span></div>' : ""}</section>`;
 }
@@ -270,11 +292,17 @@ function go(id: string) {
     page("home");
   } else if (cmd === "new") saved ? page("reset") : launch(blank());
   else if (cmd === "start") launch(blank());
-  else if (cmd === "continue" && saved)
-    saved.won ? page("replay") : launch(saved);
-  else if (cmd === "next" || cmd === "region") {
-    const s = cmd === "next" ? game.s : saved!;
-    s.region = cmd === "next" ? s.region + 1 : i;
+  else if (cmd === "continue" && saved) {
+    if (saved.won) page("replay");
+    else if (saved.flags.includes("cleared"))
+      go("region:" + (indexOfRoute(saved) + 1));
+    else launch(saved);
+  } else if (cmd === "next" || cmd === "region") {
+    const s = cmd === "next" ? game.s : (saved ?? blank());
+    const index = cmd === "next" ? game.index + 1 : i;
+    if (index > s.unlocked || !routes[index]) return;
+    s.region = routes[index].region;
+    s.slot = routes[index].slot;
     s.flags = [];
     s.cp = 0;
     s.won = false;

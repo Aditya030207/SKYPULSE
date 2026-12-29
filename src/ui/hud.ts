@@ -1,6 +1,6 @@
 import { icon } from "./icons";
 import { clock, type Game } from "../game/game";
-import { abilities, costs, regions, defaults } from "../game/progress";
+import { abilities, costs, defaults } from "../game/progress";
 import { V, type Keys, clamp } from "../game/movement";
 import type { World } from "../art/world";
 export const display = (key: string) =>
@@ -22,10 +22,11 @@ export function hud(g: Game, k: Keys, w: World) {
     '%"></i></div>';
   const ab = s.ability;
   let html =
-    '<div class="quest"><div>0' +
-    (s.region + 1) +
+    '<div class="quest"><div>' +
+    String(g.index + 1).padStart(2, "0") +
+    " / 20" +
     " &nbsp; / &nbsp; " +
-    regions[s.region] +
+    g.route.name +
     "</div>" +
     g.objective[1] +
     '</div><div class="bars"><div class="stat">' +
@@ -114,7 +115,7 @@ export function hud(g: Game, k: Keys, w: World) {
       " Fire &nbsp; " +
       key("dodge") +
       " Dodge";
-  else if (s.region === 0 && !g.has("relay") && r.p.z > -6)
+  else if (!s.slot && s.region === 0 && !g.has("relay") && r.p.z > -6)
     tip =
       key("forward") +
       key("left") +
@@ -125,7 +126,13 @@ export function hud(g: Game, k: Keys, w: World) {
       " Sprint &nbsp; " +
       key("jump") +
       " Jump";
-  else if (r.ground && s.region === 0 && !g.has("relay") && dist > 22)
+  else if (
+    r.ground &&
+    !s.slot &&
+    s.region === 0 &&
+    !g.has("relay") &&
+    dist > 22
+  )
     tip = key("grapple") + " Latch onto the cyan ring";
   else if (!r.ground)
     tip =
@@ -143,16 +150,19 @@ export function hud(g: Game, k: Keys, w: World) {
       " &nbsp; " +
       key("trial") +
       " Restart &nbsp; · &nbsp; Best " +
-      (s.bests[s.region] ? clock(s.bests[s.region]) : "—") +
+      (s.bests[g.key] ? clock(s.bests[g.key]) : "—") +
       "</div>";
   else if (s.region === 3 && g.phase > 0 && g.phase < 3) {
-    const list = f.enemies.filter(
-      (m) => m.kind === "Core" || m.kind === "Siphon",
+    const list = map.mobs.filter(
+      (m) => m.kind === (g.phase === 1 ? "Siphon" : "Core"),
     );
     html +=
       '<div class="boss">Storm Leviathan &nbsp; / &nbsp; ' +
       (g.phase === 1 ? "Siphons" : "Exposed core") +
-      rail(list.reduce((n, m) => n + m.hp, 0) / (g.phase === 1 ? 204 : 244)) +
+      rail(
+        list.reduce((n, m) => n + m.hp, 0) /
+          list.reduce((n, m) => n + m.max, 0),
+      ) +
       "</div>";
   } else
     html +=

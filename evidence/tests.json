@@ -1,5 +1,5 @@
 {
-  "passed": 26,
+  "passed": 32,
   "failed": 0,
   "tests": [
     {
@@ -104,6 +104,30 @@
     },
     {
       "name": "replaces the Jolt world on restart without keeping previous terrain",
+      "result": "passed"
+    },
+    {
+      "name": "clears every route in order through the Leviathan with input only",
+      "result": "passed"
+    },
+    {
+      "name": "keeps 20 unique courses, progress keys, and four original save positions",
+      "result": "passed"
+    },
+    {
+      "name": "restores the next objective after activating a new route terminal",
+      "result": "passed"
+    },
+    {
+      "name": "keeps precision walking slow and brakes without sliding",
+      "result": "passed"
+    },
+    {
+      "name": "locks a drone shot after a readable warning and fires within a second",
+      "result": "passed"
+    },
+    {
+      "name": "trades glide altitude for speed when diving",
       "result": "passed"
     }
   ]

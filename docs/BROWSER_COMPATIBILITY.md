@@ -9,4 +9,4 @@ Playwright opening tests cover menu, key remap and reset, invert Y, mute toggle,
 | Playwright WebKit 27.2 | Opening flow with pointer capture unavailable |
 | Safari application | Untested. WebKit coverage is a partial proxy only. |
 
-Use Chrome or Edge with hardware acceleration. No testing on mobile, embedded contest surfaces or public hosting.
+Use Chrome or Edge with hardware acceleration. No testing on mobile or embedded contest surfaces.

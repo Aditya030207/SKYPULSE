@@ -1,10 +1,12 @@
+import { routes } from "../src/game/routes";
 import { Game } from "../src/game/game";
 import { blank } from "../src/game/progress";
 import { keys, dt, clamp } from "../src/game/movement";
 // Record physical controls at 20 Hz. This runs in Node, separately from the release.
 export function traces() {
   const s = blank();
-  return [0, 1, 2, 3].map((region) => {
+  return routes.map(({ region, slot, name }) => {
+    s.slot = slot;
     s.region = region;
     s.flags = [];
     s.cp = 0;
@@ -12,7 +14,8 @@ export function traces() {
       k = keys(),
       frames = [];
     k.pitch = -0.144;
-    let last = -3,
+    let entry = s.falls,
+      last = -3,
       next = 0;
     while (g.state === "play" && frames.length < 1600) {
       const { r, map } = g,
@@ -62,10 +65,21 @@ export function traces() {
         g.tick(k);
         k.hit.clear();
       }
-      if (s.falls > 7) break;
+      if (s.falls - entry > 7) break;
     }
+    if (g.state === "play")
+      console.log(
+        "STUCK",
+        name,
+        g.objective,
+        g.r.p.toArray(),
+        g.s.cp,
+        g.s.flags,
+        g.r.hp,
+      );
     g.dispose();
     return {
+      name,
       frames,
       state: g.state,
       flags: s.flags.slice(),

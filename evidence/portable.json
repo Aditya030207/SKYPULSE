@@ -2,12 +2,12 @@
   "browser": "chrome",
   "errors": [],
   "timings": {
-    "menuMs": 223,
-    "firstRenderMs": 322
+    "menuMs": 617,
+    "firstRenderMs": 808
   },
   "version": "159.0.8154.113",
   "pointerLock": true,
-  "objective": "01   /   EMERALD EXPANSE\nDefeat the Heavy Guardian",
+  "objective": "01 / 20   /   EMERALD EXPANSE\nDefeat the Heavy Guardian",
   "checkpoint": 1,
   "passed": true
 }

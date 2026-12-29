@@ -114,7 +114,15 @@ fs.writeFileSync(
         animation:
           "Runtime joint blending, shader time and moving transforms. No external clip loader.",
         delivery:
-          "One GLB, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript.",
+          "Two GLBs, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript.",
+      },
+      sceneryAndMachines: {
+        source: "assets-source/utopia.py",
+        editable: "assets-source/utopia.blend",
+        path: "public/assets/utopia.glb",
+        bytes: fs.statSync("public/assets/utopia.glb").size,
+        subjects: ["Aurelia", "Kestrel", "Bulwark"],
+        runtime: "src/art/utopia.ts",
       },
       assets: records,
     },

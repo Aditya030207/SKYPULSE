@@ -681,3 +681,34 @@ kbd {
     padding: 0.31rem 0.55rem;
   }
 }
+.atlas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+.atlas h3 {
+  font-size: 1.05rem;
+  color: var(--a);
+  margin-bottom: 0.85rem;
+}
+.atlas .chip {
+  width: 100%;
+  min-height: 3.55rem;
+  margin: 0.35rem 0;
+  justify-content: flex-start;
+  font: 600 1.06rem var(--cap);
+}
+.atlas .chip:disabled {
+  opacity: 0.48;
+  pointer-events: none;
+}
+.atlas b {
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.25em;
+}
+@media (max-width: 820px) {
+  .atlas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -106,7 +106,7 @@ export class Combat {
   fire(p: V, dir: V, damage: number, bad: boolean) {
     this.bolts.push({
       p: p.clone(),
-      v: dir.normalize().multiplyScalar(bad ? 16 : 63),
+      v: dir.normalize().multiplyScalar(bad ? 24 : 68),
       damage,
       bad,
       time: bad ? 3 : 0.8,
@@ -246,7 +246,9 @@ export class Combat {
       dist > (boss ? 47 : 32) ||
       this.r.physics.clearance(m.p, r.chest) < dist - 0.1
     ) {
+      if (m.phase !== "idle") m.vel.setScalar(0);
       m.phase = "idle";
+      m.steering.setScalar(0);
       if (!boss) {
         let home = m.base.p.clone().add(m.start);
         home.x += Math.sin(t) * 1.7;
@@ -265,22 +267,25 @@ export class Combat {
       if (m.clock <= 0) {
         if (m.phase === "charge") {
           m.phase = "recover";
-          m.clock = 1.2;
+          m.clock = 0.57;
           m.vel.setScalar(0);
         } else m.phase = "ready";
       }
       return;
     }
     if (m.phase === "alert") {
+      // Track through the first part of the warning, then commit so a dodge works.
+      if (m.clock > 0.18)
+        m.mark.copy(r.chest).addScaledVector(r.v, Math.min(dist / 50, 0.24));
       if (m.clock > 0) return;
       m.hits++;
       m.cool = delay;
       m.phase = "recover";
-      m.clock = 0.62;
+      m.clock = guard ? 0.48 : 0.32;
       if (charge) {
-        m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(27);
+        m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(34);
         m.phase = "charge";
-        m.clock = 0.68;
+        m.clock = Math.min(0.79, (dist + 3) / 34);
       } else if (guard && dist < 5) {
         if (dist < 4.5) this.damage(damage, m.p);
         r.fx("slash", m.p);
@@ -290,7 +295,10 @@ export class Combat {
       )
         this.zone(r.p, damage, kind === "Core" ? 5 : 3.8);
       else {
-        for (const a of kind === "Core" ? [-0.21, 0, 0.21] : [0])
+        for (const a of kind === "Core" ||
+        (kind === "Guardian" && m.hp < m.max / 2)
+          ? [-0.21, 0, 0.21]
+          : [0])
           this.fire(
             m.p,
             m.mark
@@ -305,24 +313,42 @@ export class Combat {
     }
     m.phase = "ready";
     if (!boss) {
-      const speed = guard ? 3 : charge ? 6 : 4;
-      const next = m.p
-        .clone()
-        .addScaledVector(
-          dir.setY(0),
-          dt * speed * (dist > (guard ? 3 : 11) ? 1 : guard ? 0 : -0.3),
+      const speed = guard
+        ? kind === "Sentinel"
+          ? 5.9
+          : 4.4
+        : charge
+          ? 9
+          : 6.8;
+      const range = guard ? 3 : charge ? 9 : 12;
+      const side = Math.sin(t * 2.55 + Number(m.id.slice(1)) * 2.1 + m.hits);
+      const desired = dir
+        .setY(0)
+        .normalize()
+        .multiplyScalar(
+          speed * clamp((dist - range) * 0.55, guard ? 0 : -0.72, 1),
         );
-      if (!guard)
-        next.addScaledVector(new V(-dir.z, 0, dir.x), dt * speed * 0.8);
-      if (!guard || inside(next, m.base, -1.5)) m.p.copy(next);
+      if (!guard) {
+        const ahead = r.chest.sub(m.p).setY(0).normalize();
+        desired.addScaledVector(new V(-ahead.z, 0, ahead.x), side * speed);
+        const home = m.p.clone().sub(m.base.p).setY(0);
+        if (home.length() > 13) desired.addScaledVector(home, -0.68);
+      }
+      m.steering.lerp(desired, 1 - Math.exp(-dt * 10));
+      const next = m.p.clone().addScaledVector(m.steering, dt);
+      if (
+        (!guard || inside(next, m.base, -1.5)) &&
+        r.physics.clearance(m.p, next) >= m.p.distanceTo(next) - 0.0001
+      )
+        m.p.copy(next);
     }
     if (
       m.cool <= 0 &&
-      (kind !== "Sentinel" || dist < 4.4) &&
+      (kind !== "Sentinel" || dist < 14) &&
       this.enemies.filter((e) => e.phase === "alert").length < 2
     ) {
       m.phase = "alert";
-      m.clock = charge ? 1 : 0.82;
+      m.clock = charge ? 0.58 : boss ? 0.56 : guard ? 0.46 : 0.36;
       m.mark.copy(r.chest);
       r.fx("warn", m.p);
     }

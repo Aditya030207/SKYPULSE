@@ -1,7 +1,17 @@
 # Routes
 Run toward negative Z. Use a broad safe apron for aiming and centered grapple brackets over gaps. Emerald starts at the garden arch and leads over falls to a relay, a side cache and a guardian terrace. Ironhaven uses a crossing deck between launch and extraction. Stormbelt chains wind and hazard lanes with two relays. The Crown opens with a pursuit and ends on a broad stage facing articulated weak points. Track grounded checkpoints independently from kill progress. Side ledges reward precision without requiring upgrades.
 
-## Route coordinates
+## Campaign order
+Each region has five courses. The first four original record keys still identify the story missions marked in bold. Navigation and collectibles have independent records for each course. The exit gate opens after the last task. All missions use authored deck coordinates in src/game/routes.ts or src/game/levels.ts.
+
+| Levels | Region | Order |
+|---|---|---|
+| 1–5 | Emerald | **Emerald Expanse**, Ribbon Falls, Canopy Run, Sunstep Gardens, The Orchard Keep |
+| 6–10 | Ironhaven | **Ironhaven**, Crane Alley, Smelter Row, Freight Exchange, Blockade Breaker |
+| 11–15 | Stormbelt | **The Stormbelt**, Thunder Narrows, Violet Rift, Ashfall Descent, Eye of the Tempest |
+| 16–20 | Crown | Ivory Causeway, Gilded Ascent, Choir of Glass, Throne of Dawn, **The Crown** |
+
+## Original story mission coordinates
 Distances below are the absolute forward Z coordinates in metres. Each chapter begins at zero. The full XYZ and deck half-extents are maintained in src/game/levels.ts.
 
 | Route | Main landings | Side caches | Gate |

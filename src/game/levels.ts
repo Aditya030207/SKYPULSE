@@ -1,14 +1,15 @@
+import type { Route } from "./routes";
 import { Box3 } from "three";
 import { deck, V, type Deck } from "./movement";
 export const types = {
-  Drone: [48, 11, 2.8, 1.15],
-  Guardian: [260, 18, 2.8, 2.2],
-  Sentinel: [97, 16, 2.1, 1.55],
-  Ravager: [74, 16, 3, 1.65],
-  Warden: [105, 20, 3.2, 1.5],
+  Drone: [48, 11, 1.46, 1.15],
+  Guardian: [260, 18, 1.8, 2.2],
+  Sentinel: [97, 16, 1.38, 1.55],
+  Ravager: [74, 16, 1.85, 1.65],
+  Warden: [105, 20, 1.96, 1.5],
   Engine: [58, 0, 0, 1.2],
-  Siphon: [139, 16, 2.4, 1.85],
-  Core: [326, 22, 1.85, 2.55],
+  Siphon: [139, 16, 1.88, 1.85],
+  Core: [326, 22, 1.52, 2.55],
 };
 export type Kind = keyof typeof types;
 export class Enemy {
@@ -18,6 +19,7 @@ export class Enemy {
   start = new V();
   vel = new V();
   mark = new V();
+  steering = new V();
   clock = 0;
   flash = 0;
   cool = 0;
@@ -35,7 +37,7 @@ export class Enemy {
     this.hp = this.max = types[kind][0];
     this.start.set(x, y, z);
     this.p.copy(base.p).add(this.start);
-    this.cool = 1 + Math.abs(x) * 0.17;
+    this.cool = 0.22 + Math.abs(x) * 0.035;
   }
   get radius() {
     return types[this.kind][3];
@@ -58,9 +60,56 @@ export class MapData {
   gems: V[] = [];
   shipAnchors: V[] = [];
   side: Deck[] = [];
-  constructor(public region: number) {
+  lifts: { i: number; y: number }[] = [];
+  constructor(
+    public region: number,
+    route?: Route,
+  ) {
     const d = deck;
-    if (region === 0) {
+    if (route?.slot) {
+      this.decks = [d(0, 0, 0, 11, 12)];
+      let z = 0;
+      for (const [j, [x, y, length, w]] of route.path.entries()) {
+        const i = j + 1,
+          lift = route.lifts.includes(i);
+        const b = d(
+          x,
+          y,
+          (z -= length),
+          w ?? (i === route.path.length ? 13 : 11),
+          11,
+          lift ? "lift" : "isle",
+        );
+        if (lift) this.lifts.push({ i, y });
+        if (route.winds.includes(i))
+          this.current.push(
+            this.decks[j].p
+              .clone()
+              .lerp(b.p, 0.53)
+              .setY(y - 2),
+          );
+        this.decks.push(b);
+      }
+      for (const [i, , ...kinds] of route.tasks) {
+        kinds.forEach((kind, j) =>
+          this.enemy(
+            i,
+            kind,
+            kinds.length === 1 ? 0 : j ? 3 : -3,
+            kind === "Engine"
+              ? 1.45
+              : kind === "Drone" || kind === "Warden" || kind === "Ravager"
+                ? 3
+                : 2,
+            -3 - j,
+          ),
+        );
+      }
+      for (const i of [1, route.path.length - 2]) {
+        const b = this.decks[i].p;
+        this.side.push(d(b.x + (b.x > 0 ? -22 : 22), b.y + 2, b.z - 15, 6));
+      }
+    } else if (region === 0) {
       this.decks = [
         d(0, 0, 0, 10, 12),
         d(1, 1, -35, 11, 11),
@@ -73,8 +122,7 @@ export class MapData {
       this.enemy(2, "Drone", -4, 3, -2);
       this.enemy(3, "Guardian", 0, 2, -3);
       this.current.push(new V(0, -2, -18));
-    }
-    if (region === 1) {
+    } else if (region === 1) {
       this.decks = [
         d(0, 0, 0, 11, 12),
         d(-6, 3, -34, 9, 9, "lift"),
@@ -92,8 +140,7 @@ export class MapData {
         new V(6, 12, -62),
         new V(0, 14, -74),
       ];
-    }
-    if (region === 2) {
+    } else if (region === 2) {
       this.decks = [
         d(0, 0, 0, 10, 12),
         d(6, 4, -37, 10, 10),
@@ -108,8 +155,7 @@ export class MapData {
       this.enemy(2, "Warden", 3, 3, -2);
       this.enemy(3, "Ravager", -4, 3, 1);
       this.enemy(4, "Warden", -2, 3, 1);
-    }
-    if (region === 3) {
+    } else if (region === 3) {
       this.decks = [
         d(0, 0, 0, 11, 11),
         d(-7, 3, -38, 10, 11),
