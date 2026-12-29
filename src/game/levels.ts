@@ -20,9 +20,17 @@ export class MapData{
  this.enemy(1,'Drone',3,2,-1);this.enemy(2,'Drone',-4,3,-2);this.enemy(3,'Guardian',0,2,-3)
  this.current.push(new V(0,-2,-18))
  }
+ if(region===1){
+ this.decks=[d(0,0,0,11,12),d(-6,3,-34,9,9,'lift'),d(0,5,-75,10,15,'ship'),d(6,4,-116,9,10),d(1,8,-151,13,12)]
+ this.side=[d(-25,5,-56,7),d(26,8,-99,6)]
+ this.enemy(1,'Drone',3,3,1)
+ this.enemy(2,'Sentinel',2,2,-2);this.enemy(2,'Drone',-3,3,-6)
+ for(const x of [-6,6])this.enemy(2,'Engine',x,1.4,-7)
+ this.shipAnchors=[new V(-6,12,-62),new V(6,12,-62),new V(0,14,-74)]
+ }
  for(let i=1;i<this.decks.length;i++){
  const b=this.decks[i],a=this.decks[i-1]
- this.anchors.push(a.p.clone().lerp(b.p,.62).setY(Math.max(a.p.y,b.p.y)+8))
+ if(b.kind!=='ship')this.anchors.push(a.p.clone().lerp(b.p,.62).setY(Math.max(a.p.y,b.p.y)+8))
  this.gems.push(b.p.clone().add(new V(i%2?-5:5,1,2)))
  }
  for(const s of this.side){this.gems.push(s.p.clone().add(new V(0,1,0)));this.anchors.push(s.p.clone().add(new V(0,7,0)))}

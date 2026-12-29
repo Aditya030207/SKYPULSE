@@ -20,7 +20,12 @@ export class Game{
  get goal(){return this.decks[this.objective[0]].p}
  get objective():[number,string,boolean]{
  if(this.trial>=0)return [this.gate,'Land at gate '+this.gate+' / '+this.map.last,false]
- if(!this.has('relay'))return [1,'Activate the sky relay',true]
+ if(this.s.region===1){
+ if(!this.has('board'))return [2,'Board the moving patrol ship',false]
+ if(this.alive('Sentinel')||this.map.mobs.some(m=>m.base.kind==='ship'&&m.kind==='Drone'&&m.hp>0))return [2,'Clear the deck guards',false]
+ if(this.alive('Engine'))return [2,'Break both engine cores',false]
+ if(!this.has('recorder'))return [2,'Retrieve the flight recorder',true]
+ }else if(!this.has('relay'))return [1,'Activate the sky relay',true]
  if(this.alive('Guardian'))return [3,'Defeat the Heavy Guardian',false]
  return [this.map.last,'Enter the gate to '+(regions[this.s.region+1]||'home'),true]
  }
@@ -40,6 +45,7 @@ export class Game{
  if(!this.interact)return
  this.signal('success',this.goal)
  if(this.objective[0]===this.map.last){this.s.reach=Math.max(this.s.reach,Math.min(this.s.region+1,3));this.state='clear';this.persist();return}
+ if(this.s.region===1){this.flag('recorder');this.say('Recorder recovered  /  Escape through the gate');return}
  this.flag('relay');this.say('Relay awake   /   A guardian is draining the islands.')
  }
  tick(k:Keys){
@@ -66,6 +72,7 @@ export class Game{
  const id='trial'+s.region;if(!s.loot.includes(id)){s.shards+=2;s.loot.push(id)}
  this.state='result';this.persist()
  }else this.gate++}return}
+ if(s.region===1&&i===2&&!this.has('board')){this.flag('board');this.say('On deck   /   Take out the guards')}
  if(i>=0&&i<=map.last&&i!==s.cp&&i<=this.objective[0]&&r.p.distanceTo(this.decks[i].p)<8){
  s.cp=i;r.hp=Math.min(100,r.hp+15);this.persist()
  }
@@ -73,5 +80,16 @@ export class Game{
  s.loot.push(id);s.shards+=i>=map.last?3:1;this.signal('gem',v);this.say(i>=map.last?'Lost artifact   /   +3 fragments':'Pulse fragment   /   Open gear to upgrade');this.persist()}})
  if(k.hit.has('use'))this.use()
  }
- updateWorld(k:Keys){}
+ updateWorld(k:Keys){
+ const {r,s,map}=this,t=r.time+dt
+ if(s.region===1){
+ const b=this.decks[2],lift=this.decks[1]
+ const p=new V(9*Math.sin(t*.44),5+.85*Math.sin(t*.87),-75+2*Math.sin(t*.57))
+ b.velocity.copy(p).sub(b.p).divideScalar(dt);b.p.copy(p)
+ const y=3+2.7*Math.sin(t*.9)
+ lift.velocity.y=(y-lift.p.y)/dt;lift.p.y=y
+ map.shipAnchors.forEach((a,i)=>a.copy(p).add(new V(i===2?0:i?6:-6,i===2?9:7,i===2?1:13)))
+ for(const m of map.mobs)if(m.base===b)m.active=this.has('board')&&(m.kind!=='Engine'||!this.alive('Sentinel')&&!map.mobs.some(n=>n.base===b&&n.kind==='Drone'&&n.hp))
+ }
+ }
 }

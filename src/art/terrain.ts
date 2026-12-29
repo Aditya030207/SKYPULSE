@@ -1,3 +1,4 @@
+import {dock} from './port'
 import * as T from 'three'
 import {Kit,ivory,iron,navy,gold,cyan,rand,TAU} from './mesh'
 import {type Deck,V} from '../game/movement'
@@ -70,7 +71,7 @@ function ground(k:Kit,w:number,d:number,r:()=>number,region:number,far:boolean){
 }
 export function isle(b:Deck,id:number,region:number,last:number,q:number){
  const group=new T.Group(),k=new Kit(),r=rand(14+id*872),{w,d}=b
- ground(k,w,d,r,region,false)
+ if(region===1)dock(k,b,id);else ground(k,w,d,r,region,false)
  if(region===0){
  for(let i=0;i<12;i++){
  const a=r()*TAU,rad=r()*w*.73

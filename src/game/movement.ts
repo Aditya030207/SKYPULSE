@@ -98,7 +98,7 @@ export class Runner{
  if(!inside(p,b,.1))continue
  const h=p.y-b.p.y,old=this.prev.y-b.p.y+b.velocity.y*dt
  if(h>0.025||h< -4)continue
- if(h>=-1.15&&(old>=-.03&&v.y<=b.velocity.y+.01||old<-.03&&v.y>-9&&moving)){
+ if(h>=-1.15&&(this.ground===b||old>=-.03&&v.y<=b.velocity.y+.01||old<-.03&&v.y>-9&&moving)){
  if(!floor||floor.p.y<b.p.y)floor=b
  }else if(old<-.03&&h<-.05){
  if(Math.abs(this.prev.x-b.p.x)>b.w){p.x=b.p.x+Math.sign(p.x-b.p.x)*(b.w+.13);v.x=0}

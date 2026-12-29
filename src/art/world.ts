@@ -1,3 +1,4 @@
+import {patrol} from './port'
 import * as T from 'three'
 import {type Game} from '../game/game'
 import {type Keys,V,clamp} from '../game/movement'
@@ -46,6 +47,7 @@ export class World{
  this.scene.backgroundIntensity=reg===2?.21:1
  this.add(horizon(reg))
  g.decks.forEach((b,i)=>{
+ if(b.kind==='ship'){const ship=patrol(g);this.add(ship.hull,b.p,t=>{ship.hull.position.copy(b.p);ship.update(t)});return}
  const land=isle(b,i,reg,map.last,q)
  this.add(land,b.p,t=>{land.position.copy(b.p);land.visible=b.p.distanceTo(r.p)<(q===0?78:124)})
  if(reg===0||reg===3){
