@@ -4,9 +4,9 @@ import { V, deck, keys, Runner, dt } from "../src/game/movement";
 const view = new T.WebGLRenderer(),
   scene = new T.Scene(),
   cam = new Chase(),
-  r = new Runner(),
   k = keys(),
   decks = [deck(0, 0, 0), deck(0, 1, -32, 10), deck(4, 2, -65)],
+  r = new Runner(decks),
   anchors = [new V(0, 9, -21), new V(4, 9, -54)];
 r.reset(decks[0]);
 view.setSize(innerWidth, innerHeight);
@@ -47,14 +47,14 @@ view.setAnimationLoop((t) => {
   acc += Math.min(0.1, (t - last) / 1000);
   last = t;
   while (acc >= dt) {
-    r.tick(k, decks, [], anchors, false);
+    r.tick(k, anchors, false);
     k.hit.clear();
     acc -= dt;
     if (r.p.y < -14) r.reset(decks[0]);
   }
   doll.position.copy(r.p);
   doll.position.y += 0.9;
-  cam.follow(r, k, [], 1 / 60, acc / dt);
+  cam.follow(r, k, 1 / 60, acc / dt);
   view.render(scene, cam);
   document.title = r.p
     .toArray()

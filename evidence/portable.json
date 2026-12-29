@@ -2,8 +2,8 @@
   "browser": "chrome",
   "errors": [],
   "timings": {
-    "menuMs": 139,
-    "firstRenderMs": 315
+    "menuMs": 223,
+    "firstRenderMs": 322
   },
   "version": "159.0.8154.113",
   "pointerLock": true,

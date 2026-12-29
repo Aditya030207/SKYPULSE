@@ -12,8 +12,9 @@ console.log(plan.map(({ frames, ...o }) => ({ ...o, n: frames.length })));
 if (process.env.TRACE) process.exit(0);
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const offline = process.env.PORTABLE === "1";
 const errors = [],
-  report = { regions: [], errors };
+  report = { offline, regions: [], errors };
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("requestfailed", (r) => errors.push(r.url()));
 await page.addInitScript(() => {
@@ -50,7 +51,12 @@ await page.addInitScript(() => {
   };
 });
 try {
-  await page.goto("http://localhost:4173");
+  if (offline) await page.context().setOffline(true);
+  await page.goto(
+    offline
+      ? new URL("../SKYPULSE.html", import.meta.url).href
+      : "http://localhost:4173",
+  );
   await page.waitForSelector("[data-do=new]", { state: "attached" });
   await page.waitForTimeout(600);
   let n = 0;
@@ -92,16 +98,26 @@ try {
       await page.screenshot({ path: "/tmp/failure.jpg" });
       throw Error("Incomplete " + i);
     }
-    await page.screenshot({
-      path: "evidence/clear-" + i + ".jpg",
-      quality: 90,
-    });
+    if (!offline)
+      await page.screenshot({
+        path: "evidence/clear-" + i + ".jpg",
+        quality: 90,
+      });
   }
   await page.evaluate(() =>
     document.querySelector("[data-do=continue]").click(),
   );
   report.replay = await page.locator('[data-do^="region:"]').count();
+  if (
+    errors.length ||
+    report.replay !== 4 ||
+    !report.regions.at(-1).observed.slot.won
+  )
+    throw Error("Campaign failed runtime, completion or replay checks");
 } finally {
-  fs.writeFileSync("evidence/campaign.json", JSON.stringify(report, null, 2));
+  fs.writeFileSync(
+    offline ? "evidence/campaign-offline.json" : "evidence/campaign.json",
+    JSON.stringify(report, null, 2),
+  );
   await browser.close();
 }

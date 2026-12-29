@@ -1,4 +1,5 @@
-import { Vector3 as V, Box3, Ray } from "three";
+import { Vector3 as V, type Box3 } from "three";
+import { Physics } from "./physics";
 export { V };
 export const dt = 1 / 120,
   clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
@@ -32,15 +33,6 @@ export const keys = (): Keys => ({
 export const flat = (yaw: number) => new V(Math.sin(yaw), 0, -Math.cos(yaw));
 export const aim = ({ yaw, pitch }: Keys) =>
   flat(yaw).multiplyScalar(Math.cos(pitch)).setY(Math.sin(pitch));
-export function clearance(from: V, to: V, walls: Box3[]) {
-  const delta = to.clone().sub(from),
-    r = new Ray(from, delta.clone().normalize()),
-    pt = new V();
-  let n = delta.length();
-  for (const b of walls)
-    if (r.intersectBox(b, pt)) n = Math.min(n, pt.distanceTo(from));
-  return n;
-}
 export function inside(a: V, b: Deck, margin = 0) {
   return (
     Math.abs(a.x - b.p.x) <= b.w + margin &&
@@ -75,7 +67,14 @@ export class Runner {
   skills: string[] = [];
   wings = false;
   step = 0;
-  constructor(public fx = (kind: string, p: V) => {}) {}
+  readonly physics: Physics;
+  constructor(
+    decks: Deck[] = [],
+    walls: Box3[] = [],
+    public fx = (kind: string, p: V) => {},
+  ) {
+    this.physics = new Physics(decks, walls);
+  }
   get max() {
     return this.skills.includes("Cell") ? 140 : 100;
   }
@@ -115,7 +114,7 @@ export class Runner {
     this.immune = 2;
     this.glide = false;
   }
-  target(k: Keys, anchors: V[], walls: Box3[]) {
+  target(k: Keys, anchors: V[]) {
     const origin = this.chest,
       dir = aim(k);
     let best = 0.36,
@@ -128,7 +127,7 @@ export class Runner {
         dist < 2 ||
         dist > (this.skills.includes("Cable") ? 49 : 37) ||
         score <= best ||
-        clearance(origin, a, walls) < dist - 0.2
+        this.physics.clearance(origin, a) < dist - 0.2
       )
         continue;
       best = score;
@@ -166,7 +165,7 @@ export class Runner {
     }
     this.coyote = 0;
   }
-  tick(k: Keys, decks: Deck[], walls: Box3[], anchors: V[], wind: boolean) {
+  tick(k: Keys, anchors: V[], wind: boolean) {
     const { down, hit, yaw } = k,
       { p, v } = this;
     this.prev.copy(p);
@@ -184,7 +183,6 @@ export class Runner {
     ] as const)
       this[key] = Math.max(0, this[key] - dt);
     if (this.ground) {
-      p.addScaledVector(this.ground.velocity, dt);
       this.coyote = 0.115;
       this.jump = 0;
     }
@@ -201,15 +199,16 @@ export class Runner {
       this.jump = this.coyote || this.wall ? 1 : 2;
       this.buffer = 0;
       this.release(false);
+      const liftSpeed = this.ground?.velocity.y ?? 0;
       this.lift();
-      v.y = this.jump === 1 ? 11.8 : 10.7;
+      v.y = (this.jump === 1 ? 11.8 : 10.7) + liftSpeed;
       this.wall = 0;
       this.move(this.jump === 2 ? "double" : "jump");
     }
     if (hit.has("grapple")) {
       if (this.rope) this.release();
       else {
-        const a = this.target(k, anchors, walls);
+        const a = this.target(k, anchors);
         if (a) {
           this.lift();
           this.rope = a;
@@ -223,7 +222,7 @@ export class Runner {
     if (
       this.rope &&
       (!anchors.includes(this.rope) ||
-        clearance(this.chest, this.rope, walls) <
+        this.physics.clearance(this.chest, this.rope) <
           this.chest.distanceTo(this.rope) - 0.3)
     )
       this.release(false);
@@ -303,64 +302,33 @@ export class Runner {
       v.z *= 0.992;
     }
     v.clampLength(0, 34);
-    p.addScaledVector(v, dt);
-    for (const b of walls) {
-      if (p.y > b.max.y || p.y + 1.65 < b.min.y) continue;
-      const dx = p.x - clamp(p.x, b.min.x, b.max.x),
-        dz = p.z - clamp(p.z, b.min.z, b.max.z),
-        dist = Math.hypot(dx, dz);
-      if (dist >= 0.37) continue;
-      if (Math.abs(dx) > Math.abs(dz)) {
-        p.x += Math.sign(dx) * (0.37 - Math.abs(dx));
-        v.x = 0;
-      } else {
-        p.z += Math.sign(dz) * (0.37 - Math.abs(dz));
-        v.z = 0;
-      }
-      if (!ground && this.speed > 6 && down.has("sprint") && v.y < 1) {
-        this.wall = 0.13;
-        v.y = Math.max(v.y, this.skills.includes("Boots") ? 1 : -1);
-      }
+    // Input velocity is deck-relative. Convert once on entry to Jolt and
+    // leave world velocity intact when walking off a moving platform.
+    const previous = this.ground;
+    if (previous) v.add(previous.velocity);
+    const impact = v.y;
+    const floor = this.physics.move(p, v, dt, moving, previous);
+    if (
+      this.physics.wallContact &&
+      !ground &&
+      this.speed > 6 &&
+      down.has("sprint") &&
+      v.y < 1
+    ) {
+      this.wall = 0.13;
+      v.y = Math.max(v.y, this.skills.includes("Boots") ? 1 : -1);
     }
-    let floor: Deck | undefined;
-    for (const b of decks) {
-      if (!inside(p, b, 0.1)) continue;
-      const h = p.y - b.p.y,
-        old = this.prev.y - b.p.y + b.velocity.y * dt;
-      if (h > 0.025 || h < -4) continue;
-      if (
-        h >= -1.15 &&
-        (this.ground === b ||
-          (old >= -0.03 && v.y <= b.velocity.y + 0.01) ||
-          (old < -0.03 && v.y > -9 && moving))
-      ) {
-        if (!floor || floor.p.y < b.p.y) floor = b;
-      } else if (old < -0.03 && h < -0.05) {
-        if (Math.abs(this.prev.x - b.p.x) > b.w) {
-          p.x = b.p.x + Math.sign(p.x - b.p.x) * (b.w + 0.13);
-          v.x = 0;
-        } else if (Math.abs(this.prev.z - b.p.z) > b.d) {
-          p.z = b.p.z + Math.sign(p.z - b.p.z) * (b.d + 0.13);
-          v.z = 0;
-        }
-      }
-    }
+    this.ground = floor;
     if (floor) {
-      if (!ground) {
-        this.land = v.y < -15 ? 0.36 : 0.16;
+      if (!previous) {
+        this.land = impact - floor.velocity.y < -15 ? 0.36 : 0.16;
         this.fx(this.land > 0.2 ? "hard" : "land", p);
-        v.sub(floor.velocity);
       }
-      p.y = floor.p.y;
+      v.sub(floor.velocity);
       v.y = 0;
-      this.ground = floor;
       this.jump = 0;
       if (this.rope && this.time - this.latch > 0.2) this.release(false);
-    } else if (this.ground) {
-      v.add(this.ground.velocity);
-      this.ground = undefined;
-      this.jump = 1;
-    }
+    } else if (previous) this.jump = 1;
     if (this.speed > 8 && !this.over && moving)
       this.gain(dt * (this.rope ? 13 : this.speed > 11 ? 8 : 3));
     if (this.ground && this.speed > 3 && (this.step += this.speed * dt) > 2.5) {

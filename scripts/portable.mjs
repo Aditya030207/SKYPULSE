@@ -4,8 +4,14 @@ const read = (name) => readFileSync("dist/" + name, "utf8");
 const url = (name, type) =>
   "data:" + type + ";base64," + readFileSync("dist/" + name).toString("base64");
 const assets = readdirSync("dist/assets");
+const modules = assets.filter((name) => name.endsWith(".js"));
+assert.equal(
+  modules.length,
+  1,
+  "The offline build needs one bundled entry module",
+);
 let html = read("index.html"),
-  js = read("assets/" + assets.find((s) => s.endsWith(".js"))),
+  js = read("assets/" + modules[0]),
   css = read("assets/" + assets.find((s) => s.endsWith(".css")));
 const poster = url("assets/poster.jpg", "image/jpeg"),
   icon = url("mark.svg", "image/svg+xml");

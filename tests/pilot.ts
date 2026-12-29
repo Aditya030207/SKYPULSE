@@ -48,7 +48,7 @@ export function fly(s: Save, trial = false, verbose = false) {
         dist > 19 &&
         !r.rope &&
         now - grapple > 1.42 &&
-        r.target(k, g.anchors, map.walls)
+        r.target(k, g.anchors)
       ) {
         k.hit.add("grapple");
         grapple = now;

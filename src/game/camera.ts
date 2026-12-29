@@ -1,28 +1,16 @@
-import { PerspectiveCamera, Box3 } from "three";
-import {
-  Runner,
-  V,
-  aim,
-  flat,
-  clearance,
-  clamp,
-  inside,
-  type Deck,
-  type Keys,
-} from "./movement";
+import { PerspectiveCamera } from "three";
+import { Runner, V, aim, flat, clamp, inside, type Keys } from "./movement";
 export class Chase extends PerspectiveCamera {
   chasePoint = new V();
   smooth = false;
   follow(
     player: Runner,
     k: Keys,
-    walls: Box3[],
     t: number,
     alpha: number,
     fov = 63,
     offset = 0.65,
     reduced = false,
-    decks: Deck[] = [],
   ) {
     const dir = aim(k),
       p = player.prev.clone().lerp(player.p, alpha),
@@ -37,14 +25,14 @@ export class Chase extends PerspectiveCamera {
       .copy(this.chasePoint)
       .addScaledVector(
         dir,
-        -clamp(clearance(this.chasePoint, end, walls) - 0.24, 0.3, 5.1),
+        -clamp(player.physics.clearance(this.chasePoint, end) - 0.24, 0.3, 5.1),
       );
     // Sweep the boom toward the player before it can enter a deck.
     const distance = this.position.distanceTo(this.chasePoint);
     for (let i = 1; i <= 14; i++) {
       const sample = this.chasePoint.clone().lerp(this.position, i / 14);
       if (
-        decks.some(
+        player.physics.decks.some(
           (b) =>
             inside(sample, b, 0.18) &&
             sample.y < b.p.y + 0.44 &&

@@ -73,7 +73,7 @@ export function hud(g: Game, k: Keys, w: World) {
       str +
       "</div>";
   }
-  const a = r.target(k, g.anchors, map.walls),
+  const a = r.target(k, g.anchors),
     dist = g.goal.distanceTo(r.p);
   if (!g.interact && dist > 4.5)
     mark(

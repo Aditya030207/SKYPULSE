@@ -2,8 +2,8 @@
   "browser": "msedge",
   "errors": [],
   "timings": {
-    "menuMs": 130,
-    "firstRenderMs": 533
+    "menuMs": 182,
+    "firstRenderMs": 385
   },
   "version": "159.0.4402.72",
   "pointerLock": true,

@@ -61,8 +61,16 @@ it("lets the ship carry the passenger from either boarding lane", () => {
       flags: ["board", "m1", "m2", "m3", "m4"],
     });
     g.r.p.x = x;
-    for (let i = 0; i < 700; i++) g.tick(keys());
+    const offset = g.r.p.clone().sub(g.decks[2].p);
+    for (let i = 0; i < 700; i++) {
+      g.tick(keys());
+      expect(g.r.ground).toBe(g.decks[2]);
+      expect(g.r.p.clone().sub(g.decks[2].p).distanceTo(offset)).toBeLessThan(
+        0.005,
+      );
+    }
     expect(g.r.ground).toBe(g.decks[2]);
     expect(g.r.p.x - g.decks[2].p.x).toBeCloseTo(x);
+    g.dispose();
   }
 });

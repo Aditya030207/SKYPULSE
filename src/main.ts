@@ -127,7 +127,7 @@ function page(id: string) {
   } else if (id === "credits") {
     title = "Credits";
     body =
-      "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Character built in Blender. Game powered by Three.js.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
+      "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Character built in Blender. Game powered by Three.js and Jolt Physics.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
   } else if (id === "controls") {
     title = "Controls";
     wide = true;
@@ -213,7 +213,7 @@ function page(id: string) {
           action("trial", "Run again", "restart", true) +
           action("retry", "Return to story", "back")
         : id === "ending"
-          ? `<p>The Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.</p><h3>Sky Runner &nbsp; / &nbsp; ${s.falls} recoveries</h3><p>Created by Aditya Arora · Music by Sound · Built with Three.js and Blender</p>${action("continue", "Replay a region", "restart", true)}${action("home", "Main menu", "back")}`
+          ? `<p>The Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.</p><h3>Sky Runner &nbsp; / &nbsp; ${s.falls} recoveries</h3><p>Created by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender</p>${action("continue", "Replay a region", "restart", true)}${action("home", "Main menu", "back")}`
           : `<p>${["Glide Wings and Storm Burst are online. A patrol ship is carrying the engine records.", "Pulse Anchor acquired. The recorder points to a chain of broken storm conduits.", "Overdrive unlocked. The Leviathan is drawing power from the islands to contain the storm. Break its siphons."][s.region]}</p>${action("next", regions[s.region + 1], "next", true)}`;
     back = "";
   } else if (id === "replay") {
@@ -243,6 +243,7 @@ function resume() {
 }
 let quality = o.quality;
 function launch(s: Save) {
+  game?.dispose();
   game = new Game(s, save, (name, p) => {
     audio.play(name, p);
     if (!["step", "warn", "miss", "empty", "jet"].includes(name))

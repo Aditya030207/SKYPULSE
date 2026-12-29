@@ -26,7 +26,7 @@ export class Game {
     public signal: (kind: string, p: V) => void = () => {},
   ) {
     this.map = new MapData(s.region);
-    this.r = new Runner((kind, p) => {
+    this.r = new Runner(this.decks, this.map.walls, (kind, p) => {
       if (kind === "empty") this.say("Low Pulse  /  Sprint to recharge");
       else if (kind === "miss") this.say("Aim toward a cyan ring", 1);
       else this.signal(kind, p);
@@ -56,6 +56,9 @@ export class Game {
       ][s.region],
       5,
     );
+  }
+  dispose() {
+    this.r.physics.dispose();
   }
   get decks() {
     return this.map.decks;
@@ -241,8 +244,6 @@ export class Game {
     this.updateWorld(k);
     r.tick(
       k,
-      this.decks,
-      map.walls,
       this.anchors,
       map.current.some(
         (v) => Math.hypot(v.x - r.p.x, v.z - r.p.z) < 5 && r.p.y < v.y + 5,

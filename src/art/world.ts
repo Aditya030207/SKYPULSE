@@ -491,13 +491,11 @@ export class World {
     camera.follow(
       r,
       k,
-      g.map.walls,
       t,
       alpha,
       settings.fov,
       settings.offset,
       settings.reduced,
-      g.decks,
     );
     sun.target.position.copy(r.p);
     sun.position.copy(r.p).add(new V(24, 42, 17));

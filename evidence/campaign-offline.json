@@ -1,0 +1,141 @@
+{
+  "offline": true,
+  "regions": [
+    {
+      "name": 0,
+      "duration": 11.25,
+      "observed": {
+        "text": "EMERALD EXPANSE   /   0:11.2\nROUTE CLEAR\n\nGlide Wings and Storm Burst are online. A patrol ship is carrying the engine records.\n\nIRONHAVEN",
+        "slot": {
+          "version": 2,
+          "region": 0,
+          "reach": 1,
+          "cp": 4,
+          "flags": [
+            "relay",
+            "wings",
+            "m2"
+          ],
+          "loot": [],
+          "skills": [],
+          "shards": 1,
+          "ability": 0,
+          "skin": 0,
+          "bests": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "won": false,
+          "elapsed": 11.208333333333337,
+          "falls": 0
+        }
+      }
+    },
+    {
+      "name": 1,
+      "duration": 12.1,
+      "observed": {
+        "text": "IRONHAVEN   /   0:23.3\nROUTE CLEAR\n\nPulse Anchor acquired. The recorder points to a chain of broken storm conduits.\n\nTHE STORMBELT",
+        "slot": {
+          "version": 2,
+          "region": 1,
+          "reach": 2,
+          "cp": 4,
+          "flags": [
+            "board",
+            "m1",
+            "m2",
+            "m4",
+            "m3",
+            "recorder"
+          ],
+          "loot": [],
+          "skills": [],
+          "shards": 5,
+          "ability": 0,
+          "skin": 0,
+          "bests": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "won": false,
+          "elapsed": 23.266666666665987,
+          "falls": 0
+        }
+      }
+    },
+    {
+      "name": 2,
+      "duration": 12.65,
+      "observed": {
+        "text": "THE STORMBELT   /   0:35.9\nROUTE CLEAR\n\nOverdrive unlocked. The Leviathan is drawing power from the islands to contain the storm. Break its siphons.\n\nTHE CROWN",
+        "slot": {
+          "version": 2,
+          "region": 2,
+          "reach": 3,
+          "cp": 5,
+          "flags": [
+            "m1",
+            "west",
+            "m3",
+            "east"
+          ],
+          "loot": [],
+          "skills": [],
+          "shards": 7,
+          "ability": 0,
+          "skin": 0,
+          "bests": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "won": false,
+          "elapsed": 35.87499999999861,
+          "falls": 0
+        }
+      }
+    },
+    {
+      "name": 3,
+      "duration": 27.4,
+      "observed": {
+        "text": "THE CROWN   /   0:58.3\nTHE ISLANDS RISE\n\nThe Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.\n\nSKY RUNNER   /   0 RECOVERIES\n\nCreated by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender\n\nREPLAY A REGION\nMAIN MENU",
+        "slot": {
+          "version": 2,
+          "region": 3,
+          "reach": 3,
+          "cp": 4,
+          "flags": [
+            "m0",
+            "pursuit",
+            "m2",
+            "m3",
+            "m4"
+          ],
+          "loot": [],
+          "skills": [],
+          "shards": 11,
+          "ability": 0,
+          "skin": 0,
+          "bests": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "won": true,
+          "elapsed": 58.28333333333067,
+          "falls": 0
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "replay": 4
+}

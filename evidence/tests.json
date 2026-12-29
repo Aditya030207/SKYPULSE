@@ -1,5 +1,5 @@
 {
-  "passed": 22,
+  "passed": 26,
   "failed": 0,
   "tests": [
     {
@@ -88,6 +88,22 @@
     },
     {
       "name": "keeps the boom above the arena while aiming high",
+      "result": "passed"
+    },
+    {
+      "name": "stops a dash at a wall thinner than a single step and preserves sliding",
+      "result": "passed"
+    },
+    {
+      "name": "hits a deck underside without snapping up and lands back on the lower floor",
+      "result": "passed"
+    },
+    {
+      "name": "raycasts against the current lift position and clears stale hits",
+      "result": "passed"
+    },
+    {
+      "name": "replaces the Jolt world on restart without keeping previous terrain",
       "result": "passed"
     }
   ]

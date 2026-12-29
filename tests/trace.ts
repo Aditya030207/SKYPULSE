@@ -43,7 +43,7 @@ export function traces() {
           dist > 19 &&
           !r.rope &&
           now - last > 1.42 &&
-          r.target({ ...k, yaw, pitch }, g.anchors, map.walls)
+          r.target({ ...k, yaw, pitch }, g.anchors)
         ) {
           k.hit.add("grapple");
           last = now;
@@ -64,6 +64,7 @@ export function traces() {
       }
       if (s.falls > 7) break;
     }
+    g.dispose();
     return {
       frames,
       state: g.state,

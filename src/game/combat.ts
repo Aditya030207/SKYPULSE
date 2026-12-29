@@ -1,13 +1,4 @@
-import {
-  V,
-  Runner,
-  aim,
-  dt,
-  clearance,
-  clamp,
-  type Keys,
-  inside,
-} from "./movement";
+import { V, Runner, aim, dt, clamp, type Keys, inside } from "./movement";
 import { type MapData, Enemy, types } from "./levels";
 import { type Save, abilities, costs } from "./progress";
 export interface Bolt {
@@ -60,7 +51,7 @@ export class Combat {
       if (
         distance < 48 &&
         score > best &&
-        clearance(origin, m.p, this.map.walls) >= distance - 0.25
+        this.r.physics.clearance(origin, m.p) >= distance - 0.25
       ) {
         best = score;
         enemy = m;
@@ -148,7 +139,7 @@ export class Combat {
         if (
           v.length() < 4.1 + m.radius &&
           v.normalize().dot(dir) > -0.3 &&
-          clearance(c, m.p, map.walls) >= m.p.distanceTo(c) - 0.3
+          this.r.physics.clearance(c, m.p) >= m.p.distanceTo(c) - 0.3
         ) {
           this.hit(
             m,
@@ -205,7 +196,7 @@ export class Combat {
       b.time -= dt;
       const old = b.p.clone();
       b.p.addScaledVector(b.v, dt);
-      if (clearance(old, b.p, map.walls) < old.distanceTo(b.p) - 0.001) {
+      if (this.r.physics.clearance(old, b.p) < old.distanceTo(b.p) - 0.001) {
         b.time = 0;
         continue;
       }
@@ -253,7 +244,7 @@ export class Combat {
       m.p.y = m.base.p.y + m.start.y + Math.sin(t * 2 + m.start.x) * 0.55;
     if (
       dist > (boss ? 47 : 32) ||
-      clearance(m.p, r.chest, map.walls) < dist - 0.1
+      this.r.physics.clearance(m.p, r.chest) < dist - 0.1
     ) {
       m.phase = "idle";
       if (!boss) {
