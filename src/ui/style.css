@@ -1012,9 +1012,6 @@ kbd {
 .front nav {
   margin-top: 4.3vh;
 }
-.action[data-do="kingdom"] {
-  color: #acfaff;
-}
 @media (max-height: 650px) {
   .front nav {
     gap: 1px;

@@ -106,7 +106,7 @@ export function skies(scene: T.Scene) {
     dust.rotation.y = 0.028 * t;
     plumes.forEach(({ plume, jet }, i) => {
       plume.visible = jet.visible =
-        !reduced && !ground && (g.r.speed > 18 || glide) && !g.r.wall;
+        !reduced && !ground && (g.speed > 18 || glide) && !g.r.wall;
       if (!jet.visible) return;
       jet.material.color.set(skins[g.data.profile.skin].light);
       plume.material.color.copy(jet.material.color);

@@ -9,7 +9,7 @@ import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
 export async function character(male = false) {
   const { scene } = await new GLTFLoader().loadAsync(
-    male ? "./assets/cael.glb" : "./assets/runner.glb?rig=2",
+    male ? "./assets/cael.glb?rig=3" : "./assets/runner.glb?rig=3",
   );
   const materials = new Map<string, T.MeshStandardMaterial>();
   const joints: Record<string, T.Object3D> = {},
@@ -32,7 +32,7 @@ export async function character(male = false) {
     }
   });
   const core = glow(0x00fbff, 0.56);
-  core.position.set(0, 0.319, 0.25);
+  core.position.set(0, 0.326, 0.202);
   joints.chest.add(core);
   const wind = streamers(joints, male);
   const equipment = handGear(joints.foreR);
@@ -195,7 +195,7 @@ export async function character(male = false) {
     joints.blade.visible = attack >= 0 || (!air && !fight.shot);
     pose("blade", attack >= 0 ? Math.PI : 0, attack >= 0 ? -0.72 : 0.36);
     core.scale.setScalar(
-      (r.over ? 1.4 : 0.44) + r.energy * 0.003 + sin(time * 6) * 0.06,
+      (r.over ? 1.4 : 0.28) + r.energy * 0.001 + sin(time * 6) * 0.06,
     );
   }
   return { scene, update, joints };

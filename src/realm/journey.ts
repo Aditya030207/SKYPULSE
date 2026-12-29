@@ -140,6 +140,16 @@ export class Journey {
   release = 0;
   held = false;
   occluded = 0;
+  shotAge = 0;
+  shotTime = 0;
+  catchAge = 1;
+  lastAnchor?: V;
+  get shotProgress() {
+    return this.shotTime ? Math.min(1, this.shotAge / this.shotTime) : 1;
+  }
+  get speed() {
+    return this.r.v.length();
+  }
   chain = 0;
   wallNormal = new V();
   dive = false;
@@ -196,6 +206,9 @@ export class Journey {
     this.r.wings = true;
     this.dive = false;
     this.r.step = 0;
+    this.lastAnchor = undefined;
+    this.catchAge = 1;
+    this.shotTime = this.shotAge = 0;
     this.r.energy = 100;
     this.held = false;
     this.chain = this.release = this.ttl = this.dialogue = 0;
@@ -245,42 +258,90 @@ export class Journey {
       text = "Your letter reached the palace safely. Thank you, runner.";
     this.say(n.name + " · " + n.job + " — " + text, 5);
   }
-  catchLine(dir: V) {
+  catchLine(dir: V, pitch = 0) {
     const r = this.r,
-      eye = r.chest;
-    let best = -Infinity,
-      choice: V | undefined;
+      eye = r.chest,
+      plunge = clamp(-r.v.y / 55, 0, 1);
+    const reach = 39 + Math.max(0, r.speed - 16) * 0.53;
+    const rise = 21 + clamp(pitch + 0.15, -0.55, 0.65) * 30;
+    const future = eye.clone().addScaledVector(r.v, 0.15);
+    const options: { a: V; cost: number }[] = [];
+    const offer = (a: V, wall = false) => {
+      const dx = a.x - eye.x,
+        dz = a.z - eye.z,
+        y = a.y - eye.y,
+        along = dx * dir.x + dz * dir.z,
+        across = Math.abs(dx * dir.z - dz * dir.x);
+      if (
+        along < 5 ||
+        along > 110 ||
+        across > 46 ||
+        y < -13 + plunge * 17 ||
+        y > 89
+      )
+        return;
+      // Prefer a high, clear shoulder on a dive. Reward aiming along the street.
+      const cost =
+        Math.abs(y - rise) * 0.81 +
+        Math.abs(along - reach) * 0.43 +
+        across * 0.55 +
+        (wall ? 6 : 0) +
+        (a === this.lastAnchor ? 34 : 0) +
+        (along < 12 ? 10 : 0) +
+        Math.max(0, 13 - y) * plunge * 0.74;
+      options.push({ a, cost });
+    };
     for (const d of this.map.districts) {
       if (Math.abs(d.x - eye.x) > 355 || Math.abs(d.z - eye.z) > 355) continue;
-      for (const a of d.anchors) {
-        const dx = a.x - eye.x,
-          dz = a.z - eye.z,
-          y = a.y - eye.y,
-          along = dx * dir.x + dz * dir.z;
-        if (along < 4 || along > 103 || y < -14 || y > 89) continue;
-        const side = Math.abs(dx * dir.z - dz * dir.x);
-        if (side > 46) continue;
-        const score =
-          Math.min(y, 21) * 0.95 -
-          Math.abs(along - 39) * 0.47 -
-          side * 0.55 -
-          Math.max(0, y - 36) * 0.48;
+      for (const a of d.anchors) offer(a);
+      // Sample visible faces of tall buildings, including halfway up the wall.
+      for (const { base: b } of d.houses) {
+        const { x, y, z } = b.p;
         if (
-          score <= best ||
-          r.physics.clearance(eye, a) < eye.distanceTo(a) - 0.45
+          y < eye.y + 9 ||
+          Math.abs(x - eye.x) > 122 ||
+          Math.abs(z - eye.z) > 122
         )
           continue;
-        best = score;
-        choice = a;
+        const h = Math.min(y - 0.7, eye.y + Math.max(10, rise));
+        if (Math.abs(x - eye.x) > b.w)
+          offer(
+            new V(
+              x + Math.sign(eye.x - x) * (b.w + 0.18),
+              h,
+              clamp(eye.z + dir.z * reach, z - b.d + 0.6, z + b.d - 0.6),
+            ),
+            true,
+          );
+        if (Math.abs(z - eye.z) > b.d)
+          offer(
+            new V(
+              clamp(eye.x + dir.x * reach, x - b.w + 0.6, x + b.w - 0.6),
+              h,
+              z + Math.sign(eye.z - z) * (b.d + 0.18),
+            ),
+            true,
+          );
       }
     }
+    options.sort((a, b) => a.cost - b.cost);
+    const clear = (start: V, end: V) =>
+      r.physics.clearance(start, end) >= start.distanceTo(end) - 0.32;
+    const choice = options.find(
+      ({ a }) => clear(eye, a) && clear(future, a),
+    )?.a;
     if (!choice) return false;
     r.rope = choice;
     r.length = eye.distanceTo(choice);
     this.occluded = 0;
+    this.shotAge = 0;
+    this.shotTime = clamp(r.length / 390, 0.055, 0.182);
+    this.lastAnchor = choice;
+    this.catchAge = 1;
     this.held = true;
+    r.launch = 0;
+    if (r.ground) r.v.y = choice.y > eye.y ? 10 : 3;
     r.ground = undefined;
-    r.v.y = Math.max(r.v.y, choice.y > eye.y ? 10 : 3);
     const add = Math.max(0, 16 - r.v.dot(dir));
     r.v.addScaledVector(dir, add);
     r.fx("hook", eye);
@@ -289,15 +350,20 @@ export class Journey {
   unhook(boost: boolean) {
     const r = this.r;
     if (!r.rope) return;
-    if (boost) {
+    if (boost && this.shotProgress === 1) {
       const lift = clamp(r.v.y / 22, 0, 1);
       this.chain = Math.min(5, this.chain + 1);
-      r.v.addScaledVector(flat(r.facing), 5 + this.chain * 0.9 - 4 * lift);
-      r.v.y = Math.max(6, r.v.y + 4 + lift * 5);
-      r.launch = 0.43;
+      // Time the release near the bottom of the arc to gain altitude.
+      const sweet = clamp(1 - Math.abs(r.v.y - 3) / 20, 0, 1);
+      const bonus =
+        sweet * (5 + this.chain * 0.9) * clamp((67 - this.speed) / 23, 0, 1);
+      r.v.addScaledVector(flat(r.facing), bonus);
+      r.v.y = Math.min(39, r.v.y + 2 + sweet * 8 + lift * 3);
+      r.launch = r.v.y > -4 ? 0.43 : 0;
       r.fx("release", r.p);
     }
     r.rope = undefined;
+    this.held = false;
     this.release = 0.13;
   }
   tick(k: Keys) {
@@ -331,6 +397,7 @@ export class Journey {
     this.ttl -= dt;
     this.dialogue -= dt;
     this.release -= dt;
+    this.catchAge += dt;
     if (r.ground) {
       r.coyote = 0.115;
       r.jump = 0;
@@ -349,7 +416,7 @@ export class Journey {
       this.release <= 0 &&
       (hit.has("grapple") || r.step % 9 === 0)
     ) {
-      if (!this.catchLine(dir) && hit.has("grapple")) {
+      if (!this.catchLine(dir, k.pitch) && hit.has("grapple")) {
         if (r.ground) {
           v.y = 13;
           v.addScaledVector(dir, 9);
@@ -420,6 +487,20 @@ export class Journey {
         (1 - Math.exp(-dt * 7));
     }
     if (r.rope) {
+      if (this.shotProgress < 1 && this.shotAge + dt >= this.shotTime) {
+        if (
+          r.physics.clearance(r.chest, r.rope) <
+          r.chest.distanceTo(r.rope) - 0.5
+        )
+          this.unhook(false);
+        else {
+          this.catchAge = 0;
+          r.length = r.chest.distanceTo(r.rope);
+        }
+      }
+      this.shotAge += dt;
+    }
+    if (r.rope && this.shotProgress === 1) {
       const eye = r.chest,
         d = r.rope.clone().sub(eye),
         len = d.length(),
@@ -438,23 +519,40 @@ export class Journey {
       ) {
         this.unhook(this.occluded <= 0.16);
       } else {
-        // Only pull when taut. Preserve tangential speed and pump toward the far side.
-        r.length = Math.max(4, r.length - dt * (r.length > 17 ? 12 : 6));
+        // Turn falling momentum into travel along the arc, without resetting
+        // the vertical component at latch. Increase pull close to a surface.
+        const drop = Math.max(0, -v.y);
+        if (drop > 3.2 && forward > 0) {
+          const floor = r.physics.clearance(
+            p.clone().add(new V(0, 0.24, 0)),
+            p.clone().add(new V(0, -50, 0)),
+          );
+          const turn = Math.min(
+            Math.atan2(drop, r.speed),
+            dt * (1.96 + clamp(drop / Math.max(1, floor) - 1, 0, 5)),
+          );
+          const horizontal = r.speed * Math.cos(turn) + drop * Math.sin(turn);
+          v.y = r.speed * Math.sin(turn) - drop * Math.cos(turn);
+          if (r.speed > 0.01) {
+            const factor = horizontal / r.speed;
+            v.x *= factor;
+            v.z *= factor;
+          } else v.addScaledVector(dir, horizontal);
+        }
+        r.length = Math.max(4, Math.min(len + 0.32, r.length - dt * 9));
         const tension = Math.max(0, len - r.length);
-        v.addScaledVector(
-          d,
-          Math.min(68 * dt, tension * dt * 62 + Math.max(0, -v.dot(d)) * 0.16),
-        );
+        const pull = tension * 66 + Math.max(0, -v.dot(d)) * 9;
+        v.addScaledVector(d, dt * Math.min(112, pull));
         v.addScaledVector(dir, dt * (r.speed < 28 ? 17 : 5));
-        v.y += dt * (forward > 0 ? 21 : 34);
-        if (d.y > 0.35) v.y += dt * 13;
+        v.y += dt * (forward > 0 ? 20 : 35);
+        if (d.y > 0.28) v.y += dt * 18;
       }
     }
     if (!moving && !r.rope && !r.ground) {
-      v.x *= 0.992;
-      v.z *= 0.992;
+      v.x *= 0.9987;
+      v.z *= 0.9987;
     }
-    const cap = 49 + profile.stats[5];
+    const cap = 71 + profile.stats[5];
     if (r.speed > cap) {
       const a = cap / r.speed;
       v.x *= a;
@@ -473,13 +571,17 @@ export class Journey {
       if (n.lengthSq() > 0.00001 && n.normalize().dot(wish) < -0.25) {
         this.wallNormal.copy(n);
         r.wall = 0.13;
-        v.y = Math.max(v.y, down.has("sprint") ? 15 : 10.6);
+        // Redirect some of the speed lost at the wall into the first steps.
+        const climb = down.has("sprint") ? 15 : 10.6;
+        const impact = Math.max(0, -original.dot(n));
+        v.y = Math.max(v.y, climb, Math.min(34, impact * .66));
         r.ground = undefined;
         r.jump = 1;
       }
     }
     if (r.ground) v.y = 0;
     if (r.ground && !was) {
+      this.lastAnchor = undefined;
       this.unhook(false);
       if (falling < -3) {
         r.land = 0.22;

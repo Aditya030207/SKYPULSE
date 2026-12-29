@@ -49,6 +49,7 @@ export type District = {
 export function buildKingdom() {
   const decks: Deck[] = [],
     bridges: Deck[] = [],
+    skyways: Deck[] = [],
     districts: District[] = [];
   function solid(
     x: number,
@@ -119,7 +120,17 @@ export function buildKingdom() {
           ) * 3.8;
         const style = Math.floor(rand() * 5);
         const roof = style === 0 ? 13 + rand() * 16 : style === 1 ? 7 : 0;
-        building(X, Z, 11 + rand() * 5, 11 + rand() * 5, h, style, roof);
+        // Vary elevation by neighbourhood without moving old seals or NPC streets.
+        const ridge = Math.abs(X - x) > 55 && Math.abs(Z - z) < 170;
+        const tiers = [0.65, 1.18, 0.93, 0.46, 1, 0.55, 1.52, 0.88, 0.76];
+        const rise =
+          ridge && (style <= 1 || (i * 7 + j * 5 + id) % 4 === 0)
+            ? 3.8 *
+              Math.floor(
+                tiers[id] * (7 + (((i + 5) * 37 + (j + 5) * 17 + id) % 12)),
+              )
+            : 0;
+        building(X, Z, 11 + rand() * 5, 11 + rand() * 5, h + rise, style, roof);
       }
     const gate = building(x, z + 155, 7, 7, 92, 6);
     const spire = building(
@@ -167,6 +178,41 @@ export function buildKingdom() {
       );
       h.top = cap;
     }
+    // High galleries give aerial shortcuts above the outer streets. Each
+    // endpoint touches a separate solid, so Jolt can also catch the line.
+    for (const side of [-1, 1])
+      for (const row of [-3, -1, 1, 3]) {
+        const banks = houses
+          .filter(
+            (h) =>
+              h.base.p.z === z + (row + 0.5) * block &&
+              (h.base.p.x - x) * side > 50,
+          )
+          .map((h) => h.base)
+          .sort((a, b) => b.p.y - a.p.y);
+        if (banks.length < 2) continue;
+        const a = banks[0],
+          b = banks.filter((h) => Math.abs(h.p.x - a.p.x) === block)[0];
+        if (!b || Math.min(a.p.y, b.p.y) < 23) continue;
+        const left = a.p.x < b.p.x ? a : b,
+          right = a === left ? b : a;
+        const lo = left.p.x + left.w,
+          hi = right.p.x - right.w;
+        const path = solid(
+          (lo + hi) / 2,
+          Math.min(a.p.y, b.p.y),
+          a.p.z,
+          (hi - lo) / 2,
+          2.35,
+          1.3,
+          "skyway",
+        );
+        skyways.push(path);
+        for (const sign of [-1, 1])
+          anchors.push(
+            new V(path.p.x, path.p.y + 0.24, path.p.z + sign * path.d),
+          );
+      }
     const pick = houses.filter((h) => !h.roof && h.style !== 6);
     for (const [X, Z] of [
       [-110, -100],
@@ -204,7 +250,7 @@ export function buildKingdom() {
       seals,
     });
   }
-  return { decks, districts, bridges };
+  return { decks, districts, bridges, skyways };
 }
 export type Kingdom = ReturnType<typeof buildKingdom>;
 export type Citizen = {

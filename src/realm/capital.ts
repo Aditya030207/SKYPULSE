@@ -322,6 +322,56 @@ export function capital(map: Kingdom, scene: T.Scene) {
           );
       }
     }
+    for (const path of map.skyways) {
+      const { x: X, y: Y, z: Z } = path.p;
+      if (Math.abs(X - x) > half || Math.abs(Z - z) > half) continue;
+      const span = path.w * 2;
+      add(box, stonework.slate, cream, X, Y - 0.65, Z, span, 1.3, 4.7);
+      for (const sign of [-1, 1]) {
+        const edge = Z + sign * 2.29;
+        add(box, metal, gold, X, Y - 0.22, edge, span, 0.24, 0.35);
+        add(box, brick, ink, X, Y - 1.04, edge, span, 0.44, 0.29);
+        add(box, light, 0xffd87a, X, Y - 0.82, edge, span, 0.07, 0.32);
+        for (const end of [-1, 1]) {
+          add(
+            box,
+            metal,
+            brass,
+            X + end * span * 0.37,
+            Y - 2.6,
+            edge,
+            span * 0.4,
+            0.59,
+            0.38,
+            0,
+            0,
+            -end * 0.73,
+          );
+          add(
+            drum,
+            metal,
+            gold,
+            X + end * span * 0.42,
+            Y + 0.44,
+            edge,
+            0.14,
+            0.89,
+            0.14,
+          );
+          add(
+            orb,
+            light,
+            0xffcc87,
+            X + end * span * 0.42,
+            Y + 1,
+            edge,
+            0.22,
+            0.3,
+            0.22,
+          );
+        }
+      }
+    }
     for (const h of d.houses) {
       const b = h.base,
         { x: X, y: H, z: Z } = b.p,
@@ -401,6 +451,67 @@ export function capital(map: Kingdom, scene: T.Scene) {
           add(box, brick, cream, X, y - 0.72, Z, w + 2.04, 0.92, l + 2.04);
         }
       }
+      // Break up long vertical walls with recessed bays, copper valances,
+      // dormers and rising stone buttresses. Leave the roof centre walkable.
+      if (H > 44 && h.style !== 6) {
+        const layers = Math.min(4, Math.floor(H / 23));
+        for (const side of [-1, 1]) {
+          for (let row = 1; row <= layers; row++) {
+            const y = (H * row) / (layers + 1),
+              x0 = X + side * (w * 0.5 + 0.51);
+            add(box, stonework.slate, cream, x0, y, Z, 1.31, 0.74, l + 0.5);
+            add(box, metal, tile, x0, y - 0.64, Z, 1.65, 0.72, l + 0.17);
+            add(box, metal, gold, x0, y - 0.87, Z, 1.77, 0.13, l + 0.12);
+            for (const n of [-1, 1]) {
+              const zz = Z + l * 0.33 * n;
+              add(box, stonework.slate, wall, x0, y - 2.4, zz, 1.23, 4.6, 1.3);
+              add(box, metal, gold, x0, y - 4.2, zz, 1.56, 0.32, 1.47);
+              add(
+                box,
+                brick,
+                tile,
+                x0 + side * 0.68,
+                y - 5.61,
+                zz,
+                0.12,
+                6.72,
+                1.88,
+              );
+              add(
+                box,
+                metal,
+                gold,
+                x0 + side * 0.76,
+                y - 6.74,
+                zz,
+                0.09,
+                1,
+                1,
+                0.785,
+              );
+            }
+          }
+          for (const end of [-1, 1]) {
+            const ax = X + side * (w * 0.5 - 0.65),
+              az = Z + end * (l * 0.5 - 0.59);
+            const level = H * (palace ? 0.84 : 0.68);
+            add(
+              drum,
+              stonework.facade,
+              wall,
+              ax,
+              level * 0.5,
+              az,
+              2.31,
+              level,
+              2.31,
+            );
+            add(drum, metal, gold, ax, level, az, 2.62, 0.8, 2.62);
+            add(spire, metal, tile, ax, level + 4, az, 2.83, 8, 2.83);
+            add(spire, metal, gold, ax, level + 8, az, 0.29, 3, 0.29);
+          }
+        }
+      }
       if (palace) {
         for (const sign of [-1, 1]) {
           const ax = X + sign * 6;
@@ -430,6 +541,52 @@ export function capital(map: Kingdom, scene: T.Scene) {
             Math.PI / 4,
           );
           add(box, metal, gold, ax, H * 0.69, Z + l / 2 + 1.62, 0.28, 23, 0.27);
+        }
+        // A rose window with radial ribs above the upper ward.
+        for (let n = 0; n < 16; n++) {
+          const a = (n * TAU) / 16;
+          add(
+            box,
+            metal,
+            gold,
+            X + Math.cos(a) * 5.5,
+            H * 0.63 + Math.sin(a) * 5.5,
+            Z + l * 0.5 + 2.4,
+            5.24,
+            0.14,
+            0.29,
+            0,
+            0,
+            a,
+          );
+          add(
+            orb,
+            light,
+            n % 2 ? 0xffdc88 : 0x81f2ff,
+            X + Math.cos(a) * 7,
+            H * 0.63 + Math.sin(a) * 7,
+            Z + l * 0.5 + 2.66,
+            0.38,
+            0.38,
+            0.37,
+          );
+        }
+        for (const sign of [-1, 1]) {
+          const fx = X + sign * 10.68;
+          add(
+            drum,
+            stonework.facade,
+            0xffe5cb,
+            fx,
+            H * 0.385,
+            Z + 14.9,
+            3.11,
+            H * 0.77,
+            3.11,
+          );
+          add(drum, metal, gold, fx, H * 0.77, Z + 14.9, 3.52, 0.86, 3.52);
+          add(spire, metal, roof, fx, H * 0.77 + 6.9, Z + 14.9, 3.72, 14, 3.72);
+          add(spire, metal, gold, fx, H * 0.77 + 14.1, Z + 14.9, 0.57, 5, 0.57);
         }
         const disc = new T.Mesh(
           new T.TorusGeometry(7, 0.45, 10, 64),
@@ -683,6 +840,49 @@ export function capital(map: Kingdom, scene: T.Scene) {
           halo(X, H + 43, Z, 21, -0.27);
         }
       } else if (h.style !== 6) {
+        if (h.style === 3 || h.style === 2) {
+          for (const side of [-1, 1]) {
+            for (const t of [-1, 0, 1]) {
+              const fx = X + side * (w / 2 - 1.4),
+                fz = Z + l * t * 0.29;
+              add(
+                box,
+                stonework.slate,
+                wall,
+                fx,
+                H + 0.81,
+                fz,
+                2.8,
+                1.92,
+                2.99,
+              );
+              add(
+                box,
+                brick,
+                ink,
+                fx + side * 1.43,
+                H + 1,
+                fz,
+                0.15,
+                1.23,
+                1.45,
+              );
+              add(
+                box,
+                light,
+                0xf3bc71,
+                fx + side * 1.53,
+                H + 1,
+                fz,
+                0.05,
+                0.86,
+                0.8,
+              );
+              add(box, metal, tile, fx, H + 2.26, fz, 3.2, 1.69, 1.69, 0.785);
+              add(box, metal, gold, fx, H + 3.48, fz, 3.35, 0.1, 0.18);
+            }
+          }
+        }
         if (h.style === 4 || id === 3) {
           for (const side of [-1, 1]) {
             add(

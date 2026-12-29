@@ -120,3 +120,84 @@ it("uses the bridges to walk between districts without a load screen", ({
   expect(g.r.p.x).toBeGreaterThan(326);
   expect(g.r.p.y).toBe(0);
 });
+
+it("counts vertical velocity even in a hands-free fall", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  g.r.p.set(0, 85, 128);
+  g.r.ground = undefined;
+  for (let i = 0; i < 60; i++) g.tick(k);
+  const initial = g.speed;
+  for (let i = 0; i < 60; i++) g.tick(k);
+  expect(g.r.speed).toBe(0);
+  expect(g.speed).toBeGreaterThan(initial + 10);
+  expect(g.speed).toBeCloseTo(-g.r.v.y);
+});
+it("fires from a dive and turns descent into sustained forward travel", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  const step = (count: number) => {
+    for (let i = 0; i < count; i++) {
+      g.tick(k);
+      k.hit.clear();
+    }
+  };
+  k.down.add("forward");
+  k.down.add("sprint");
+  step(37);
+  k.down.add("power");
+  step(133);
+  const entry = g.speed;
+  expect(entry).toBeGreaterThan(65);
+  k.down.delete("power");
+  k.down.add("grapple");
+  k.hit.add("grapple");
+  step(1);
+  const anchor = g.r.rope;
+  expect(anchor).toBeDefined();
+  expect(g.shotProgress).toBeLessThan(1);
+  expect(g.r.v.y).toBeLessThan(-62);
+  step(49);
+  expect(g.shotProgress).toBe(1);
+  expect(g.r.speed).toBeGreaterThan(entry * 0.8);
+  expect(g.r.p.y).toBeGreaterThan(12);
+  step(34);
+  expect(g.r.v.y).toBeGreaterThan(5);
+  step(45);
+  expect(g.r.rope).toBeDefined();
+  expect(g.r.rope).not.toBe(anchor);
+});
+it("can cancel a flying hook without a free launch", ({ onTestFinished }) => {
+  const g = new Journey(),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  k.hit.add("grapple");
+  k.down.add("grapple");
+  g.tick(k);
+  expect(g.r.rope).toBeDefined();
+  k.hit.clear();
+  k.down.clear();
+  g.tick(k);
+  expect(g.r.rope).toBeUndefined();
+  expect(g.r.launch).toBe(0);
+  expect(g.chain).toBe(0);
+});
+it("lands on the elevated galleries in each ward", ({ onTestFinished }) => {
+  const g = new Journey(),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  expect(g.map.skyways.length).toBeGreaterThan(30);
+  for (const path of g.map.skyways) {
+    g.r.reset(path);
+    g.r.ground = undefined;
+    g.r.p.y += 3;
+    for (let i = 0; i < 70; i++) g.tick(k);
+    expect(g.r.ground).toBe(path);
+  }
+});

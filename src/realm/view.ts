@@ -1,3 +1,4 @@
+import { slipstream, tether } from "./slipstream";
 import { combatView } from "./effects";
 import { skies } from "./sky";
 import * as T from "three";
@@ -16,10 +17,9 @@ export class RealmView {
   skyTint = new T.Color();
   sunTint = new T.Color();
   sun = new T.DirectionalLight(0xffdda7, 3.78);
-  line = new T.Mesh(
-    new T.CylinderGeometry(0.024, 0.024, 1, 7),
-    new T.MeshBasicMaterial({ color: 0x86feff }),
-  );
+  line = tether(this.scene);
+  streaks = slipstream(this.scene);
+  fallTilt = 0;
   shadow = new T.Mesh(
     new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({
@@ -46,7 +46,7 @@ export class RealmView {
     const { scene, sun } = this;
     scene.background = world.sky;
     scene.backgroundRotation.y = -0.86;
-    scene.fog = new T.FogExp2(0xabbcde, 0.00271);
+    scene.fog = new T.FogExp2(0xabbcde, 0.00228);
     sun.castShadow = true;
     sun.shadow.normalBias = 0.035;
     sun.shadow.bias = -0.00021;
@@ -63,8 +63,7 @@ export class RealmView {
     scene.add(
       sun,
       sun.target,
-      new T.HemisphereLight(0xf4f4ff, 0x9a86c8, 1.55),
-      this.line,
+      new T.HemisphereLight(0xe3eeff, 0xa4756e, 1.52),
       this.shadow,
     );
     const edge = new T.DirectionalLight(0xffdfaf, 1.65);
@@ -120,8 +119,7 @@ export class RealmView {
     h.update(g, delta, alpha);
     h.joints.blade.visible = g.fight.slash > 0;
     this.effects(preview);
-    if (!r.glide)
-      for (const s of ["R", "L"]) h.joints["wing" + s].visible = false;
+
     const p = h.scene.position;
     if (r.wall > 0.02 && !r.ground && !r.rope) {
       for (const sign of [-1, 1]) {
@@ -147,9 +145,20 @@ export class RealmView {
       h.joints.thighL.rotation.x = 0.4 + Math.sin(u * Math.PI) * 1.14;
     } else if (h.joints.hips.rotation.z > Math.PI)
       h.joints.hips.rotation.z -= Math.PI * 2;
-    if (g.dive) {
-      h.joints.hips.rotation.x = -1.93;
-      h.joints.head.rotation.x = 0.58;
+    const falling = !r.rope && !r.glide && !r.wall && !r.ground;
+    const plunge = falling ? clamp((-r.v.y - 6) / (g.dive ? 18 : 42), 0, 1) : 0;
+    if (plunge > 0) {
+      const j = h.joints;
+      j.hips.rotation.x = -0.23 - plunge * (g.dive ? 1.92 : 1.13);
+      j.head.rotation.x = 0.13 + plunge * 0.42;
+      for (const sign of [-1, 1]) {
+        const part = sign === 1 ? "R" : "L";
+        j["arm" + part].rotation.z = sign * (g.dive ? 0.36 : 1.49);
+        j["arm" + part].rotation.x = -0.42;
+        j["fore" + part].rotation.x = 0.34;
+        j["thigh" + part].rotation.x = sign * 0.2;
+        j["shin" + part].rotation.x = -0.28 - 0.19 * sign;
+      }
     }
     if (r.rope) {
       const arm = h.joints.armR,
@@ -160,14 +169,13 @@ export class RealmView {
         .normalize();
       arm.quaternion.setFromUnitVectors(new V(0, -1, 0), local);
       hand.rotation.x = 0.14;
-      const from = hand.localToWorld(new V(0, -0.29, 0)),
-        v = r.rope.clone().sub(from);
-      this.line.position.lerpVectors(from, r.rope, 0.5);
-      this.line.scale.y = v.length();
-      this.line.quaternion.setFromUnitVectors(new V(0, 1, 0), v.normalize());
+      const weight = clamp((g.shotAge - g.shotTime) * 4, 0, 1);
+      h.joints.thighL.rotation.x = 0.19 + weight * clamp(r.v.y / 26, -0.65, 1);
+      h.joints.shinL.rotation.x = -0.64 - weight * 0.37;
+      h.joints.armL.rotation.z = -0.86 - 0.25 * Math.sin(t * 4);
     }
     this.sky(g, t, h.joints, world.settings.reduced || preview);
-    this.line.visible = !!r.rope;
+
     this.residents(g.active);
     this.city.update(t, p);
     const d = g.district;
@@ -205,7 +213,7 @@ export class RealmView {
       this.marker.rotation.y = t * 1.3;
     }
     const q = world.settings,
-      velocity = r.speed,
+      velocity = g.speed,
       air = !r.ground;
     const offset = flat(k.yaw + Math.PI / 2).multiplyScalar(
       preview ? 0 : q.offset * 0.94,
@@ -216,24 +224,36 @@ export class RealmView {
       .add(offset);
     if (this.snap || target.distanceToSquared(this.focus) > 144)
       this.focus.copy(target);
-    this.focus.lerp(target, 1 - Math.exp(-delta * 22));
-    const zoom = air
-      ? Math.min(5.4, velocity * 0.122 + Math.abs(r.v.y) * 0.05)
-      : 0;
+    this.focus.lerp(
+      target,
+      1 - Math.exp(-delta * (22 + Math.min(42, velocity * 0.68))),
+    );
+    const zoom =
+      air && !q.reduced ? Math.min(1.88, velocity * 0.044) - plunge * 2.77 : 0;
+    const tilt = q.reduced
+      ? 0
+      : clamp(r.v.y * 0.008 - plunge * 0.43, -0.92, 0.14);
+    this.fallTilt +=
+      (tilt - this.fallTilt) * (this.snap ? 1 : 1 - Math.exp(-delta * 9));
     const boom = preview ? 3.05 : 4.45 + zoom;
     this.boom +=
       (boom - this.boom) * (this.snap ? 1 : 1 - Math.exp(-delta * 4.8));
-    const pitch = preview
-      ? -0.082
-      : clamp(
-          k.pitch + (q.reduced ? 0 : clamp(r.v.y * 0.006, -0.34, 0.11)),
-          -1.36,
-          1.1,
-        );
+    const pitch = preview ? -0.082 : clamp(k.pitch + this.fallTilt, -1.36, 1.1);
     const direction = aim({ ...k, pitch });
     if (preview) {
       h.scene.rotation.y = 2.63 + Math.sin(t * 0.58) * 0.36;
-      this.focus.copy(p).add(new V(0, 0.94, 0));
+      h.joints.hips.rotation.y = 0.1;
+      h.joints.chest.rotation.y = -0.23;
+      h.joints.head.rotation.y = 0.25;
+      h.joints.thighR.rotation.z = 0.145;
+      h.joints.thighL.rotation.z = -0.11;
+      h.joints.armL.rotation.z = -0.26;
+      h.joints.armR.rotation.z = 0.29;
+      h.joints.foreR.rotation.x = 0.42;
+      h.joints.foreL.rotation.x = 0.18;
+      h.joints.footR.rotation.y = -0.22;
+      h.joints.footL.rotation.y = 0.17;
+      this.focus.copy(p).add(new V(0, 0.925, 0));
     }
     const shoulder = r.chest,
       across = this.focus.clone().sub(shoulder),
@@ -269,10 +289,16 @@ export class RealmView {
     else if (c.view?.enabled) c.clearViewOffset();
     const desired = preview
       ? 42
-      : q.fov + (q.reduced ? 0 : Math.min(15, velocity * 0.42));
+      : q.fov +
+        (q.reduced
+          ? 0
+          : Math.min(23, velocity * 0.36) +
+            (air ? Math.max(0, 1 - g.catchAge * 4) * 3 : 0));
     c.fov += (desired - c.fov) * (this.snap ? 1 : 1 - Math.exp(-delta * 5));
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
+    this.line(g, c, h.joints.foreR, q.reduced);
+    this.streaks(g, c, delta, q.reduced || preview);
     this.snap = false;
     sun.target.position.copy(p);
     sun.position.copy(p).add(new V(66, 109, 47));

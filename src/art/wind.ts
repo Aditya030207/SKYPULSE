@@ -36,12 +36,12 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       const radius = hair
         ? i % 4 === 0
           ? 0.006
-          : 0.013 + rng() * 0.021
+          : 0.009 + rng() * 0.013
         : i === 0
-          ? 0.087
-          : 0.062;
+          ? 0.065
+          : 0.043;
       const length = hair
-        ? (male ? 0.16 : 0.65) * (0.74 + 0.52 * rng())
+        ? (male ? 0.13 : 0.39) * (0.74 + 0.52 * rng())
         : i === 0
           ? 1.22
           : 0.86;
@@ -139,7 +139,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
             p.addScaledVector(dir.normalize(), length / count);
           }
           const swing = angle + 0.6 * sin(u * 6 + phase) + u * 1.9;
-          const fanOut = (0.021 + sin(Math.PI * u) * 0.073 + u * 0.126) * fan;
+          const fanOut = (0.021 + sin(Math.PI * u) * 0.038 + u * 0.061) * fan;
           const x = p.x + (hair ? cos(swing) * fanOut : 0),
             y = p.y + (hair ? sin(swing) * fanOut : 0.047 * wave * u);
           const w =

@@ -1,7 +1,7 @@
 # SKYPULSE · Beyond the Storm
 [Play SKYPULSE on GitHub Pages](https://aditya030207.github.io/SKYPULSE/) · Desktop with keyboard and mouse
 
-Two single-player modes share a title screen. Choose **Open World** for the Nine Isles, or **New Game** for a campaign across 20 levels in four regions. Swing between failing sky engines, raid an airship and break the Leviathan's siphons to return power to the islands.
+Two single-player modes share a title screen. Choose **Open World** for the Nine Isles, or **New campaign** for a campaign across 20 levels in four regions. Swing between failing sky engines, raid an airship and break the Leviathan's siphons to return power to the islands.
 
 Three.js renders the world. Jolt Physics runs at 120 Hz for character collisions, moving decks, targeting and camera clearance. Its WebAssembly module is embedded for offline play.
 
@@ -9,7 +9,7 @@ Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`,
 
 ## Open World · The Nine Isles
 
-Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 connecting bridges and 3,605 swinging anchors. Nearby residents walk the streets, airships circle the towers and machines guard the roofs. Find 45 seals and deliver nine letters. The map lets you return to a gate or go to street level.
+Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 inter-island bridges, 44 elevated walkways and 3,693 fixed grapple points. Nearby residents walk the streets, airships circle the towers and machines guard the roofs. Find 45 seals and deliver nine letters. The map lets you return to a gate or go to street level.
 
 | Input | Action |
 |---|---|
@@ -22,7 +22,9 @@ Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its 
 | R / F | Lock on / talk to a nearby resident |
 | I / Tab | Open the Armory / district map and pause menu |
 
-Walk into a wall to climb. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
+Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. Reduced motion disables the speed streaks, camera tilt, speed zoom and release roll.
+
+Walk into a wall to climb. A fast approach gives a stronger first push up the wall. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
 
 Use `node scripts/realm.mjs` to check the production preview. Add `PORTABLE=1` for the standalone build with networking disabled. The Blender generator in assets-source/runner.py builds Lyra by default. Pass `-- --cael` after the script path for Cael. Hair and scarf movement run in src/art/wind.ts.
 
@@ -38,7 +40,7 @@ Open **SKYPULSE.html** directly in a desktop browser, or visit the Vite preview 
 ## First flight
 Use Level Select to see the campaign and return to unlocked levels. Replaying replaces the current checkpoint and keeps collected gear, best times and unlocked routes.
 
-Run toward the gold marker. Aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release movement over solid ground to brake as you descend. A cyan circle shows the landing surface below you. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Tap F beside the beacon as you land. The game remembers a tap up to 0.34 seconds before touchdown. Hold the right mouse button to fire. R toggles target lock and E releases it when grappling. Nearby threats take priority over distant drones. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New Game asks before replacing your slot.
+Run toward the gold marker. Aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release movement over solid ground to brake as you descend. A cyan circle shows the landing surface below you. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Tap F beside the beacon as you land. The game remembers a tap up to 0.34 seconds before touchdown. Hold the right mouse button to fire. R toggles target lock and E releases it when grappling. Nearby threats take priority over distant drones. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New campaign asks before replacing your slot.
 
 ## Rebuild and verify
 - Run `npm run portable` to build dist and regenerate the self-contained file. Run `PORTABLE=1 npm run campaign` to play through it in Chrome with networking disabled.

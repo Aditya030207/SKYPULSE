@@ -1,5 +1,5 @@
 {
-  "passed": 47,
+  "passed": 51,
   "failed": 0,
   "tests": [
     {
@@ -164,6 +164,22 @@
     },
     {
       "name": "uses the bridges to walk between districts without a load screen",
+      "result": "passed"
+    },
+    {
+      "name": "counts vertical velocity even in a hands-free fall",
+      "result": "passed"
+    },
+    {
+      "name": "fires from a dive and turns descent into sustained forward travel",
+      "result": "passed"
+    },
+    {
+      "name": "can cancel a flying hook without a free launch",
+      "result": "passed"
+    },
+    {
+      "name": "lands on the elevated galleries in each ward",
       "result": "passed"
     },
     {

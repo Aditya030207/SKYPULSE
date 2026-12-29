@@ -112,7 +112,7 @@ function page(id: string) {
     audio.track = "home";
     audio.update();
     menu.innerHTML = `<section class="front"><div class="brand" role="img" aria-label="SkyPulse Beyond the Storm"><div class="crest"><img src="./mark.svg" alt=""></div><div class="word"><span>SKY</span><span>PULSE</span></div><div class="subtitle">BEYOND THE STORM</div></div>
- <nav>${saved ? action("continue", saved.won ? "Replay" : "Continue", "play", true) : ""}${action("new", "New Game", saved ? "restart" : "play", !saved)}${action("kingdom", "Open world", "gem")}${action("replay", "Level select", "next")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
+ <nav>${action("kingdom", "Open world", "play", true)}${saved ? action("continue", saved.won ? "Replay campaign" : "Continue campaign", "next") : ""}${action("new", "New campaign", saved ? "restart" : "gem")}${action("replay", "Level select", "next")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
  <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>20 LEVELS · OPEN WORLD</small></footer>`;
     if (!o.reduced)
       for (let i = 0; i < 25; i++)
@@ -597,7 +597,7 @@ function frame(now: number) {
         uiTime = now;
         audio.yaw = k.yaw;
         audio.pos.copy(realm.g.r.p);
-        audio.wind = realm.g.r.speed * 0.36;
+        audio.wind = Math.min(60, realm.g.speed) * 0.36;
         audio.update();
       }
       requestAnimationFrame(frame);

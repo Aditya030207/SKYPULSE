@@ -25,8 +25,14 @@ css = css
   .replace(/\.\/([-\w]+\.woff2)/g, (_, f) => url("assets/" + f, "font/woff2"));
 js = js
   .replace("./assets/utopia.glb", url("assets/utopia.glb", "model/gltf-binary"))
-  .replace("./assets/runner.glb?rig=2", url("assets/runner.glb", "model/gltf-binary"))
-  .replace("./assets/cael.glb", url("assets/cael.glb", "model/gltf-binary"))
+  .replace(
+    "./assets/runner.glb?rig=3",
+    url("assets/runner.glb", "model/gltf-binary"),
+  )
+  .replace(
+    "./assets/cael.glb?rig=3",
+    url("assets/cael.glb", "model/gltf-binary"),
+  )
   .replace("./assets/sky.jpg", url("assets/sky.jpg", "image/jpeg"))
   .replaceAll("./mark.svg", icon)
   .replace(
