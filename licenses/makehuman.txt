@@ -1,0 +1,22 @@
+SKYPULSE face geometry and skin texture sources
+
+MakeHuman and MPFB creators released the core data used here under
+CC0 1.0 Universal. See https://creativecommons.org/publicdomain/zero/1.0/
+https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.ASSETS.md
+
+Base mesh copyright (C) 2020 Data Collection AB, Joel Palmius and Jonas Hauquier
+https://github.com/makehumancommunity/mpfb2/tree/33c2ef9af463d4e3c245026dfb5e27902584102c/src/mpfb/data
+3dobjs/base.obj and young female and male macrodetail targets.
+Only the fitted head topology, remapped UVs and eyelid landmarks are in
+assets-source/faces. The source combines the three young targets per pilot
+with weights 0.58/0.31/0.11 for Lyra and 0.42/0.22/0.36 for Cael in the
+upstream order caucasian, asian, african. The Blender generator refines
+the surfaces and constructs the eyes, lashes, brows, hair and pilot gear.
+
+MakeHuman System Assets CC0 pack
+https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+skins/young_caucasian_female2/young_lightskinned_female_diffuse2.png
+skins/young_caucasian_male/young_lightskinned_male_diffuse.png
+The head regions were cropped to 640 by 1024, converted to JPEG and packed
+in the two Blender scenes and GLBs. The game adds skin tone, eye shading
+and facial animation. The street residents share the two head meshes.
