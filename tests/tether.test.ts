@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { dt, V } from "../src/game/movement";
-import { reel, steerDive } from "../src/realm/tether";
+import { carve, reel, steerDive } from "../src/realm/tether";
 it("a slack rope cannot apply a force and a passive catch cannot add energy", () => {
   const axis = new V(0, 1, 0),
     v = new V(22, -3, 10);
@@ -23,4 +23,12 @@ it("steering out of a dive rotates the flight path without creating speed", () =
   for (let i = 0; i < 30; i++) steerDive(v, -v.y, 15);
   expect(v.length()).toBeCloseTo(initial, 6);
   expect(v.y).toBeGreaterThan(-40);
+});
+it("banks into a street corner without braking or spending vertical momentum", () => {
+  const v = new V(0, -20, -38);
+  for (let i = 0; i < 0.5 / dt; i++) carve(v, new V(1, 0, 0), 13, 3.5);
+  expect(Math.hypot(v.x, v.z)).toBeCloseTo(38);
+  expect(v.y).toBe(-20);
+  expect(v.x).toBeGreaterThan(32);
+  expect(v.z).toBeLessThan(0);
 });

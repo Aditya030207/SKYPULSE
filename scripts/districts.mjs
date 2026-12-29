@@ -58,7 +58,7 @@ try {
   await run(370);
   await click("visor");
   await run(140);
-  assert.match(await page.locator(".inspect").innerText(), /visor up/i);
+  assert.match(await page.locator(".inspect").innerText(), /visor down/i);
   await click("lens");
   await run(565);
   await click("turn");

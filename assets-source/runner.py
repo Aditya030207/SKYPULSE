@@ -218,7 +218,7 @@ for i in range(42):
  h=.123-.059*v+.012*sin(i*9)
  strand(head,'hair' if i%5 else 'locks',[(.089*u,h,.105*v+.017),(.084*u,.17-.02*v,.104*v+.015),(.067*u-.006,.202,.088*v+.017),(.04*u-.017,.236,.045*v+.043),(.024*u-.016,.246+.017*sin(i*4),.108 if not male else .069+.021*v)], [.0007,.012,.018,.021,.002])
 for s in [-1,1]:
- for i in range(4):
+ for i in range(1 if male else 3):
   x=.079+i*.002
   strand(head,'hair' if i%2 else 'hair',mirror(s,[(.055,.201,-.066),(x,.155,-.056),(x-.005,.117,-.049),(.068,.065,-.071),(.071,.021+.008*i,-.081)]),[.014,.011,.006,.004,.0002])
 if male:
@@ -246,7 +246,7 @@ for m,e in [('trim',0),('gold',.002),('lens',.004)]:
   a=(i-20)*.071
   for j in range(7):
    t=(j-3)/3
-   w=.031-.011*abs(a)*.48-.009*math.exp(-(a/.18)**2)-e*1.25
+   w=.044-.012*abs(a)*.48-.014*math.exp(-(a/.18)**2)-e*1.25
    vs.append(((.097+e)*sin(a),w*t-.008+.009*abs(a),-(.131+e-.006*t*t)*cos(a)))
  for i in range(40):
   for j in range(6):
@@ -262,7 +262,7 @@ for i in range(8):
  a=i*pi/4;disk(torso,'gold',.165,.326+.098*sin(a),.006,.098*cos(a))
 for s in [-1,1]:
  k='R' if s>0 else 'L'
- arm=joint('arm'+k,torso,s*.195,.419,0)
+ arm=joint('arm'+k,torso,s*.184,.419,0)
  fore=joint('fore'+k,arm,0,-.292,0)
  fold(arm,'linen',[(-.236,.05,.053,0,0,.6),(-.217,.058,.065,0,0,.9),(-.196,.066,.066,0,0,1),(-.169,.062,.058,0,.002,.9),(-.147,.069,.068,0,.006,.7),(-.089,.074,.072,0,0,.35),(-.043,.078,.083),(.022,.073,.076),(.058,.045,.045),(.065,.002,.004)])
  loft(arm,'skin',[(-.335,.012,.014),(-.324,.028,.028),(-.306,.042,.042),(-.285,.045,.044),(-.244,.043,.049),(-.182,.055,.053)],24)
@@ -283,7 +283,7 @@ for s in [-1,1]:
   cord(fore,'skin',(X,y,-.018),(X,y-.017,.005),.008)
   band(fore,'trim',-.314,.01,.014,.005,X,-.017)
  cord(fore,'hide',(-s*.029,-.264,-.013),(-s*.053,-.311,-.031),.014)
- leg=joint('thigh'+k,hips,s*.087,-.055,0);boot=joint('shin'+k,leg,0,-.432,0)
+ leg=joint('thigh'+k,hips,s*.093,-.055,0);boot=joint('shin'+k,leg,0,-.432,0)
  fold(leg,'suit',[(-.471,.041,.05),(-.433,.056,.059),(-.402,.065,.065,0,0,.8),(-.39,.061,.064,0,0,1),(-.362,.07,.073,0,0,1),(-.35,.065,.068,0,0,1),(-.297,.073,.08,0,-.01,.7),(-.15,.084,.105,0,-.007,.4),(-.084,.089,.109),(-.053,.09,.108,0,0,.6),(.008,.079,.08)])
  for y in [-.219,-.135]:
   band(leg,'hide',y,.091,.111,.016,0,-.004,22)
@@ -320,7 +320,9 @@ for s in [-1,1]:
   loft(blade,'gold',[(-.138,.025,.026),(.182,.025,.026)],8,True)
   loft(blade,'energy',[(.172,.056,.014),(.96,.032,.013),(1.17,.002,.002)],6,True)
 if male:
- torso.scale.x=1.146;hips.scale.x=1.025;head.scale.x=.936
+ torso.scale.x=1.055;hips.scale.x=1.045;head.scale.x=.971
+else:
+ torso.scale.x=.902;hips.scale.x=1.018;head.scale.x=1.062
 # Lapel piping, belt keeper, pilot insignia and boot toe caps.
 for s in [-1,1]:
  k='R' if s==1 else 'L'
@@ -349,7 +351,7 @@ def stud(o,m,p,r):
  ell(o,m,*p,r,r,r*.74,8)
 def sleeve(u,v,side,raised=0):
  a=u*2*pi
- w=.074+.006*cos(v*7)+.008*sin(v*pi)+.008*cos(v*21+.7*cos(a*2))*(1-v)
+ w=.066+.006*cos(v*7)+.008*sin(v*pi)+.008*cos(v*21+.7*cos(a*2))*(1-v)
  return (w*cos(a),-.201+v*.257+sin(a*2)*.007*(1-v),w*1.09*sin(a))
 def jacket(x,y,side,offset=0):
  v=(y-.088)/.389
@@ -384,15 +386,14 @@ for s in [-1,1]:
   seam(arm,m,lambda u:cap(u,v,.002),r)
  for q in [0,1]:
   seam(arm,'hide',lambda v:cap(q,v),.004)
- for i in range(3):
-  seam(arm,'denim',lambda u:cap(.3+.4*u,.55+.115*i-.13*abs(u-.5)*2,.002),.006)
+
  for q in [.1,.9]:stud(arm,'rivet',cap(q,.82,.005),.006)
  # Form-fitting coat panels with contrasting binding.
  def sidepanel(u,v,bump=0):
   y=.111+.353*v-.031*sin(u*pi)*((1-v)**3)
   x=.026+.026*(1-v)+u*(.08+.046*sin(v*2.37))+.038*v**4
   return jacket(s*x,y,-1,.013+bump)
- clothStrip(torso,'linen' if male else 'plate',sidepanel,12,22,s<0)
+ clothStrip(torso,'denim',sidepanel,12,22,s<0)
  for u in [0,.088,.88,1]:
   seam(torso,'hide' if u in [0,1] else 'thread',lambda v:sidepanel(u,v,.002),.0048 if u in [0,1] else .00155)
  seam(torso,'hide',lambda u:sidepanel(u,0,.002),.006)
@@ -408,8 +409,8 @@ for s in [-1,1]:
   for i in range(3):seam(torso,'gold',lambda u:pocket(.2+u*.6,.3+.094*i),.0025)
  # Rolled high collar
  def collar(u,v):
-  a=.26+u*2.92
-  return s*(.135+.043*v)*sin(a),.422+.12*v-.052*(1-u)**2,-(.132+.024*v)*cos(a)
+  a=.39+u*2.76
+  return s*(.132+.02*v)*sin(a),.414+.082*v-.052*(1-u)**2,-(.132+.024*v)*cos(a)
  clothStrip(torso,'hide',collar,24,8,s<0)
  seam(torso,'vellum',lambda u:collar(u,1),.006)
  seam(torso,'gold',lambda v:collar(0,v),.003)
@@ -435,11 +436,11 @@ for s in [-1,1]:
 for i in range(5):
  def wrap(u,v):
   a=u*2*pi
-  r=.153-i*.017+.008*sin(v*pi)+.004*sin(a*4+v)
-  y=.399+.021*i+.048*v-.023*cos(a)+.018*sin(a+.72*i)
+  r=.146-i*.015+.008*sin(v*pi)+.004*sin(a*4+v)
+  y=.416+.022*i+.057*v-.015*cos(a)+.018*sin(a+.72*i)
   return r*sin(a),y,-r*cos(a)-.017
  clothStrip(torso,'cloth' if i!=1 else 'lining',wrap,46,7)
- seam(torso,'lining' if i!=3 else 'thread',lambda u:wrap(u,.94),.0022,54)
+ seam(torso,'lining' if i!=4 else 'thread',lambda u:wrap(u,.94),.0022,54)
 def sash(u,v):
  x=.11-.245*v+(u-.5)*.04
  y=.11+.326*v+.029*(u-.5)
@@ -449,6 +450,129 @@ for u in [.05,.95]:seam(torso,'thread',lambda v:sash(u,v),.0016,40)
 for v in [.545,.63]:
  seam(torso,'rivet',lambda u:sash(u,v),.006)
 for u in [0,1]:seam(torso,'rivet',lambda v:sash(u,.545+v*.085),.004)
+
+# Fired ceramic brow, temple hinges and flared pilot cowl. Slots in the
+# outer rim expose the brass gasket behind the lens.
+pigment('porcelain','e8dfca' if not male else '758e9e',.36,.36)
+pigment('carbon','222737',.52,.52)
+pigment('patina','75513a',.5,.58)
+pigment('pinstripe','c6985c',.43,.46)
+def shell(u,v,thick=0):
+ a=(u-.5)*5.38
+ r=.101+.004*sin(3*v)+thick
+ front=math.exp(-(a/.86)**2)
+ yy=.132+.058*v+.007*sin(abs(a)*3.4)+.016*front+.004*cos(5*a)*(1-v)
+ return (r*sin(a),yy,-(r+.013+.016*front)*cos(a)+.007)
+clothStrip(head,'porcelain',shell,60,10,True)
+for v,m,r in [(0,'carbon',.006),(.11,'rivet',.0023),(.88,'gold',.0015),(1,'carbon',.005)]:
+ seam(head,m,lambda u:shell(u,v,.0015),r,66)
+for sign in [-1,1]:
+ for i in range(4):
+  u=.5+sign*(.135+.061*i)
+  seam(head,'patina',lambda v:shell(u+.014*sign*v,v,.0018),.0014,8)
+  stud(head,'rivet',shell(u+.024*sign,.71,.003),.0036)
+ # Earphones are turned, fluted discs.
+ for mat,x,rad in [('carbon',.093,.049),('gold',.102,.043),('chrome',.109,.036),('carbon',.114,.03),('rivet',.119,.022),('energy',.121,.015)]:
+  ell(head,mat,sign*x,.12,.001,.007,rad,rad,20)
+ for i in range(12):
+  a=i*pi/6
+  stud(head,'patina',(sign*.111,.12+.039*cos(a),.001+.039*sin(a)),.003)
+ for i in range(3):
+  a=.13+i*.019
+  seam(head,'carbon',lambda v:shell(.5+sign*(.21+v*.038+a*.24),.34+.14*i,.004),.002)
+ # Draw the jaw guard into the ear housing.
+ for m,r,off in [('carbon',.013,0),('porcelain',.008,.009)]:
+  strand(head,m,mirror(sign,[(.095+off,.103,.023),(.081+off,.053,-.023),(.056+off,.012,-.064),(.024+off,.004,-.089)]),[r,r,r*.75,r*.05])
+# An enamel flight chevron sits above the optical seal.
+for m,f,z in [('carbon',1,-.125),('rivet',.77,-.128),('visor',.54,-.131)]:
+ pts=[(-.023,.012),(0,.006),(.023,.012),(0,-.015)]
+ panel(head,m,[(u*f,.183+v*f,z) for u,v in pts],.002)
+# Boot soles with heel jets, brushed ceramic shin guards and visible tread.
+for s in [-1,1]:
+ k='R' if s==1 else 'L'
+ foot=obj('foot'+k); calf=obj('shin'+k);arm=obj('arm'+k)
+ for j in range(7):
+  zz=-.153+j*.032
+  for side in [-1,1]:
+   cord(foot,'carbon',(.041*side,-.11,zz),(.057*side,-.107,zz+.011),.008)
+ for mat,r,h in [('carbon',.044,-.11),('gold',.039,-.114),('energy',.032,-.117),('visor',.023,-.12),('energy',.014,-.123)]:
+  band(foot,mat,h,r,r,.004,0,.01,22)
+ for i in range(3):
+  band(foot,'energy',-.114,.029,.009,.004,0,-.067-i*.032,12)
+ def shin(u,v,bump=0):
+  a=(u-.5)*5.63
+  shape=.069+.005*cos(v*3)+bump
+  return (shape*sin(a),-.19+.089*v-.022*cos(a)*(1-v)+.008*cos(a*4)*v,.01-(shape+.01)*cos(a))
+ clothStrip(calf,'porcelain',shin,32,10,True)
+ for v,m,r in [(0,'hide',.007),(.12,'gold',.002),(.91,'rivet',.002),(1,'carbon',.006)]:
+  seam(calf,m,lambda u:shin(u,v,.002),r,34)
+ for u in [.08,.32,.68,.92]: stud(calf,'gold',shin(u,.67,.003),.005)
+ # Rolled canvas turnbacks exposing the forearm.
+ for i in range(3):
+  def turnback(u,v):
+   a=2*pi*u
+   w=.068+.009*sin(pi*v)+.004*sin(a*3+2*i)
+   return (w*cos(a),-.241+.019*i+.029*v+.009*sin(a*2+v*.38)+.003*sin(6*a),w*1.09*sin(a))
+  clothStrip(arm,'vellum' if i!=1 else 'thread',turnback,34,7)
+  seam(arm,'patina',lambda u:turnback(u,.96),.0018,36)
+ # Individual slanted harness tabs, strap keepers and double-stitched belt.
+ for j in range(5):
+  a=s*(.36+j*.55)
+  def bp(t,w):return ((.178+w)*sin(a+t),.061,-(.13+w)*cos(a+t))
+  band(hips,'hide',.057,.021,.016,.047,bp(0,0)[0],bp(0,0)[2],12)
+  stud(hips,'rivet',bp(0,.014),.006)
+  seam(hips,'thread',lambda q:(bp(.52*q,0)[0],.085,bp(.52*q,0)[2]),.0016,9)
+ # Hand-cut layered wing cases and a feather vane on the back.
+ wing=obj('wing'+k)
+ wing.scale.x=.95
+ wing.scale.y=.81
+ for m,z,scale in [('hide',.073,1),('porcelain',.078,.93),('pinstripe',.084,.73)]:
+  outline=[(.004,-.01),(.055,-.02),(.121,-.176),(.094,-.244),(.046,-.19),(.005,-.111)]
+  pts=[(s*(.061+(x-.061)*scale),-.12+(y+.12)*scale,z) for x,y in outline]
+  if m=='pinstripe':
+   seam(wing,m,lambda u:(s*(.019+.067*u),-.057-.137*u,.09),.0024)
+  else:panel(wing,m,pts,.006,'patina' if m=='porcelain' else None)
+ for i in range(3):
+  y=-.116-.024*i
+  stitch(wing,'carbon',mirror(s,[(.052+i*.01,y,.088),(.087+.008*i,y-.004,.088)]),.005)
+ for j in range(2):
+  stud(wing,'rivet',(s*(.03+j*.052),-.051-.161*j,.092),.006)
+ # Ripstop seams contour the seat and thigh.
+ leg=obj('thigh'+k)
+ for offset in [0,.0055]:
+  seam(leg,'pinstripe',lambda v:(s*(.019+.042*v+offset),-.012-.33*v,.091-.02*v-.019*v*v),.0016)
+ # Triangular socket on a bevelled shoulder shell.
+ def plate(u,v,t=0):
+  a=(u-.5)*3.61
+  e=.15+v*(1.69+.4*cos(2*a))
+  w=.096+t+(.009 if male else 0)
+  return (s*(.005+w*sin(e)*cos(a)),.006+w*.89*cos(e),w*1.12*sin(e)*sin(a))
+ clothStrip(arm,'porcelain',plate,26,14,s<0)
+ for v,m,r in [(.12,'rivet',.002),(.89,'pinstripe',.0019),(.987,'carbon',.004)]:
+  seam(arm,m,lambda u:plate(u,v,.003),r,26)
+ for q in [.12,.88]:
+  stud(arm,'rivet',plate(q,.81,.004),.005)
+ for m,k1,t in [('carbon',1,.005),('gold',.81,.007),('visor',.56,.009)]:
+  o=[(.5,.345),(.637,.625),(.5,.84),(.363,.625)]
+  piece(arm,m,[plate(.5+k1*(u-.5),.61+k1*(v-.61),t) for u,v in o]+[plate(.5,.61,t+.008)],[[i,(i+1)%4,4] if s>0 else [4,(i+1)%4,i] for i in range(4)])
+ stud(arm,'energy',plate(.5,.61,.018),.008)
+# A recessed turbine with fine radial vanes rather than a uniform disc.
+for m,z0,r,d in [('carbon',.18,.098,.008),('gold',.19,.092,.0035),('chrome',.192,.078,.004),('energy',.198,.064,.003),('carbon',.193,.042,.006)]:
+ seam(torso,m,lambda u:(r*cos(u*pi*2),.326+r*sin(u*pi*2),z0),d,60)
+for i in range(24):
+ a=i*pi/12
+ chord=lambda t,r:(r*cos(t),.326+r*sin(t),.194)
+ cord(torso,'rivet' if i%3 else 'chrome',chord(a,.079),chord(a+.078,.094),.0022)
+# A cross-body utility holster and gloves with separate knuckle panels.
+for s in [-1,1]:
+ k='R' if s==1 else 'L';fore=obj('fore'+k)
+ for i in range(4):
+  h=-.216-.019*i
+  band(fore,'carbon' if i%2 else 'hide',h,.041,.047,.012,n=20)
+ for j in range(4):
+  x=(j-1.5)*.019
+  strand(fore,'carbon',[(x,-.295,-.023),(x,-.327,-.024),(x,-.35,-.015)],[.01,.011,.006])
+  stud(fore,'rivet',(x,-.317,-.032),.005)
 
 # Merge rigid material pieces per joint, preserve each articulation.
 for j in [o for o in bpy.context.scene.objects if o.type=='EMPTY']:

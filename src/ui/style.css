@@ -1272,3 +1272,40 @@ kbd {
   background: #ff6859;
   border-radius: 50%;
 }
+.fallen {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(4, 11, 23, var(--fade)), rgba(4, 11, 23, var(--fade))),
+    radial-gradient(ellipse, transparent 31%, #400714b8);
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: 8vh;
+  text-align: center;
+  letter-spacing: 0.08em;
+  color: #fff4dc;
+}
+.fallen strong {
+  display: block;
+  font:
+    italic 800 clamp(26px, 4vw, 50px) "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  text-shadow: 0 2px 12px #140921;
+}
+.mouseHint {
+  position: fixed;
+  left: 50%;
+  top: 8%;
+  transform: translateX(-50%);
+  background: #071629eb;
+  border: 1px solid #63f0ff7a;
+  border-radius: 6px;
+  padding: 0.53em 1em;
+  color: #e5fcff;
+  pointer-events: none;
+  z-index: 5;
+  font-weight: 600;
+  font-size: 14px;
+}

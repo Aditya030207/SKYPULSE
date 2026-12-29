@@ -1,5 +1,5 @@
 {
-  "passed": 59,
+  "passed": 63,
   "failed": 0,
   "tests": [
     {
@@ -83,11 +83,19 @@
       "result": "passed"
     },
     {
-      "name": "puts a guide and travellers on all nine launch decks",
+      "name": "keeps only the stationary guide on each launch deck",
       "result": "passed"
     },
     {
       "name": "tracks local creatures, pays XP once and remembers cleared streets",
+      "result": "passed"
+    },
+    {
+      "name": "plants one sole and joins both knees to the ankles throughout the stride",
+      "result": "passed"
+    },
+    {
+      "name": "prevents sliding during stance at different body heights",
       "result": "passed"
     },
     {
@@ -203,6 +211,10 @@
       "result": "passed"
     },
     {
+      "name": "plays a directional collapse before returning to the same gate and retaining XP",
+      "result": "passed"
+    },
+    {
       "name": "clears every route in order through the Leviathan with input only",
       "result": "passed"
     },
@@ -236,6 +248,10 @@
     },
     {
       "name": "steering out of a dive rotates the flight path without creating speed",
+      "result": "passed"
+    },
+    {
+      "name": "banks into a street corner without braking or spending vertical momentum",
       "result": "passed"
     }
   ]

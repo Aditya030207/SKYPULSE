@@ -255,3 +255,28 @@ it("transitions from running along the street into a wall climb and kick", ({
   g.tick(k);
   expect(r.v.x).toBeLessThan(-5);
 });
+it("plays a directional collapse before returning to the same gate and retaining XP", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  g.travel(6, true);
+  g.data.profile.xp = 550;
+  g.r.immune = 0; // Let the hit land after gate protection.
+  g.fight.damage(1000, g.r.p.clone().setX(g.r.p.x + 3));
+  g.tick(k);
+  expect(g.death).toBe(g.fallDuration);
+  expect(g.r.hp).toBe(0);
+  expect(g.r.v.x).toBeLessThan(0);
+  k.down.add("grapple");
+  k.hit.add("jump");
+  for (let i = 0; i < 55; i++) g.tick(k);
+  expect(g.death).toBeGreaterThan(0);
+  expect(g.r.rope).toBeUndefined();
+  expect(g.r.p.y).toBeCloseTo(0, 1);
+  while (g.death > 0) g.tick(k);
+  expect(g.r.hp).toBe(100);
+  expect(g.r.ground).toBe(g.map.districts[6].gate);
+  expect(g.data.profile.xp).toBe(550);
+});

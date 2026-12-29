@@ -65,3 +65,24 @@ export function steerDive(v: V, down: number, floor: number) {
   v.x *= factor;
   v.z *= factor;
 }
+
+// Turn the horizontal velocity by a bounded angle. Linear interpolation of
+// the two velocities used to brake hard on every 90-degree corner.
+export function carve(v: V, wish: V, minimum: number, response: number) {
+  const speed = Math.hypot(v.x, v.z);
+  const gain = 1 - Math.exp(-response * dt);
+  const target = Math.atan2(wish.x, -wish.z);
+  const heading = speed > 0.05 ? Math.atan2(v.x, -v.z) : target;
+  const error = Math.atan2(
+    Math.sin(target - heading),
+    Math.cos(target - heading),
+  );
+  const change = clamp(error * gain, -dt * 2.95, dt * 2.95);
+  // Braking is deliberate if the input is directly backwards.
+  const move = speed + gain * Math.max(0, minimum - speed);
+  const magnitude =
+    move * Math.exp(-dt * 2.5 * clamp((-Math.cos(error) - 0.7) / 0.3, 0, 1));
+  v.x = Math.sin(heading + change) * magnitude;
+  v.z = -Math.cos(heading + change) * magnitude;
+  return change / dt;
+}

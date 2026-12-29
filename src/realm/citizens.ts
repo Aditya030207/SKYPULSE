@@ -2,7 +2,8 @@ import { customs, residentsPerWard } from "./customs";
 import * as T from "three";
 import { V } from "../game/movement";
 import type { Citizen } from "./kingdom";
-import { Kit } from "../art/mesh";
+import { footstep, thighLength } from "./gait";
+import { Kit, halo } from "../art/mesh";
 
 // Independent coat, head, arms and boots. All residents sharing a uniform
 // animate in a single batch for each moving part.
@@ -22,7 +23,11 @@ export function cast(scene: T.Scene) {
       const k = new Kit();
       fn(k);
       const part = k.mesh();
-      const obj = new T.InstancedMesh(part.geometry, part.material, 80);
+      const obj = new T.InstancedMesh(
+        part.geometry,
+        part.material,
+        2 * Math.ceil(residentsPerWard / 6),
+      );
       obj.castShadow = true;
       obj.receiveShadow = true;
       obj.frustumCulled = false;
@@ -50,7 +55,32 @@ export function cast(scene: T.Scene) {
       d: number,
     ) => k.add(body, c, new V(x, y, z), new V(w, h, d));
     make((k) => {
-      ball(k, coat, 0, 1.19, 0, 0.232, 0.38, 0.156);
+      k.add(
+        new T.CylinderGeometry(0.224, 0.17, 0.36, 14),
+        coat,
+        new V(0, 1.244, 0),
+        new V(1, 1, 0.69),
+      );
+      ball(k, coat, 0, 1.38, 0, 0.242, 0.084, 0.151);
+      ball(k, coat, 0, 1.245, 0, 0.188, 0.216, 0.159);
+      // Sculpt a graded yoke and bright seam on the fitted overcoat.
+      for (const sign of [-1, 1]) {
+        k.beam(
+          boot,
+          new V(sign * 0.151, 1.406, -0.124),
+          new V(sign * 0.054, 1.249, -0.147),
+          0.032,
+          0.45,
+        );
+        k.beam(
+          gold,
+          new V(sign * 0.19, 1.07, 0),
+          new V(sign * 0.225, 0.761, 0.068),
+          0.012,
+          0.62,
+        );
+        ball(k, boot, sign * 0.112, 1.003, -0.126, 0.045, 0.068, 0.036);
+      }
       k.add(
         new T.CylinderGeometry(0.151, 0.242, job === 4 ? 0.64 : 0.34, 12),
         coat,
@@ -103,7 +133,28 @@ export function cast(scene: T.Scene) {
       for (const side of [-1, 1]) {
         ball(k, skin, side * 0.092, 1.594, 0, 0.016, 0.028, 0.022);
         ball(k, gold, side * 0.093, 1.569, -0.008, 0.009, 0.012, 0.009);
-        ball(k, boot, side * 0.037, 1.613, -0.121, 0.014, 0.006, 0.006);
+        ball(k, 0xffeadc, side * 0.037, 1.613, -0.121, 0.017, 0.007, 0.005);
+        ball(k, boot, side * 0.035, 1.613, -0.125, 0.007, 0.007, 0.004);
+        if (job === 4 || job === 2 || job === 1)
+          for (let j = 0; j < 6; j++)
+            ball(
+              k,
+              hair,
+              side * (0.077 + 0.009 * Math.sin(j * 2)),
+              1.647 - j * 0.039,
+              0.076 + j * 0.011,
+              0.041 - j * 0.003,
+              0.054,
+              0.038,
+            );
+        if (job === 5)
+          k.beam(
+            hair,
+            new V(side * 0.081, 1.571, -0.061),
+            new V(side * 0.013, 1.483, -0.112),
+            0.03,
+            0.58,
+          );
         k.box(
           hair,
           side * 0.037,
@@ -223,17 +274,31 @@ export function cast(scene: T.Scene) {
       }
     });
     make((k) => {
-      ball(k, coat, 0, -0.096, 0, 0.081, 0.144, 0.092);
-      round(k, gold, 0, -0.19, 0, 0.074, 0.028, 0.075);
-      ball(k, coat, 0, -0.331, -0.041, 0.062, 0.185, 0.068);
-      round(k, boot, 0, -0.448, -0.06, 0.072, 0.07, 0.073);
-      ball(k, skin, 0, -0.526, -0.066, 0.047, 0.093, 0.056);
+      ball(k, coat, 0, -0.105, 0, 0.078, 0.157, 0.084);
+      round(k, gold, 0, -0.187, 0, 0.071, 0.019, 0.075);
+      round(k, coat, 0, -0.214, 0, 0.069, 0.036, 0.073);
     });
     make((k) => {
-      ball(k, 0x282941, 0, -0.197, 0, 0.093, 0.258, 0.106);
-      round(k, boot, 0, -0.554, 0, 0.078, 0.35, 0.084);
-      round(k, 0x694432, 0, -0.403, 0, 0.087, 0.067, 0.093);
-      ball(k, boot, 0, -0.745, -0.038, 0.086, 0.075, 0.151);
+      ball(k, coat, 0, -0.104, 0, 0.063, 0.155, 0.066);
+      round(k, boot, 0, -0.192, 0, 0.066, 0.086, 0.062);
+      round(k, gold, 0, -0.224, 0, 0.067, 0.014, 0.064);
+      ball(k, skin, 0, -0.283, -0.012, 0.045, 0.085, 0.049);
+      ball(k, skin, 0, -0.264, -0.054, 0.024, 0.048, 0.024);
+    });
+    make((k) => {
+      k.cyl(0x282941, 0, -0.201, 0, 0.069, 0.402, 1.4, 12);
+      ball(k, 0x282941, 0, -0.403, 0, 0.071, 0.078, 0.076);
+    });
+    make((k) => {
+      k.cyl(boot, 0, -0.195, 0, 0.054, 0.4, 1.42, 12);
+      round(k, 0x634330, 0, -0.061, 0, 0.081, 0.058, 0.082);
+      round(k, gold, 0, -0.08, 0, 0.082, 0.01, 0.084);
+      round(k, 0x573124, 0, -0.312, 0, 0.065, 0.041, 0.069);
+    });
+    make((k) => {
+      ball(k, boot, 0, -0.014, -0.04, 0.072, 0.058, 0.139);
+      k.box(0x22181e, 0, -0.06, -0.038, 0.126, 0.03, 0.248);
+      round(k, boot, 0, 0.025, 0, 0.065, 0.108, 0.068);
     });
     make((k) => {
       // Each district issues its own colours even to visiting trades.
@@ -270,17 +335,54 @@ export function cast(scene: T.Scene) {
   const m = new T.Matrix4(),
     root = new T.Matrix4(),
     temp = new T.Matrix4();
-  const tint = new T.Color();
+  const contacts = new T.InstancedMesh(
+    new T.PlaneGeometry(1.35, 1.05).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({
+      color: 0x1e142a,
+      map: halo,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+    }),
+    residentsPerWard,
+  );
+  contacts.frustumCulled = false;
+  scene.add(contacts);
+  const tint = new T.Color(),
+    scale = new V(),
+    torso = new T.Matrix4(),
+    angle = new T.Euler();
   return (active: Citizen[], time: number) => {
+    contacts.count = 0;
     for (const group of parts) for (const p of group) p.count = 0;
     for (const n of active) {
-      const [chest, arm, leg, stole] = parts[n.role];
-      const size = 0.93 + 0.027 * (n.id % 6);
+      const [chest, arm, fore, leg, shin, foot, stole] = parts[n.role];
+      const size = 0.927 + 0.021 * ((n.id * 7) % 8);
       root
         .makeRotationY(n.rotation)
-        .scale(new V(size, size, size))
-        .setPosition(n.p.x, n.p.y + 0.024 * Math.abs(n.step), n.p.z);
-      chest.setMatrixAt(chest.count++, root);
+        .scale(scale.setScalar(size))
+        .setPosition(n.p);
+      contacts.setMatrixAt(
+        contacts.count++,
+        m
+          .copy(root)
+          .multiply(temp.makeTranslation(0, n.p.y > 0.1 ? 0.085 : 0.038, 0)),
+      );
+      const left = footstep(n.stride, -1, size),
+        right = footstep(n.stride, 1, size);
+      const step = left.z / 0.27;
+      torso
+        .copy(root)
+        .multiply(
+          temp
+            .makeRotationY(0.112 * step)
+            .setPosition(
+              0.014 * step,
+              left.hip - 0.806 + 0.003 * Math.sin(time * 2 + n.id),
+              0,
+            ),
+        );
+      chest.setMatrixAt(chest.count++, torso);
       const ward = customs[n.home];
       stole.setColorAt(
         stole.count,
@@ -292,32 +394,50 @@ export function cast(scene: T.Scene) {
               : ward.wall,
         ),
       );
-      stole.setMatrixAt(stole.count++, root);
+      stole.setMatrixAt(stole.count++, torso);
       const wave = n.greeting
         ? Math.max(0, Math.sin(time * 1.15 + n.id)) ** 2
         : 0;
       for (const side of [-1, 1]) {
-        m.copy(root).multiply(
+        const greet = side > 0 ? wave : 0,
+          f = side < 0 ? left : right;
+        m.copy(torso).multiply(
           temp
             .makeRotationFromEuler(
-              new T.Euler(
-                -n.step * side * 0.42 + (side === 1 ? wave * 0.63 : 0),
+              angle.set(
+                f.z * 1.37 - 0.16 + greet * 1.06,
                 0,
-                side * 0.106 +
-                  (side === 1 ? wave * (2.17 + 0.26 * Math.sin(time * 12)) : 0),
+                side * 0.133 + greet * 1.04,
               ),
             )
-            .setPosition(0.238 * side, 1.36, 0),
+            .setPosition(0.229 * side, 1.374, 0),
         );
         arm.setMatrixAt(arm.count++, m);
-        m.copy(root).multiply(
+        m.multiply(
           temp
-            .makeRotationX(n.step * side * 0.55)
-            .setPosition(0.097 * side, 0.806, 0),
+            .makeRotationFromEuler(
+              angle.set(
+                0.342 + 0.21 * step * step + greet * 0.89,
+                0,
+                greet * (0.37 + 0.32 * Math.sin(time * 10)),
+              ),
+            )
+            .setPosition(0, -0.243, 0),
+        );
+        fore.setMatrixAt(fore.count++, m);
+        m.copy(root).multiply(
+          temp.makeRotationX(f.thigh).setPosition(0.094 * side, f.hip, 0),
         );
         leg.setMatrixAt(leg.count++, m);
+        m.multiply(temp.makeRotationX(f.bend).setPosition(0, -thighLength, 0));
+        shin.setMatrixAt(shin.count++, m);
+        m.copy(root).multiply(
+          temp.makeTranslation(0.094 * side, 0.075 + f.lift, f.z),
+        );
+        foot.setMatrixAt(foot.count++, m);
       }
     }
+    contacts.instanceMatrix.needsUpdate = true;
     for (const group of parts)
       for (const p of group) {
         p.instanceMatrix.needsUpdate = true;

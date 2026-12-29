@@ -2,8 +2,8 @@
   "browser": "chrome",
   "errors": [],
   "timings": {
-    "menuMs": 286,
-    "firstRenderMs": 1912,
+    "menuMs": 288,
+    "firstRenderMs": 640,
     "High": {
       "fps": 60,
       "medianMs": 16.7,
@@ -15,7 +15,7 @@
     "Low": {
       "fps": 60,
       "medianMs": 16.7,
-      "p95Ms": 16.7,
+      "p95Ms": 16.8,
       "width": 947,
       "height": 532,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"

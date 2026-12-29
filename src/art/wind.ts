@@ -11,6 +11,16 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
   const sin = Math.sin,
     cos = Math.cos;
   const scalp = groom(joints.head, male);
+  // Tuck both loose ends inside the layered neckline. The knot follows
+  // the animated chest while the unsupported part follows the air.
+  joints.scarf.position.set(-0.052, 0.485, 0.067);
+  const knot = new T.Mesh(
+    new T.SphereGeometry(1, 16, 12),
+    new T.MeshStandardMaterial({ map: noise, roughness: 0.82 }),
+  );
+  knot.scale.set(0.063, 0.052, 0.061);
+  knot.position.set(-0.011, 0, 0.039);
+  joints.scarf.add(knot);
   const boosts = ["L", "R"].map((s) => {
     const lamp = glow(0x21faff, 0.22);
     joints["shin" + s].add(lamp);
@@ -45,7 +55,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
           ? 0.065
           : 0.043;
       const length = hair
-        ? (male ? 0.077 : 0.39) * (0.74 + 0.52 * rng())
+        ? (male ? 0.077 : 0.48) * (0.74 + 0.52 * rng())
         : i === 0
           ? 1.22
           : 0.86;
@@ -94,7 +104,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       (_, i) =>
         new Strand(
           count,
-          hair ? (male ? 0.077 : 0.39) : params[i % 2].length,
+          hair ? (male ? 0.077 : 0.48) : params[i % 2].length,
           hair ? i * 2.39 : (i % 2) * 2.39 + Math.floor(i / 2) * 0.41,
           hair,
         ),
@@ -122,7 +132,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
           0.18 * sin(time * 1.8 + 0.02 * r.p.x) +
           0.083 * cos(time * 3.7 + 0.032 * r.p.z),
         -0.94 + speed * 0.9 - clamp(r.v.y * 0.029, -0.97, 0.42),
-        0.42 + speed,
+        (hair ? 0.56 : 0.66) + speed,
       );
       // Compensate for pitch of a leaning chest. Keep the fabric behind it.
       wind.applyAxisAngle(
@@ -207,6 +217,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     light: number,
     reset: boolean,
   ) => {
+    knot.material.color.set(color);
     const diff = r.facing - last;
     last = r.facing;
     turn = reset

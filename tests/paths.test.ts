@@ -8,6 +8,8 @@ it("keeps residents out of the masonry along sampled routes", () => {
     const d = map.districts[n.home];
     for (let t = 0; t < 780; t += 2.1) {
       walk(n, d, t);
+      if (n.id % residentsPerWard !== 80 && n.p.y !== 0)
+        hits.add("above street");
       for (const { base: b, top } of d.houses) {
         const h = n.p.y === b.p.y ? top : b;
         if (
@@ -25,7 +27,7 @@ it("keeps residents out of the masonry along sampled routes", () => {
                   : n.id % residentsPerWard < 98
                     ? "market"
                     : n.id % residentsPerWard < 112
-                      ? "roof"
+                      ? "boulevard"
                       : "avenue",
               h.p.x - d.x,
               h.p.z - d.z,

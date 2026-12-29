@@ -9,7 +9,7 @@ export class Portrait {
   camera = new T.PerspectiveCamera(29, 1, 0.04, 14);
   angle = 0;
   zoom = true;
-  visor = false;
+  visor = true;
   focus = 1;
   constructor() {
     const bg = document.createElement("canvas");
@@ -45,9 +45,9 @@ export class Portrait {
       lamp.position.set(x, y, z);
       this.stage.add(lamp);
     };
-    this.stage.add(new T.HemisphereLight(0xfff5ed, 0xffdbbe, 1.05));
-    add(0xffe1c0, 2.51, -0.6, 0.9, 0.92);
-    add(0x79dfff, 3.15, 1, 0.6, -0.68);
+    this.stage.add(new T.HemisphereLight(0xddeaf8, 0xb99489, 0.72));
+    add(0xffe1c0, 2.81, -0.76, 0.68, 0.92);
+    add(0x79dfff, 4.52, 1, 0.43, -0.68);
     add(0xffc781, 2.04, -0.75, 0.32, -0.96);
     const shade = new T.Mesh(
       new T.PlaneGeometry(1.34, 0.56),
@@ -83,11 +83,11 @@ export class Portrait {
       (reduced ? 1 : 1 - Math.exp(-delta * 10));
     const u = this.focus;
     h.scene.rotation.y =
-      Math.PI + this.angle + (male ? 0.64 : -0.72) + wave * 0.018;
-    j.goggles.rotation.x = this.visor ? 0 : 0.69;
+      Math.PI + this.angle + (male ? 0.83 : -1.07) + wave * 0.018;
+    j.goggles.rotation.x = this.visor ? 0 : 0.83;
     j.hips.rotation.y = male ? 0.02 : 0.14;
     j.chest.rotation.y = male ? 0.18 : -0.18;
-    j.head.rotation.y = (male ? -0.5 : 0.55) + wave * 0.026;
+    j.head.rotation.y = (male ? -0.42 : 0.59) + wave * 0.026;
     j.head.rotation.x = -0.085 + 0.017 * wave;
     j.head.rotation.z = male ? -0.046 : 0.052;
     j.thighR.rotation.z = male ? 0.21 : 0.14;
@@ -104,8 +104,8 @@ export class Portrait {
     h.scene.position.set(0, 0, 0);
     this.stage.add(h.scene);
     c.aspect = innerWidth / innerHeight;
-    c.position.set(0, 1.28 + u * 0.31, 4.44 - 2.42 * u);
-    c.lookAt(new V(0, 0.924 + 0.473 * u, 0));
+    c.position.set(0, 1.28 + u * 0.14, 4.44 - 2.75 * u);
+    c.lookAt(new V(0, 0.924 + 0.559 * u, 0));
     c.setViewOffset(
       innerWidth,
       innerHeight,

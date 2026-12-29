@@ -79,6 +79,40 @@ const labels: Record<string, string> = {
   blade: "Stormblade",
 };
 let submenu = "home";
+// Escape can be consumed by the browser and is not a reliable activation
+// gesture for pointer lock. Keep capture independent of the simulation.
+const captureHint = document.createElement("div");
+captureHint.className = "mouseHint";
+captureHint.hidden = true;
+captureHint.textContent = "Click to capture mouse · Drag to look";
+document.body.append(captureHint);
+let lostAt = -Infinity,
+  captureRequest = 0,
+  waiting = false,
+  dragOnly = false;
+function capture() {
+  const target = world.renderer.domElement;
+  if (screen !== "play" || document.pointerLockElement || waiting) return;
+  if (!target.requestPointerLock) {
+    captureHint.textContent = "Drag to look · Arrow keys turn";
+    captureHint.hidden = false;
+    return;
+  }
+  const id = ++captureRequest;
+  waiting = true;
+  const fallback = () => {
+    if (id !== captureRequest) return;
+    waiting = false;
+    captureHint.hidden = screen !== "play" || !!document.pointerLockElement;
+    if (dragOnly) captureHint.textContent = "Drag to look · Arrow keys turn";
+  };
+  try {
+    target.requestPointerLock()?.catch(fallback);
+    window.setTimeout(fallback, 320);
+  } catch {
+    fallback();
+  }
+}
 function reset() {
   k.down.clear();
   k.hit.clear();
@@ -88,7 +122,12 @@ function page(id: string) {
     save();
     reset();
     locked = false;
-    document.exitPointerLock?.();
+    waiting = false;
+    captureRequest++;
+    dragOnly = false;
+    captureHint.textContent = "Click to capture mouse · Drag to look";
+    captureHint.hidden = true;
+    if (document.pointerLockElement) document.exitPointerLock?.();
   }
   screen = id;
   binding = "";
@@ -105,7 +144,7 @@ function page(id: string) {
         : id === "forge"
           ? armory(realm)
           : cityMap(realm);
-    realm.snap = true;
+    if (id === "choose") realm.snap = true;
     return;
   }
   if (id === "home") {
@@ -286,9 +325,7 @@ function resume() {
     : ["flight", "forge", "storm", "home"][game.s.region];
   audio.active = true;
   audio.update();
-  try {
-    world.renderer.domElement.requestPointerLock()?.catch(() => {});
-  } catch {}
+  capture();
 }
 let quality = o.quality;
 function launch(s: Save) {
@@ -406,7 +443,7 @@ function go(id: string) {
       return;
     }
     g.save();
-    realm.snap = true;
+    if (cmd === "hunt") realm.snap = true;
     resume();
     return;
   }
@@ -505,7 +542,9 @@ function input(code: string, down: boolean) {
   if (screen === "loading") return;
   if (down && code === "Escape") {
     if (screen === "play") page("pause");
-    else if (!["home", "result", "clear", "ending"].includes(screen))
+    else if (screen === "pause" || screen === "gear" || screen === "forge") {
+      if (performance.now() - lostAt > 32) resume();
+    } else if (!["home", "result", "clear", "ending"].includes(screen))
       go("back");
     return;
   }
@@ -535,10 +574,32 @@ function input(code: string, down: boolean) {
 onkeydown = (e) => {
   if (screen === "play" || binding || (screen === "gear" && e.code === "Tab"))
     e.preventDefault();
-  if (!e.repeat) input(e.code, true);
+  if (!e.repeat) {
+    if (
+      screen === "play" &&
+      e.isTrusted &&
+      !locked &&
+      ["KeyW", "KeyA", "KeyS", "KeyD", "Space"].includes(e.code)
+    )
+      capture();
+    input(e.code, true);
+  }
 };
 onkeyup = (e) => input(e.code, false);
 onmousedown = (e) => {
+  if (
+    screen === "play" &&
+    e.isTrusted &&
+    !dragOnly &&
+    !document.pointerLockElement &&
+    e.button === 0 &&
+    typeof world.renderer.domElement.requestPointerLock === "function"
+  ) {
+    // Consume the recapture click, never spend stamina or fire the blade.
+    dragOnly = true;
+    capture();
+    return;
+  }
   if (screen === "play" || binding) input("Mouse" + e.button, true);
 };
 onmouseup = (e) => input("Mouse" + e.button, false);
@@ -551,10 +612,7 @@ onmousemove = (e) => {
     (e.target as HTMLElement)?.classList?.contains("modelTurn")
   )
     realm.portrait.angle += e.movementX * 0.012;
-  if (
-    screen === "play" &&
-    (document.pointerLockElement || realm || e.buttons > 0)
-  ) {
+  if (screen === "play" && (document.pointerLockElement || e.buttons > 0)) {
     k.yaw += e.movementX * 0.0026 * o.sensitivity;
     k.pitch = clamp(
       k.pitch - e.movementY * 0.0024 * o.sensitivity * (o.invert ? -1 : 1),
@@ -563,9 +621,27 @@ onmousemove = (e) => {
     );
   }
 };
+document.onpointerlockerror = () => {
+  if (screen === "play" && !document.pointerLockElement) {
+    waiting = false;
+    captureHint.hidden = false;
+  }
+};
 document.onpointerlockchange = () => {
-  if (document.pointerLockElement) locked = true;
-  else if (locked && screen === "play") page("pause");
+  if (document.pointerLockElement) {
+    captureRequest++;
+    captureHint.hidden = true;
+    waiting = false;
+    if (screen !== "play") {
+      document.exitPointerLock();
+      return;
+    }
+    dragOnly = false;
+    locked = true;
+  } else if (locked && screen === "play") {
+    lostAt = performance.now();
+    page("pause");
+  }
 };
 onblur = () => {
   reset();
@@ -579,7 +655,12 @@ let prev = 0,
   acc = 0,
   uiTime = 0;
 function frame(now: number) {
-  if (screen === "choose" && realm) {
+  if (
+    screen === "choose" &&
+    realm &&
+    !document.hidden &&
+    now - prev >= 1000 / 32
+  ) {
     const t = clamp((now - prev) / 1000, 0, 0.1);
     prev = now;
     realm.g.cityTime += t;

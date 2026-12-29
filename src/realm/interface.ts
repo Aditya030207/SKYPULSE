@@ -40,6 +40,8 @@ export function compass(view: RealmView, k: Keys) {
     { r, district: d, data } = g,
     p = r.p,
     bind = view.world.settings.bindings;
+  if (g.death > 0)
+    return `<div class="fallen" style="--fade:${clamp((0.44 - g.death) * 2.3, 0, 1)}"><div><strong>Fallen</strong>Returning to ${names[data.ward]} · XP retained</div></div>`;
   const key = (id: keyof typeof bind) => "<kbd>" + display(bind[id]) + "</kbd>";
   const target = g.target;
   const local = (x: number, z: number) =>

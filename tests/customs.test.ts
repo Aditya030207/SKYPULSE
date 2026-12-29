@@ -3,7 +3,7 @@ import { Journey, restore } from "../src/realm/journey";
 import { keys, flat } from "../src/game/movement";
 import { customs, residentsPerWard } from "../src/realm/customs";
 
-it("puts a guide and travellers on all nine launch decks", ({
+it("keeps only the stationary guide on each launch deck", ({
   onTestFinished,
 }) => {
   const g = new Journey(),
@@ -18,8 +18,9 @@ it("puts a guide and travellers on all nine launch decks", ({
     expect(g.notice).toContain(customs[id].resident);
     expect(g.notice).toContain(customs[id].beast);
     expect(g.active.filter((n) => n.p.y === g.district.gate.p.y)).toHaveLength(
-      4,
+      1,
     );
+    expect(g.active.every((n) => n.p.y === 0 || n.stride === null)).toBe(true);
     expect(g.data.delivery).toBe(-1);
     for (let t = 0; t < 240; t++) g.tick(k);
     expect(g.r.hp).toBe(100);

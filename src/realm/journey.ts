@@ -1,4 +1,4 @@
-import { reel, steerDive } from "./tether";
+import { carve, reel, steerDive } from "./tether";
 import { customs, residentsPerWard } from "./customs";
 import { Combat } from "../game/combat";
 import { Enemy } from "../game/levels";
@@ -151,6 +151,8 @@ export class Journey {
     return false;
   }
   death = 0;
+  readonly fallDuration = 1.56;
+  hookSide = 1;
   finale = 0;
   notice = "";
   ttl = 0;
@@ -201,6 +203,7 @@ export class Journey {
   }
   travel(id: number, street = false) {
     const d = this.map.districts[id];
+    this.death = 0;
     this.last = id;
     this.data.ward = id;
     this.fight.map.mobs = this.mobs[id];
@@ -266,11 +269,11 @@ export class Journey {
       const n = this.people[i];
       if (this.speaking === n && this.dialogue > 0) {
         n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
-        n.step = 0;
+        n.stride = null;
         n.pause += dt;
       } else walk(n, d, this.cityTime);
       const dist = n.p.distanceTo(p);
-      n.greeting = dist < 5.2 && (n.step === 0 || this.speaking === n);
+      n.greeting = dist < 5.2 && (n.stride === null || this.speaking === n);
       if (n.greeting) n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
       if (dist < 92) this.active.push(n);
       if (dist < 4.6 && (!this.nearby || dist < this.nearby.p.distanceTo(p)))
@@ -387,10 +390,23 @@ export class Journey {
     options.sort((a, b) => a.cost - b.cost);
     const clear = (start: V, end: V) =>
       r.physics.clearance(start, end) >= start.distanceTo(end) - 0.32;
-    const choice = options.find(
-      ({ a }) => clear(eye, a) && clear(future, a),
-    )?.a;
+    // Check the cable at the predicted catch and as the shoulder moves
+    // around a corner. Keep a short visible line as fallback in tight alleys.
+    let choice: V | undefined;
+    const sweep = future
+      .clone()
+      .addScaledVector(dir, Math.min(6, r.speed * 0.12));
+    for (const { a } of options) {
+      if (!clear(eye, a) || !clear(future, a)) continue;
+      choice ??= a;
+      if (clear(sweep, a)) {
+        choice = a;
+        break;
+      }
+    }
     if (!choice) return false;
+    this.hookSide =
+      (choice.x - eye.x) * -dir.z + (choice.z - eye.z) * dir.x >= 0 ? 1 : -1;
     r.rope = choice;
     r.length = eye.distanceTo(choice);
     this.occluded = 0;
@@ -400,10 +416,11 @@ export class Journey {
     this.catchAge = 1;
     this.held = true;
     r.launch = 0;
-    if (r.ground) r.v.y = choice.y > eye.y ? 10 : 3;
-    r.ground = undefined;
-    const add = Math.max(0, 16 - r.v.dot(dir));
-    r.v.addScaledVector(dir, add);
+    if (r.ground) {
+      r.v.y = choice.y > eye.y ? 10 : 3;
+      r.v.addScaledVector(dir, Math.max(0, 16 - r.v.dot(dir)));
+      r.ground = undefined;
+    }
     r.fx("hook", eye);
     return true;
   }
@@ -417,7 +434,11 @@ export class Journey {
       const sweet = clamp(1 - Math.abs(r.v.y - 3) / 20, 0, 1);
       const bonus =
         sweet * (5 + this.chain * 0.9) * clamp((67 - this.speed) / 23, 0, 1);
-      r.v.addScaledVector(flat(r.facing), bonus);
+      const tangent = r.v.clone().setY(0);
+      r.v.addScaledVector(
+        tangent.lengthSq() > 1 ? tangent.normalize() : flat(r.facing),
+        bonus,
+      );
       r.v.y = Math.max(r.v.y, Math.min(39, r.v.y + 2 + sweet * 8 + lift * 3));
       r.launch = r.v.y > -4 ? 0.43 : 0;
       r.fx("release", r.p);
@@ -430,6 +451,25 @@ export class Journey {
     const { r } = this,
       { v, p } = r,
       { hit, down } = k;
+    if (this.death > 0) {
+      r.prev.copy(p);
+      r.time += dt;
+      this.cityTime += dt;
+      const drag = Math.exp(-dt * (r.ground ? 6 : 2));
+      v.x *= drag;
+      v.z *= drag;
+      v.y = Math.max(-45, v.y - 26 * dt);
+      r.ground = r.physics.move(p, v, dt, true, r.ground);
+      if (r.ground) v.y = 0;
+      this.fight.hurt = Math.max(0, this.fight.hurt - dt);
+      if ((this.death -= dt) <= 0) {
+        this.travel(this.data.ward);
+        k.yaw = 0;
+        k.pitch = -0.142;
+        this.say("Recovered at the sky gate · XP retained");
+      } else this.locals();
+      return;
+    }
     this.fight.followTarget(k, false);
     const f = flat(k.yaw),
       side = flat(k.yaw + Math.PI / 2);
@@ -526,6 +566,7 @@ export class Journey {
     }
     this.dive = down.has("power") && !r.ground && !r.rope;
     r.glide = !this.dive && !r.ground && !r.rope && down.has("jump") && v.y < 0;
+    let turn = 0;
     if (!r.ground && moving) {
       const speed = r.speed,
         steering = r.glide ? 3.9 : r.rope ? 3.5 : 2.65;
@@ -534,8 +575,12 @@ export class Journey {
         speed,
       );
       const a = 1 - Math.exp(-dt * steering);
-      v.x += (wish.x * wanted - v.x) * a;
-      v.z += (wish.z * wanted - v.z) * a;
+      if (r.rope || r.glide || r.launch > 0)
+        turn = carve(v, wish, wanted, steering);
+      else {
+        v.x += (wish.x * wanted - v.x) * a;
+        v.z += (wish.z * wanted - v.z) * a;
+      }
     }
     v.y -= dt * (this.dive ? 69 : r.rope ? 29 : 26);
     if (this.dive) {
@@ -556,6 +601,7 @@ export class Journey {
           this.unhook(false);
         else {
           this.catchAge = 0;
+          if (moving && r.speed < 16) v.addScaledVector(dir, 16 - r.speed);
           r.length = r.chest.distanceTo(r.rope);
         }
       }
@@ -612,7 +658,11 @@ export class Journey {
     v.y = clamp(v.y, -67, r.rope || r.launch ? 53 : 36);
     if (r.wall && moving) r.facing = Math.atan2(wish.x, -wish.z);
     else if (r.speed > 0.7) r.facing = Math.atan2(v.x, -v.z);
-    r.bank += (clamp(v.dot(side) * 0.05, -0.86, 0.86) - r.bank) * 0.08;
+    const lean =
+      r.rope || r.glide || r.launch > 0
+        ? turn * 0.31 + v.dot(side) * 0.009
+        : v.dot(side) * 0.05;
+    r.bank += (clamp(lean, -0.86, 0.86) - r.bank) * 0.08;
     const was = r.ground,
       falling = v.y;
     const original = v.clone();
@@ -657,10 +707,17 @@ export class Journey {
     this.fight.tick(k);
     this.fight.freeze = 0;
     if (r.hp <= 0) {
-      this.travel(this.data.ward);
-      k.yaw = 0;
-      k.pitch = -0.142;
-      this.say("Recovered at the sky gate · XP retained");
+      this.unhook(false);
+      this.death = this.fallDuration;
+      this.dive = r.glide = false;
+      r.wall = r.dash = r.bank = r.launch = r.land = r.stun = 0;
+      this.fight.focus = undefined;
+      this.fight.slash = this.fight.shot = 0;
+      this.fight.bolts = [];
+      this.fight.zones = [];
+      const vertical = Math.min(0, v.y);
+      v.copy(flat(this.fight.direction)).multiplyScalar(-3.5);
+      v.y = vertical;
       return;
     }
     if (p.y < -36 || Math.abs(p.x) > span + 310 || Math.abs(p.z) > span + 310) {

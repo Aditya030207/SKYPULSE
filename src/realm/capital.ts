@@ -223,6 +223,279 @@ export function capital(map: Kingdom, scene: T.Scene) {
           id === 8 ? 0xb3566a : i % 2 ? 0x587a43 : 0x315942,
         );
     }
+    // The court is the first sight on foot. Build a layered fanlight, carved
+    // arch and lanterns into the wall so the central run-up stays unobstructed.
+    const front = z + 2.03;
+    add(box, brick, 0x181827, x, 3.85, front, 10.6, 7.7, 0.07);
+    add(drum, metal, roof, x, 7.7, front, 5.3, 0.12, 5.3, Math.PI / 2);
+    for (let j = 0; j < 32; j++) {
+      const a = ((j + 0.5) * Math.PI) / 32;
+      const dx = Math.cos(a),
+        dy = Math.sin(a);
+      add(
+        box,
+        brick,
+        j % 2 ? local.wall : cream,
+        x + dx * 5.81,
+        7.7 + dy * 5.81,
+        front + 0.14,
+        0.98,
+        0.55,
+        0.37,
+        0,
+        0,
+        a,
+      );
+      add(
+        box,
+        metal,
+        gold,
+        x + dx * 5.18,
+        7.7 + dy * 5.18,
+        front + 0.18,
+        0.16,
+        0.54,
+        0.26,
+        0,
+        0,
+        a,
+      );
+      if (j % 2) {
+        add(
+          box,
+          metal,
+          gold,
+          x + dx * 3.05,
+          7.7 + dy * 3.05,
+          front + 0.14,
+          4.44,
+          0.086,
+          0.17,
+          0,
+          0,
+          a,
+        );
+        add(
+          box,
+          light,
+          local.trim,
+          x + dx * 4.5,
+          7.7 + dy * 4.5,
+          front + 0.21,
+          0.54,
+          0.19,
+          0.12,
+          0,
+          0,
+          a,
+        );
+      }
+    }
+    add(box, metal, gold, x, 7.67, front + 0.24, 10.7, 0.17, 0.22);
+    add(
+      box,
+      metal,
+      gold,
+      x,
+      5.52,
+      front + 0.28,
+      2.54,
+      2.54,
+      0.12,
+      0,
+      0,
+      Math.PI / 4,
+    );
+    add(
+      box,
+      metal,
+      roof,
+      x,
+      5.52,
+      front + 0.39,
+      2.18,
+      2.18,
+      0.13,
+      0,
+      0,
+      Math.PI / 4,
+    );
+    add(
+      box,
+      light,
+      local.trim,
+      x,
+      5.52,
+      front + 0.49,
+      0.9,
+      0.9,
+      0.12,
+      0,
+      0,
+      Math.PI / 4,
+    );
+    for (const side of [-1, 1]) {
+      const sx = x + side * 5.76;
+      add(drum, brick, cream, sx, 3.88, front, 0.54, 7.76, 0.54);
+      for (const y of [0.24, 0.66, 6.84, 7.51])
+        add(drum, metal, gold, sx, y, front, 0.73, 0.31, 0.73);
+      for (let n = 0; n < 5; n++) {
+        const px = x + side * (n + 0.5);
+        add(
+          box,
+          brick,
+          n % 2 ? ink : roof,
+          px,
+          3.8,
+          front + 0.074,
+          0.964,
+          7.53,
+          0.06,
+        );
+        add(box, metal, brass, px + 0.4, 3.8, front + 0.13, 0.041, 7.53, 0.067);
+      }
+      add(
+        box,
+        light,
+        local.trim,
+        x + side * 0.075,
+        3.8,
+        front + 0.164,
+        0.056,
+        7.52,
+        0.062,
+      );
+      for (let i = 0; i < 4; i++) {
+        const X = x + side * (8.26 + i * 1.79),
+          Z = z + 23 - i * 0.52;
+        const length = 7.9 - i * 0.87;
+        add(box, metal, brass, X, 12.35, Z, 0.066, 4.75, 0.066);
+        add(box, metal, gold, X, 10.16, Z, 1.64, 0.091, 0.088);
+        add(
+          box,
+          brick,
+          i % 2 ? roof : ink,
+          X,
+          10.13 - length / 2,
+          Z,
+          1.44,
+          length,
+          0.067,
+        );
+        add(
+          box,
+          metal,
+          gold,
+          X,
+          10.13 - length,
+          Z,
+          0.999,
+          0.999,
+          0.073,
+          0,
+          0,
+          Math.PI / 4,
+        );
+        add(
+          box,
+          light,
+          local.trim,
+          X,
+          10.13 - length + 0.27,
+          Z + 0.058,
+          0.46,
+          0.46,
+          0.062,
+          0,
+          0,
+          Math.PI / 4,
+        );
+        add(
+          box,
+          metal,
+          gold,
+          X,
+          10.13 - length * 0.47,
+          Z + 0.062,
+          0.038,
+          length * 0.84,
+          0.035,
+        );
+      }
+      // Tall branching luminaires and paired inlaid guide lines frame
+      // the market. Keep the lights out of the pedestrian lanes.
+      for (let i = 0; i < 4; i++) {
+        const X = x + side * (7.42 + i * 6.35),
+          Z = z + 30;
+        add(drum, metal, ink, X, 2.06, Z, 0.084, 4.12, 0.084);
+        add(drum, metal, brass, X, 0.32, Z, 0.21, 0.64, 0.21);
+        add(box, metal, gold, X, 4.14, Z, 1.82, 0.074, 0.074);
+        for (const dir of [-1, 1]) {
+          const xp = X + 0.74 * dir;
+          add(box, metal, brass, xp, 3.88, Z, 0.03, 0.52, 0.03);
+          add(orb, light, 0xffdda2, xp, 3.5, Z, 0.175, 0.361, 0.175);
+          add(spire, metal, gold, xp, 3.87, Z, 0.256, 0.328, 0.256);
+          add(spire, metal, ink, xp, 3.146, Z, 0.19, 0.213, 0.19, Math.PI);
+        }
+      }
+      for (const lane of [5.3, 5.62])
+        add(box, metal, gold, x + lane * side, 0.025, z + 24, 0.079, 0.016, 41);
+    }
+    // Suspended lines sag under the weight of the pennants.
+    for (let line = 0; line < 2; line++) {
+      const Z = z + 25 + line * 9.6;
+      for (let j = -16; j <= 16; j++) {
+        const X = x + j * 0.84,
+          Y = 6.15 + line * 1.44 + j * j * 0.008;
+        add(
+          box,
+          metal,
+          brass,
+          X,
+          Y,
+          Z,
+          0.91,
+          0.031,
+          0.031,
+          0,
+          0,
+          Math.atan(0.019 * j),
+        );
+        if (j % 4 === 0) {
+          add(orb, light, 0xffbd5f, X, Y - 0.26, Z, 0.156, 0.239, 0.156);
+          add(drum, metal, gold, X, Y - 0.094, Z, 0.105, 0.108, 0.105);
+        } else {
+          add(
+            box,
+            brick,
+            j % 2 ? roof : 0xb94b31,
+            X,
+            Y - 0.387,
+            Z,
+            0.58,
+            0.74,
+            0.044,
+            -0.15,
+            0,
+            j * 0.009,
+          );
+          add(
+            box,
+            metal,
+            gold,
+            X,
+            Y - 0.55,
+            Z + 0.112,
+            0.188,
+            0.188,
+            0.028,
+            -0.15,
+            0,
+            0.785,
+          );
+        }
+      }
+    }
     // Garden arcades, running water, fruit sellers and overhanging trees.
     for (const sign of [-1, 1]) {
       const X = x + sign * 21,

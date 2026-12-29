@@ -1,4 +1,4 @@
-import { scatter, cornea } from "./skin";
+import { scatter, cornea, expression } from "./skin";
 import { skins } from "../realm/loadout";
 import { handGear } from "../realm/effects";
 import { streamers } from "./wind";
@@ -10,11 +10,12 @@ import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
 export async function character(male = false, sky?: T.Texture) {
   const { scene } = await new GLTFLoader().loadAsync(
-    male ? "./assets/cael.glb?rig=4" : "./assets/runner.glb?rig=4",
+    male ? "./assets/cael.glb?rig=5" : "./assets/runner.glb?rig=5",
   );
   const materials = new Map<string, T.MeshStandardMaterial>();
   const joints: Record<string, T.Object3D> = {},
     plates = new Set<T.MeshStandardMaterial>();
+  const faces: T.Mesh[] = [];
   scene.traverse((o) => {
     joints[o.name] = o;
     if (o instanceof T.Mesh) {
@@ -22,10 +23,21 @@ export async function character(male = false, sky?: T.Texture) {
       o.receiveShadow = true;
       const m = o.material as T.MeshStandardMaterial;
       materials.set(m.name, m);
+      if (o.parent?.name === "headShell" && expression(o, m.name))
+        faces.push(o);
       if (m.name === "plate") plates.add(m);
       if (
         sky &&
-        ["rivet", "chrome", "lens", "trim", "plate", "gold"].includes(m.name)
+        [
+          "rivet",
+          "chrome",
+          "porcelain",
+          "carbon",
+          "lens",
+          "trim",
+          "plate",
+          "gold",
+        ].includes(m.name)
       ) {
         m.envMap = sky;
         m.envMapIntensity = m.name === "lens" ? 1.84 : 0.68;
@@ -36,7 +48,19 @@ export async function character(male = false, sky?: T.Texture) {
       if (m.name === "catchlight") m.emissive.set(0xfffcef);
       if (m.name === "lens") {
         m.side = T.DoubleSide;
-        m.roughness = 0.145;
+        m.roughness = 0.085;
+        m.color.set(0x075d72);
+        m.metalness = 0.81;
+        m.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
+            float fresnel=1.-max(0.,dot(normal,normalize(vViewPosition)));
+            float lip=smoothstep(.035,.36,-normal.y);
+            outgoingLight=outgoingLight*vec3(.65,1.18,1.05)+vec3(.01,.28,.29)*(lip+fresnel*fresnel);
+            #include <opaque_fragment>`,
+          );
+        };
       }
       if (
         [
@@ -53,6 +77,31 @@ export async function character(male = false, sky?: T.Texture) {
         m.map = noise;
         m.bumpMap = noise;
         m.bumpScale = 0.0014;
+      }
+      if (
+        ["porcelain", "carbon", "rivet", "chrome", "plate"].includes(m.name)
+      ) {
+        m.map = noise;
+        m.onBeforeCompile = (shader) => {
+          shader.vertexShader =
+            "varying vec3 machined;\n" +
+            shader.vertexShader.replace(
+              "#include <begin_vertex>",
+              "#include <begin_vertex>\nmachined=position;",
+            );
+          shader.fragmentShader =
+            "varying vec3 machined;\n" +
+            shader.fragmentShader.replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+            vec2 plane=vec2(machined.x+.71*machined.z,machined.y+.34*machined.z);
+            vec2 grain=plane*vec2(2.,7.);
+            float marks=texture2D(map,grain).x;
+            float scars=smoothstep(.958,.995,texture2D(map,plane*vec2(.87,8.7)).y);
+            diffuseColor.rgb*=.65+.36*marks-.39*scars;
+            diffuseColor.rgb+=scars*.014;`,
+            );
+        };
       }
       if (["suit", "linen", "hide", "cloth"].includes(m.name)) {
         m.roughness = 0.8;
@@ -113,6 +162,8 @@ export async function character(male = false, sky?: T.Texture) {
     equipment(profile?.weapon ?? 0, !!profile && fight.shot > 0);
     if (profile) {
       for (const [name, value] of Object.entries({
+        porcelain: profile.skin ? skin.plate : male ? 0xa1afbb : 0xf3e7d1,
+        denim: profile.skin ? skin.jacket : male ? 0x19353f : 0x212f46,
         plate: male && !profile.skin ? 0x8ca4b0 : skin.plate,
         suit: skin.suit,
         cloth,
@@ -135,6 +186,17 @@ export async function character(male = false, sky?: T.Texture) {
     const landing = clamp(r.land / 0.25, 0, 1);
     const shooting = fight.shot > 0 || !!fight.focus;
     const recoil = clamp((fight.shot - 0.12) / 0.09, 0, 1);
+    const cycle = (time + (male ? 0.27 : 0)) % 6.78;
+    const blink = Math.max(
+      0,
+      1 - Math.abs(cycle - 1.81) / 0.116,
+      1 - Math.abs(cycle - 5.38) / 0.105,
+    );
+    for (const mesh of faces) {
+      const w = mesh.morphTargetInfluences!;
+      w[0] = g.death ? 1 : T.MathUtils.smoothstep(blink, 0, 0.85);
+      w[1] = !air && !g.death && !shooting ? 0.6 + 0.3 * sin(time * 1.62) : 0;
+    }
     const idle = air || shooting || fight.slash > 0 ? 0 : 1 - run;
     const shift = idle * (0.78 + 0.22 * sin(time * 1.6));
     const heel = Math.abs(sin(stride));
@@ -153,17 +215,15 @@ export async function character(male = false, sky?: T.Texture) {
       landing * 0.096;
     pose(
       "hips",
-      g.death
-        ? -1.5
-        : r.stun
-          ? 0.26
-          : fly
-            ? -0.98
-            : r.rope
-              ? -0.78
-              : air
-                ? -0.23 - carry * 0.68
-                : 0,
+      r.stun
+        ? 0.26
+        : fly
+          ? -0.98
+          : r.rope
+            ? -0.78
+            : air
+              ? -0.23 - carry * 0.68
+              : 0,
       0,
       r.wall ? 0.13 : 0.042 * shift - r.bank * (fly ? 0.58 : air ? 0.29 : 0.16),
     );
@@ -266,13 +326,75 @@ export async function character(male = false, sky?: T.Texture) {
         s * (0.08 + spread * (1.35 + 0.09 * sin(time * 4))),
       );
       joints["wing" + k].scale.y =
-        1 + spread * (2.6 + (profile?.wing ?? 0) * 0.48);
+        0.81 + spread * (2.6 + (profile?.wing ?? 0) * 0.48);
     }
     joints.blade.visible = attack >= 0 || (!air && !fight.shot);
     pose("blade", attack >= 0 ? Math.PI : 0, attack >= 0 ? -0.72 : 0.36);
     core.scale.setScalar(
       (r.over ? 1.4 : 0.28) + r.energy * 0.001 + sin(time * 6) * 0.06,
     );
+    if (g.death > 0) {
+      const u = 1 - g.death / ("fallDuration" in g ? g.fallDuration : 0.8);
+      const side = Math.sin(fight.direction - r.facing) > 0 ? 1 : -1;
+      const stagger = Math.sin(Math.min(1, u / 0.38) * Math.PI);
+      const fold = T.MathUtils.smoothstep(u, 0.14, 0.57);
+      const sink = T.MathUtils.smoothstep(u, 0.48, 0.81);
+      const brace = (key: string, x: number, y = 0, z = 0) =>
+        joints[key].rotation.set(x, y, z);
+      // Recoil away from the blow, take weight on one knee, then
+      // plant a hand as the shoulders fall. Both boots stay below the hips.
+      joints.hips.position.set(
+        -side * (0.08 * stagger + 0.085 * fold),
+        0.965 - 0.099 * stagger - 0.453 * fold - 0.153 * sink,
+        0,
+      );
+      brace(
+        "hips",
+        0.22 * stagger - 0.18 * fold,
+        side * 0.23 * stagger,
+        side * (0.22 * stagger + 0.14 * sink),
+      );
+      brace(
+        "chest",
+        0.19 * stagger - 0.48 * fold - 0.41 * sink,
+        -side * 0.19 * fold,
+        side * 0.27 * sink,
+      );
+      brace(
+        "head",
+        0.29 * stagger - 0.38 * fold,
+        -0.19 * side * sink,
+        0.13 * side,
+      );
+      for (const sign of [-1, 1]) {
+        const k = sign > 0 ? "R" : "L",
+          rear = sign === side;
+        const bend = rear
+          ? 0.15 * fold + 0.44 * sink
+          : 1.51 * fold + 0.25 * sink;
+        brace(
+          "thigh" + k,
+          bend + 0.31 * stagger,
+          0,
+          sign * (0.11 + 0.21 * fold),
+        );
+        brace(
+          "shin" + k,
+          -0.42 - 0.42 * stagger - (rear ? 1.14 : 1.29) * fold - 0.29 * sink,
+        );
+        brace("foot" + k, rear ? -0.48 * fold : 0.24 * (1 - fold));
+        brace(
+          "arm" + k,
+          0.33 - 0.78 * stagger + (rear ? 0.07 : 0.88) * fold,
+          0,
+          sign * (0.22 + 0.9 * stagger + 0.22 * fold),
+        );
+        brace("fore" + k, 0.42 + 0.61 * stagger + (rear ? 0.71 : -0.31) * fold);
+        brace("wing" + k, 0, 0, sign * 0.12);
+      }
+      core.scale.multiplyScalar(1 - 0.93 * fold);
+      joints.blade.visible = false;
+    }
   }
   return { scene, update, joints };
 }

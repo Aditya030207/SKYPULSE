@@ -40,7 +40,6 @@ export type District = {
   gate: Deck;
   houses: House[];
   parks: V[];
-  promenades: Deck[];
   anchors: V[];
   seals: V[];
 };
@@ -244,7 +243,6 @@ export function buildKingdom() {
       gate,
       houses,
       parks,
-      promenades: pick.map((h) => h.base),
       anchors,
       seals,
     });
@@ -255,7 +253,7 @@ export type Kingdom = ReturnType<typeof buildKingdom>;
 export type Citizen = {
   p: V;
   rotation: number;
-  step: number;
+  stride: number | null;
   name: string;
   job: string;
   home: number;
@@ -285,7 +283,7 @@ export function crowd() {
     return {
       p: new V(),
       rotation: 0,
-      step: 0,
+      stride: null,
       id,
       pause: 0,
       home,
@@ -300,23 +298,42 @@ export function crowd() {
 export function walk(n: Citizen, d: District, time: number) {
   const i = n.id % residentsPerWard;
   const localTime = time - n.pause;
-  if (i >= 80 && i < 84) {
-    // Guides and travellers share the launch deck, leaving the centre clear.
-    const j = i - 80,
-      side = j % 2 === 0 ? -1 : 1,
-      pace = localTime * (0.59 + j * 0.055) + j * 2;
-    const phase = pace % (Math.PI * 2);
-    const direction = Math.cos(phase);
+  if (i === 80) {
+    // One stationary guide. All foot traffic belongs on the streets.
     n.p.copy(d.gate.p);
-    n.p.x += side * (j < 2 ? 2.41 : 3.32);
-    n.p.z +=
-      j === 0
-        ? -5.4
-        : j === 1
-          ? -3.25 + 1.88 * Math.sin(phase)
-          : 2.68 + 2.22 * Math.sin(phase);
-    n.rotation = j === 0 ? -1.82 : direction > 0 ? Math.PI : 0;
-    n.step = j === 0 ? 0 : Math.sin(pace * 6) * direction;
+    n.p.x -= 2.41;
+    n.p.z -= 5.4;
+    n.rotation = -1.82;
+    n.stride = null;
+    return;
+  }
+  if ((i > 80 && i < 84) || (i >= 98 && i < 112)) {
+    const j = i < 84 ? i - 81 : i - 95,
+      lane = (j % 2 ? 1 : -1) * block;
+    if (j < 7) {
+      // Cross the plaza on either side of the trees, rather than walking
+      // straight through a planter. Stop briefly to look at the displays.
+      const clock =
+        (localTime * (1.13 + 0.089 * j) + [31, 36, 99, 22, 5, 58, 89][j]) % 132;
+      const t = clock % 66;
+      n.p.set(
+        d.x + (clock < 66 ? 1 : -1) * (Math.min(t, 64) - 32),
+        0,
+        d.z + [26, 28, 35, 27, 34, 29, 36][j],
+      );
+      n.rotation = t > 64 ? Math.PI : clock < 66 ? -Math.PI / 2 : Math.PI / 2;
+      n.stride = t >= 64 ? null : t;
+      return;
+    }
+    const distance = localTime * (1.05 + 0.11 * (j % 5)) + j * 27;
+    const t = distance % 480;
+    n.p.set(
+      d.x + lane + (j % 4 < 2 ? -1.4 : 1.4),
+      0,
+      d.z + 120 - Math.abs(240 - t),
+    );
+    n.rotation = t < 240 ? Math.PI : 0;
+    n.stride = distance;
     return;
   }
   if (i >= 84 && i < 98) {
@@ -333,18 +350,13 @@ export function walk(n: Citizen, d: District, time: number) {
       d.z + (j < 10 ? 44 : 37.4 + Math.sin(clock) * 1.4),
     );
     n.rotation =
-      j < 10 ? 0 : Math.cos(clock) * side > 0 ? -Math.PI / 2 : Math.PI / 2;
-    n.step = j < 10 ? 0 : Math.sin(clock * 16);
-    return;
-  }
-  if (i >= 98 && i < 112) {
-    const roof = d.promenades[((i - 98) * 3) % d.promenades.length];
-    const clock = localTime * 0.22 + i;
-    n.p.copy(roof.p);
-    n.p.x += 4 * Math.cos(clock);
-    n.p.z += 4 * Math.sin(clock);
-    n.rotation = Math.PI - clock;
-    n.step = Math.sin(clock * 16);
+      j < 10
+        ? 0
+        : Math.atan2(-side * 3.6, -1.4) + (Math.cos(clock) < 0 ? Math.PI : 0);
+    n.stride =
+      j < 10
+        ? null
+        : Math.sin(clock) * Math.hypot(3.6, 1.4) * Math.sign(Math.cos(clock));
     return;
   }
   if (i >= 112) {
@@ -364,7 +376,7 @@ export function walk(n: Citizen, d: District, time: number) {
       side = (j % 2 ? 1 : -1) * (3.1 + (j % 3) * 0.5);
     n.p.set(d.x + (j < 16 ? side : u), 0, d.z + (j < 16 ? u : side));
     n.rotation = (j < 16 ? Math.PI : -Math.PI / 2) + (t > 380 ? Math.PI : 0);
-    n.step = Math.sin(pace * 4);
+    n.stride = pace * (j < 16 && j % 4 < 2 ? 0.24 : 0.37);
     return;
   }
   // Walk a closed loop on the broad avenues, pausing at storefronts.
@@ -385,5 +397,5 @@ export function walk(n: Citizen, d: District, time: number) {
     s = Math.min(leg - 2, t % leg) - size;
   n.p.set(x + [s, size, -s, -size][side], 0, z + [-size, s, size, -s][side]);
   n.rotation = [-Math.PI / 2, Math.PI, Math.PI / 2, 0][side];
-  n.step = t % leg >= leg - 2 ? 0 : Math.sin(clock * 4.4);
+  n.stride = t % leg >= leg - 2 ? null : clock;
 }
