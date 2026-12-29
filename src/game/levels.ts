@@ -28,6 +28,12 @@ export class MapData{
  for(const x of [-6,6])this.enemy(2,'Engine',x,1.4,-7)
  this.shipAnchors=[new V(-6,12,-62),new V(6,12,-62),new V(0,14,-74)]
  }
+ if(region===2){
+ this.decks=[d(0,0,0,10,12),d(6,4,-37,10,10),d(-6,6,-75,10,11),d(-4,3,-113,11,12),d(6,8,-151,12,13),d(0,10,-191,13,12)]
+ this.side=[d(26,4,-64,6),d(-23,7,-135,7)]
+ this.current.push(new V(3,1,-21),new V(0,4,-56),new V(1,6,-134))
+ this.enemy(1,'Ravager',0,3,-4);this.enemy(2,'Warden',3,3,-2);this.enemy(3,'Ravager',-4,3,1);this.enemy(4,'Warden',-2,3,1)
+ }
  for(let i=1;i<this.decks.length;i++){
  const b=this.decks[i],a=this.decks[i-1]
  if(b.kind!=='ship')this.anchors.push(a.p.clone().lerp(b.p,.62).setY(Math.max(a.p.y,b.p.y)+8))

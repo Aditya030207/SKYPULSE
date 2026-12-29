@@ -45,7 +45,19 @@ export class World{
  this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.setScalar([512,1024,2048,3072][q])
  this.scene.fog=new T.FogExp2([0xb6e3fa,0xdec2ac,0x655b9e,0xffeee0][reg],reg===2?.014:.0088)
  this.scene.backgroundIntensity=reg===2?.21:1
+ this.sun.color.set(reg===2?0xaa96ff:reg===1?0xffc287:0xffedc5)
  this.add(horizon(reg))
+ if(reg===2){
+ const storm=new Kit()
+ for(let j=0;j<8;j++){
+ let a=new V((j%2?-1:1)*(23+rng()*54),50,-rng()*205)
+ for(let i=0;i<19;i++){
+ const b=a.clone().add(new V(rng()*12-6,-4,rng()*7-3))
+ storm.beam(0xe0d4ff,a,b,.13,.85,4);a=b}
+ }
+ const fork=storm.mesh(false)
+ this.add(fork,undefined,t=>{fork.visible=g.weather<.43||g.weather>4.32;this.sun.intensity=fork.visible&&!this.settings.reduced?4.2:1.28})
+ }else this.sun.intensity=2.32
  g.decks.forEach((b,i)=>{
  if(b.kind==='ship'){const ship=patrol(g);this.add(ship.hull,b.p,t=>{ship.hull.position.copy(b.p);ship.update(t)});return}
  const land=isle(b,i,reg,map.last,q)
@@ -63,7 +75,7 @@ export class World{
  const pad=terminal()
  this.add(pad,undefined,t=>{pad.visible=g.objective[2];pad.position.copy(g.goal);pad.rotation.y=t})
  const beam=new T.Mesh(new T.CylinderGeometry(.045,.23,44,8),new T.MeshBasicMaterial({color:0xffdb74,transparent:true,opacity:.56,depthWrite:false}))
- this.add(beam,undefined,()=>beam.position.copy(g.goal).y+=22)
+ this.add(beam,undefined,()=>{beam.position.copy(g.goal).y+=22;beam.visible=r.p.distanceTo(g.goal)>6})
  for(const wind of map.current){
  const kit=new Kit()
  for(let j=0;j<8;j++)kit.ring(0x94ffff,0,j*1.55-7,0,3.8,.036,1.57,Math.PI*1.42)

@@ -20,7 +20,13 @@ export class Game{
  get goal(){return this.decks[this.objective[0]].p}
  get objective():[number,string,boolean]{
  if(this.trial>=0)return [this.gate,'Land at gate '+this.gate+' / '+this.map.last,false]
- if(this.s.region===1){
+ if(this.s.region===2){
+ if(this.map.mobs[1].hp)return [2,'Defeat the western Warden',false]
+ if(!this.has('west'))return [2,'Align the western conduit',true]
+ if(this.map.mobs[3].hp)return [4,'Defeat the eastern Warden',false]
+ if(!this.has('east'))return [4,'Align the eastern conduit',true]
+ if(this.alive('Warden'))return [this.map.mobs[1].hp?2:4,'Silence the Storm Wardens',false]
+ }else if(this.s.region===1){
  if(!this.has('board'))return [2,'Board the moving patrol ship',false]
  if(this.alive('Sentinel')||this.map.mobs.some(m=>m.base.kind==='ship'&&m.kind==='Drone'&&m.hp>0))return [2,'Clear the deck guards',false]
  if(this.alive('Engine'))return [2,'Break both engine cores',false]
@@ -45,6 +51,7 @@ export class Game{
  if(!this.interact)return
  this.signal('success',this.goal)
  if(this.objective[0]===this.map.last){this.s.reach=Math.max(this.s.reach,Math.min(this.s.region+1,3));this.state='clear';this.persist();return}
+ if(this.s.region===2){this.flag(this.objective[0]===2?'west':'east');this.say('Conduit aligned  /  Power is flowing up to the Crown');return}
  if(this.s.region===1){this.flag('recorder');this.say('Recorder recovered  /  Escape through the gate');return}
  this.flag('relay');this.say('Relay awake   /   A guardian is draining the islands.')
  }
@@ -82,6 +89,10 @@ export class Game{
  }
  updateWorld(k:Keys){
  const {r,s,map}=this,t=r.time+dt
+ if(s.region===2&&this.trial<0){
+ if((this.weather-=dt)<=0&&r.ground){this.weather=4.4;this.fight.zone(r.p,22,4.2)}
+ if(!r.ground&&!r.rope&&map.current.some(v=>v.distanceTo(r.p)<10))r.v.x+=dt*3.4*Math.sin(t)
+ }
  if(s.region===1){
  const b=this.decks[2],lift=this.decks[1]
  const p=new V(9*Math.sin(t*.44),5+.85*Math.sin(t*.87),-75+2*Math.sin(t*.57))

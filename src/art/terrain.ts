@@ -92,6 +92,25 @@ export function isle(b:Deck,id:number,region:number,last:number,q:number){
  if(id===0||id===2||id===last)arch(k,0,0,-d*.58,4.1)
  for(let i=0;i<4;i++)pillar(k,(i%2?-1:1)*(w-2.2),0,i<2?d*.64:-d*.67,1+r()*3,.69,ivory)
  }
+ if(region===2){
+ for(const s of [-1,1]){
+ for(let j=0;j<17;j++){
+ const x=s*(w-1+r()*3),z=(r()-.5)*d*1.8,h=2+r()*7
+ k.rock(0x372747,x,h*.23,z,1.3,h,.98,0,s*r()*2)
+ k.beam(0xe455e3,new V(x,0,z),new V(x-s*1.1,h*.7,z),.087,.46)
+ }
+ for(let j=0;j<7;j++){
+ k.box(0xd272fe,s*2.26,.09,-d+j*d*.3,.13,.05,2)
+ k.box(0x2f273d,s*4,.01,-d+j*d*.3,2.8,.17,2.65)
+ }
+ }
+ if(id%2===0){
+ for(let i=0;i<23;i++){const a=i*Math.PI/22
+ if(i===5||i===7||i===17)continue
+ k.box(iron,7*Math.cos(a),7*Math.sin(a),-d*.54,1.7,.9,1.8,a)}
+ k.ring(0xdd82ff,0,0,-d*.54,6.2,.074,0,Math.PI)
+ }
+ }
  const c=region===3?ivory:region===2?0x514361:region===1?iron:0xd4c79f
  for(let z=-d+1;z<d;z+=1.45){
  for(let s of [-1,1])k.box(r()>.5?c:region?c:0xbaac8c,s*1.04,.014,z,2-r()*.12,.08,1.39,r()*.017,r()*.045)
