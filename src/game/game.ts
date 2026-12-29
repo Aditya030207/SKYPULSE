@@ -5,7 +5,7 @@ import {type Save,regions} from './progress'
 export const clock=(t:number)=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')
 export class Game{
  map:MapData;r:Runner;fight:Combat
- notice='';noticeTime=0;state='play';trial=-1;gate=0;weather=4;boss=new V();phase=0;death=0;track=false;intro=0
+ notice='';noticeTime=0;state='play';trial=-1;gate=0;weather=4;boss=new V();phase=0;death=0;track=false;intro=0;finale=0
  constructor(public s:Save,public persist:()=>void=()=>{},public signal:(kind:string,p:V)=>void=()=>{}){
  this.map=new MapData(s.region)
  this.r=new Runner((kind,p)=>{if(kind==='empty')this.say('Low Pulse  /  Sprint to recharge');else if(kind==='miss')this.say('Aim toward a cyan ring',1);else this.signal(kind,p)})
@@ -13,6 +13,10 @@ export class Game{
  this.fight=new Combat(this.r,this.map,s,m=>this.kill(m))
  for(const m of this.map.mobs)if(this.has(m.id))m.hp=0
  if(s.cp>this.map.last)s.cp=0
+ if(s.region===3){
+ this.phase=this.has('m4')?3:this.has('m2')&&this.has('m3')?2:this.has('pursuit')?1:0
+ this.boss.set(0,14,-44)
+ }
  this.respawn()
  this.say(['RUNNER   /   The islands are falling. Wake the relay.','CONTROL   /   Board the patrol ship. Find its recorder.','RECORDER   /   The conduits lead into the storm.','RUNNER   /   There it is. Chase the Leviathan.'][s.region],5)
  }
@@ -20,6 +24,10 @@ export class Game{
  get goal(){return this.decks[this.objective[0]].p}
  get objective():[number,string,boolean]{
  if(this.trial>=0)return [this.gate,'Land at gate '+this.gate+' / '+this.map.last,false]
+ if(this.s.region===3){
+ if(this.alive('Sentinel'))return [2,'Break through the Crown guard',false]
+ return [4,['Chase the Leviathan','Destroy both siphons','Strike the exposed core','Redirect the Pulse Core'][this.phase],this.phase===3]
+ }
  if(this.s.region===2){
  if(this.map.mobs[1].hp)return [2,'Defeat the western Warden',false]
  if(!this.has('west'))return [2,'Align the western conduit',true]
@@ -50,6 +58,7 @@ export class Game{
  use(){
  if(!this.interact)return
  this.signal('success',this.goal)
+ if(this.s.region===3){this.finale=dt;this.say('Power restored   /   The sky is rising.',5);this.track=false;return}
  if(this.objective[0]===this.map.last){this.s.reach=Math.max(this.s.reach,Math.min(this.s.region+1,3));this.state='clear';this.persist();return}
  if(this.s.region===2){this.flag(this.objective[0]===2?'west':'east');this.say('Conduit aligned  /  Power is flowing up to the Crown');return}
  if(this.s.region===1){this.flag('recorder');this.say('Recorder recovered  /  Escape through the gate');return}
@@ -58,6 +67,11 @@ export class Game{
  tick(k:Keys){
  const {r,s,map,fight}=this
  if(this.state!=='play')return
+ if(this.finale){
+ this.finale+=dt;r.time+=dt;r.prev.copy(r.p);r.ground=undefined;r.glide=true;r.p.y+=dt*2.7;r.p.z-=dt*5;r.facing=0
+ this.boss.y-=dt*8;this.signal('jet',r.p)
+ if(this.finale>5){s.won=true;this.state='ending';this.persist()}return
+ }
  if(this.death>0){if((this.death-=dt)<=0){this.respawn();k.yaw=0;k.pitch=-.15;this.say('Checkpoint restored',1.4)}return}
  if(fight.freeze>0){fight.freeze-=dt;return}
  this.noticeTime-=dt;s.elapsed+=dt
@@ -89,6 +103,34 @@ export class Game{
  }
  updateWorld(k:Keys){
  const {r,s,map}=this,t=r.time+dt
+ if(s.region===3){
+ const arena=this.decks[4].p
+ if(this.trial<0&&r.ground===this.decks[4]&&!this.phase&&!this.alive('Sentinel')){
+ this.phase=1;this.intro=2.15;this.s.cp=4;this.flag('pursuit');this.say('STORM LEVIATHAN   /   Break the glowing siphons',3);this.signal('thunder',r.p)
+ }
+ this.intro=Math.max(0,this.intro-dt)
+ if(this.phase===1&&!this.alive('Siphon')){this.phase=2;this.say('Core exposed   /   Keep moving');this.signal('thunder',r.p)}
+ if(this.phase===2&&!this.alive('Core')){this.phase=3;this.track=false;this.fight.zones=[];this.fight.bolts=[];this.say('Siphons offline   /   Return power to the islands',4)}
+ const active=this.phase&&this.trial<0,fast=this.phase===2
+ if(active){
+ const goal=arena.clone().add(new V(Math.sin(t*(fast?1.21:.62))*(fast?7:4),this.phase===3?10:4.5+Math.sin(t*1.6)*1.45,-14+3*Math.cos(t*.92)))
+ this.boss.lerp(goal,t<.1?1:1-Math.exp(-dt*3.6))
+ }else{
+ this.boss.set(13*Math.sin(t*.52),r.p.y+11+2.2*Math.sin(t),r.p.z-42+5*Math.cos(t*.48))
+ if(this.trial<0&&(this.weather-=dt)<0){this.weather=3.8;this.fight.zone(r.p,16,4.5)}
+ }
+ for(const m of map.mobs.slice(2)){
+ const core=m.kind==='Core'
+ m.active=!!active&&(core?this.phase===2:this.phase===1)
+ m.p.copy(this.boss).add(new V(m.start.x,core?-.6:0,core?4.7:3.6))
+ }
+ if(k.hit.has('track')&&active)this.track=!this.track
+ if(this.track&&this.phase<3){
+ const target=this.fight.enemies.filter(m=>m.kind==='Core'||m.kind==='Siphon').sort((a,b)=>a.p.distanceTo(r.p)-b.p.distanceTo(r.p))[0]
+ if(target){const v=target.p.clone().sub(r.chest).normalize();const a=Math.atan2(v.x,-v.z)-k.yaw
+ k.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*.082;k.pitch+=(Math.asin(v.y)-k.pitch)*.082}
+ }
+ }
  if(s.region===2&&this.trial<0){
  if((this.weather-=dt)<=0&&r.ground){this.weather=4.4;this.fight.zone(r.p,22,4.2)}
  if(!r.ground&&!r.rope&&map.current.some(v=>v.distanceTo(r.p)<10))r.v.x+=dt*3.4*Math.sin(t)

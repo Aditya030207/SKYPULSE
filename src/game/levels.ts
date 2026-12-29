@@ -34,6 +34,13 @@ export class MapData{
  this.current.push(new V(3,1,-21),new V(0,4,-56),new V(1,6,-134))
  this.enemy(1,'Ravager',0,3,-4);this.enemy(2,'Warden',3,3,-2);this.enemy(3,'Ravager',-4,3,1);this.enemy(4,'Warden',-2,3,1)
  }
+ if(region===3){
+ this.decks=[d(0,0,0,11,11),d(-7,3,-38,10,11),d(3,6,-78,11,13),d(6,8,-116,10,10),d(0,10,-158,18,18)]
+ this.side=[d(23,6,-58,6),d(-23,10,-127,7)]
+ this.enemy(2,'Sentinel',0,2,-3);this.enemy(3,'Ravager',-2,3,1)
+ this.enemy(4,'Siphon',-7,5,-9);this.enemy(4,'Siphon',7,5,-9);this.enemy(4,'Core',0,5,-9)
+ this.current.push(new V(-2,3,-59),new V(4,8,-95),new V(3,6,-138))
+ }
  for(let i=1;i<this.decks.length;i++){
  const b=this.decks[i],a=this.decks[i-1]
  if(b.kind!=='ship')this.anchors.push(a.p.clone().lerp(b.p,.62).setY(Math.max(a.p.y,b.p.y)+8))

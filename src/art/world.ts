@@ -1,3 +1,4 @@
+import {leviathan} from './leviathan'
 import {patrol} from './port'
 import * as T from 'three'
 import {type Game} from '../game/game'
@@ -7,7 +8,7 @@ import {Chase} from '../game/camera'
 import {character} from './runner'
 import {isle,horizon} from './terrain'
 import {bracket,machine,terminal} from './machines'
-import {glow,cyan,gold,halo,Kit,dispose,rand,TAU} from './mesh'
+import {glow,ivory,cyan,gold,halo,Kit,dispose,rand,TAU} from './mesh'
 
 function waterfall(w:number){
  const geo=new T.PlaneGeometry(w,48,18,20)
@@ -46,7 +47,22 @@ export class World{
  this.scene.fog=new T.FogExp2([0xb6e3fa,0xdec2ac,0x655b9e,0xffeee0][reg],reg===2?.014:.0088)
  this.scene.backgroundIntensity=reg===2?.21:1
  this.sun.color.set(reg===2?0xaa96ff:reg===1?0xffc287:0xffedc5)
- this.add(horizon(reg))
+ const far=horizon(reg)
+ this.add(far,undefined,()=>{far.position.y=g.finale*6})
+ if(reg===3){
+ const monster=leviathan(g);this.add(monster.root,undefined,monster.update)
+ for(let j=0;j<3;j++){
+ const ornament=new Kit()
+ ornament.ring(gold,0,0,0,32+j*7,.52)
+ ornament.ring(0xffeabd,0,0,0,30+j*7,.16)
+ for(let i=0;i<44;i++){
+ const a=i*TAU/44,r=32+j*7
+ ornament.box(i%4?gold:ivory,Math.cos(a)*r,Math.sin(a)*r,0,i%4?3:7,.87,.95,a)
+ }
+ const ring=ornament.mesh()
+ this.add(ring,new V(0,21,-212),t=>{ring.rotation.z=t*(j===1?-.08:.05);ring.rotation.x=.36*j;ring.rotation.y=.12*j})
+ }
+ }
  if(reg===2){
  const storm=new Kit()
  for(let j=0;j<8;j++){
@@ -143,6 +159,10 @@ export class World{
  for(const fn of this.updates)fn(r.time)
  camera.follow(r,k,g.map.walls,t,alpha,settings.fov,settings.offset,settings.reduced)
  sun.target.position.copy(r.p);sun.position.copy(r.p).add(new V(24,42,17))
+ if(!settings.reduced&&(g.finale||g.intro)){
+ if(g.finale){const a=g.finale*.62;camera.position.copy(r.p).add(new V(Math.sin(a)*8,3,Math.cos(a)*8));camera.lookAt(r.chest)}
+ else {camera.fov+=Math.sin(g.intro/2.15*Math.PI)*1.8;camera.updateProjectionMatrix()}
+ }
  this.renderer.render(this.scene,camera)
  }
 }

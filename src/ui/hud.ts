@@ -23,8 +23,10 @@ export function hud(g:Game,k:Keys,w:World){
  if(m.p.distanceTo(r.p)>48)continue
  mark(m.p.clone().add(new V(0,m.radius+1,0)),(m.phase==='alert'?'<b style="color:#ff7852">⚠ EVADE</b>':'')+'<div style="width:4rem;font-size:.62rem;color:#ff6347">'+rail(m.hp/m.max)+'</div>')
  }
+ if(g.finale)return '<div class="notice">The islands are rising.</div>'
  let prompt='',tip=''
- if(g.interact)prompt=key('use')+' &nbsp; '+g.objective[1]
+ if(s.region===3&&g.phase>0&&g.phase<3)tip=key('track')+(g.track?' Unlock camera':' Track weak point')+' &nbsp; '+key('shoot')+' Fire'
+ else if(g.interact)prompt=key('use')+' &nbsp; '+g.objective[1]
  else if(r.rope)prompt=key('grapple')+' Release'
  else if(f.enemies.some(m=>m.p.distanceTo(r.p)<18)&&g.trial<0)tip=key('blade')+' Blade &nbsp; '+key('shoot')+' Fire &nbsp; '+key('dodge')+' Dodge'
  else if(s.region===0&&!g.has('relay')&&r.p.z> -6)tip=key('forward')+key('left')+key('back')+key('right')+' Move &nbsp; '+key('sprint')+' Sprint &nbsp; '+key('jump')+' Jump'
