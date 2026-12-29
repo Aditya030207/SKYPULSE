@@ -180,6 +180,14 @@ function ground(
     const a = new V(xs[i] * w, 0, zs[i] * d),
       b = new V(xs[(i + 1) % 8] * w, 0, zs[(i + 1) % 8] * d);
     k.tri(new V(), b, a, c, 0.87);
+    if (!far) {
+      // Jolt uses a rectangular deck. Fill its clipped corners and make
+      // the boundary visible even when a waterfall is in front of it.
+      if (a.x !== b.x && a.z !== b.z) {
+        const corner = new V(Math.sign(a.x) * w, 0, Math.sign(a.z) * d);
+        k.tri(a, b, corner, c);
+      }
+    }
     k.tri(a, b, new V(0, -1.65 * w, 0), rock, 0.34);
     const n = far ? 2 : 6;
     for (let j = 0; j < n; j++) {
@@ -188,7 +196,7 @@ function ground(
       k.rock(
         rock,
         p.x * 0.94,
-        -size * 1.6,
+        -size * (far ? 1.6 : 2.06),
         p.z * 0.94,
         size * 1.38,
         size * 1.87,
@@ -201,7 +209,7 @@ function ground(
         k.rock(
           region === 0 ? 0x717674 : rock,
           p.x * 0.955,
-          -l,
+          -l * 1.19,
           p.z * 0.955,
           size * 0.88,
           l * 1.06,
@@ -210,11 +218,24 @@ function ground(
           r(),
         );
       }
-      k.rock(c, p.x, -0.45, p.z, size, 0.49 + r() * 0.28, size, 0, r());
+      if (far)
+        k.rock(c, p.x, -0.45, p.z, size, 0.49 + r() * 0.28, size, 0, r());
+      else
+        k.rock(
+          c,
+          p.x * 0.91,
+          -0.56,
+          p.z * 0.91,
+          size * 0.67,
+          0.43 + r() * 0.09,
+          size * 0.67,
+          0,
+          r() * 0.35,
+        );
       if (!far) {
         for (let j = 0; j < 3; j++) {
           const f = 0.43 + r() * 0.54,
-            y = -1.6 - r() * w * 0.72;
+            y = -2.15 - size * f - r() * w * 0.65;
           const x = p.x * (1 + y / (w * 3.8)) + 0.55 * Math.cos(j * 2),
             z = p.z * (1 + y / (w * 3.8)) + 0.59 * Math.sin(j * 2);
           k.rock(
@@ -289,6 +310,33 @@ export function isle(
     k = new Kit(),
     r = rand(14 + id * 872 + seed * 379),
     { w, d } = b;
+  if (region !== 1) {
+    k.box(region === 2 ? 0x433549 : 0x747776, 0, -0.48, 0, 2 * w, 0.92, 2 * d);
+    for (const sign of [-1, 1]) {
+      k.box(
+        region === 0 ? 0x639037 : region === 2 ? 0x695080 : stone,
+        0,
+        -0.11,
+        sign * (d - 0.08),
+        2 * w,
+        0.22,
+        0.16,
+      );
+      k.box(
+        region === 0 ? 0x639037 : region === 2 ? 0x695080 : stone,
+        sign * (w - 0.08),
+        -0.11,
+        0,
+        0.16,
+        0.22,
+        2 * d,
+      );
+      for (let j = -2; j <= 2; j++) {
+        k.box(gold, j * 0.96, 0.065, sign * (d - 0.34), 0.7, 0.042, 0.11);
+        k.box(iron, j * 0.96, -0.25, sign * d, 0.72, 0.43, 0.13);
+      }
+    }
+  }
   if (region === 1) dock(k, b, id);
   else ground(k, w, d, r, region, false);
   if (region === 0) {
@@ -554,7 +602,7 @@ export function isle(
         : region === 1
           ? iron
           : 0xd4c79f;
-  for (let z = -d + 1; z < d; z += 1.45) {
+  for (let z = -d + 1; z < d - 0.62; z += 1.45) {
     for (let s of [-1, 1])
       k.box(
         r() > 0.5 ? c : region ? c : 0xbaac8c,

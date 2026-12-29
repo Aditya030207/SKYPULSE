@@ -142,7 +142,8 @@ export class World {
     if (reg === 0 || reg === 3) {
       const city = this.models.city();
       const side = g.key % 3 === 1 ? -1 : 1;
-      const pos = new V(50 * side, reg === 0 ? 4 : 12, -110 - s.slot * 8);
+      city.scale.x = side;
+      const pos = new V(68 * side, reg === 0 ? 4 : 12, -110 - s.slot * 8);
       this.add(city, pos);
       for (const [x, y, z, w] of [
         [-13, 0, 30, 7],
@@ -156,7 +157,7 @@ export class World {
         const sheet = waterfall(w);
         this.add(
           sheet,
-          pos.clone().add(new V(x, y - 23.68, z + 1.2)),
+          pos.clone().add(new V(x * side, y - 23.68, z + 1.2)),
           (t) => (sheet.material.uniforms.t.value = t + x),
         );
       }
@@ -244,6 +245,10 @@ export class World {
       this.add(o, a, (t) => {
         o.position.copy(a);
         o.rotation.z = t * 0.46;
+        // Pull rings out of the camera when crossing the anchor.
+        o.scale.setScalar(
+          clamp((a.distanceTo(this.camera.position) - 1.2) / 5, 0.06, 1),
+        );
       });
     }
     const extra = bracket();
@@ -283,7 +288,7 @@ export class World {
     );
     this.add(beam, undefined, () => {
       beam.position.copy(g.goal).y += 22;
-      beam.visible = r.p.distanceTo(g.goal) > 6;
+      beam.visible = !g.track && r.p.distanceTo(g.goal) > 6;
     });
     for (const wind of map.current) {
       const kit = new Kit();
@@ -366,20 +371,39 @@ export class World {
           blending: T.AdditiveBlending,
         }),
       );
-      const history: V[] = [];
+      const history: { p: V; time: number }[] = [];
       trail.frustumCulled = false;
-      this.add(trail, undefined, () => {
+      this.add(trail, undefined, (time) => {
         const boot = this.hero.scene
           .getObjectByName("shin" + side)!
           .localToWorld(new V(0, -0.4, 0.1));
-        if (history.length && history[0].distanceTo(boot) > 4)
+        if (history.length && (history[0].p.distanceTo(boot) > 3 || r.ground))
           history.length = 0;
-        history.unshift(boot);
+        history.unshift({ p: boot, time });
         history.length = Math.min(count, history.length);
+        const right = new V(1, 0, 0).applyQuaternion(this.camera.quaternion);
         for (let i = 0; i < count; i++) {
-          const a = history[Math.min(i, history.length - 1)],
-            w = (1 - i / count) * (r.dash ? 0.12 : 0.055);
-          points.set([a.x - w, a.y - w, a.z, a.x + w, a.y + w, a.z], i * 6);
+          const sample = history[Math.min(i, history.length - 1)],
+            a = sample.p;
+          const age = Math.max((time - sample.time) / 0.204, i / count);
+          const clearance = clamp(
+            (a.distanceTo(this.camera.position) - 1.4) / 2.1,
+            0,
+            1,
+          );
+          const w =
+            Math.max(0, 1 - age) * clearance * (r.dash > 0.3 ? 0.093 : 0.044);
+          points.set(
+            [
+              a.x - w * right.x,
+              a.y - w * right.y,
+              a.z - w * right.z,
+              a.x + w * right.x,
+              a.y + w * right.y,
+              a.z + w * right.z,
+            ],
+            i * 6,
+          );
         }
         geometry.attributes.position.needsUpdate = true;
         trail.visible = !this.settings.reduced && !r.ground && r.speed > 9;
@@ -417,9 +441,33 @@ export class World {
       }),
     );
     shadow.rotation.x = -1.57;
+    const footprint = new T.Mesh(
+      new T.RingGeometry(0.54, 0.61, 36),
+      new T.MeshBasicMaterial({
+        color: cyan,
+        transparent: true,
+        opacity: 0.83,
+        depthWrite: false,
+        side: T.DoubleSide,
+      }),
+    );
+    footprint.rotation.x = -Math.PI / 2;
+    this.add(footprint);
     this.add(shadow, undefined, () => {
-      shadow.visible = !!r.ground;
-      shadow.position.copy(r.p).y += 0.104;
+      const from = r.p.clone().add(new V(0, 0.18, 0));
+      const distance = r.physics.clearance(
+        from,
+        from.clone().setY(from.y - 20),
+      );
+      const height = Math.max(0, distance - 0.18);
+      shadow.visible = distance < 20;
+      shadow.position.copy(from).y += 0.125 - distance;
+      shadow.material.opacity = 0.9 / (1 + 0.28 * height);
+      shadow.scale.setScalar(1 + Math.min(height * 0.12, 0.65));
+      footprint.visible =
+        shadow.visible && !r.ground && height > 0.32 && r.v.y <= 0;
+      footprint.position.copy(shadow.position);
+      footprint.scale.setScalar(1 + Math.min(0.65, height * 0.06));
     });
     const rope = new T.Mesh(
       new T.CylinderGeometry(0.027, 0.02, 1, 7),
@@ -438,21 +486,30 @@ export class World {
       }
     });
     for (let i = 0; i < 28; i++) {
-      const o = glow(cyan, 1);
-      o.add(
-        new T.Mesh(
-          new T.OctahedronGeometry(0.22),
-          new T.MeshBasicMaterial({ color: 0xffffff }),
-        ),
+      const streak = new T.Mesh(
+        new T.CapsuleGeometry(0.058, 0.55, 3, 6),
+        new T.MeshBasicMaterial({ color: 0xff9c44 }),
       );
-      this.add(o, undefined, () => {
+      const aura = glow(cyan, 1);
+      streak.add(aura);
+      this.add(streak, undefined, () => {
         const b = fight.bolts[i];
-        o.visible = !!b;
-        if (b) {
-          o.position.copy(b.p);
-          o.material.color.set(b.bad ? 0xff2706 : cyan);
-          o.scale.setScalar(b.bad ? 2.3 : 1.35);
-        }
+        streak.visible = !!b;
+        if (!b) return;
+        streak.position.copy(b.p);
+        streak.quaternion.setFromUnitVectors(
+          new V(0, 1, 0),
+          b.v.clone().normalize(),
+        );
+        const fade = clamp(
+          (b.p.distanceTo(this.camera.position) - 0.42) / 2,
+          0,
+          1,
+        );
+        streak.scale.setScalar((b.bad ? 1.46 : 1.05) * fade);
+        streak.material.color.set(b.bad ? 0xff9c38 : 0xdaffff);
+        aura.material.color.set(b.bad ? 0xff2e05 : cyan);
+        aura.scale.setScalar(b.bad ? 1.25 : 0.94);
       });
     }
     for (let i = 0; i < 6; i++) {
@@ -568,7 +625,6 @@ export class World {
     const { r } = g,
       { camera, sun, settings } = this;
     this.hero.update(g, t, alpha);
-    for (const fn of this.updates) fn(r.time);
     camera.follow(
       r,
       k,
@@ -578,6 +634,7 @@ export class World {
       settings.offset,
       settings.reduced,
     );
+    for (const fn of this.updates) fn(r.time);
     sun.target.position.copy(r.p);
     sun.position.copy(r.p).add(new V(24, 42, 17));
     if (!settings.reduced && (g.finale || g.intro)) {

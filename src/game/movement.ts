@@ -45,6 +45,7 @@ export class Runner {
   v = new V();
   facing = 0;
   bank = 0;
+  launch = 0;
   stride = 0;
   energy = 60;
   hp = 100;
@@ -116,7 +117,7 @@ export class Runner {
     this.immune = 2;
     this.glide = false;
     this.step = 0;
-    this.bank = 0;
+    this.facing = this.bank = this.launch = this.coyote = 0;
     this.stride = 0;
   }
   target(k: Keys, anchors: V[]) {
@@ -160,6 +161,7 @@ export class Runner {
       const climb = clamp((this.rope.y - this.p.y - 6) * 1.16, 0, 5);
       this.v.y = clamp(this.v.y + 3, 5 + climb, 12);
       this.gain(this.skills.includes("Twin") ? 15 : 7);
+      this.launch = 0.38;
       this.move("release");
     }
     this.rope = undefined;
@@ -179,6 +181,7 @@ export class Runner {
     this.wind = wind;
     for (const key of [
       "land",
+      "launch",
       "immune",
       "stun",
       "dash",
@@ -326,8 +329,17 @@ export class Runner {
       v.z *= s;
     }
     if (!ground && !moving && !this.rope && this.speed > 5) {
-      v.x *= 0.992;
-      v.z *= 0.992;
+      // Releasing movement brakes a landing once the feet are safely over
+      // the island. Keep the airborne arc intact while crossing open sky.
+      const overDeck =
+        v.y < 0 &&
+        this.dash < 0.33 &&
+        this.physics.decks.some(
+          (b) => p.y >= b.p.y && p.y - b.p.y < 9 && inside(p, b, -1.6),
+        );
+      const drag = overDeck ? Math.exp(-dt * 3.5) : 0.992;
+      v.x *= drag;
+      v.z *= drag;
     }
     v.clampLength(0, 34);
     // Input velocity is deck-relative. Convert once on entry to Jolt and
@@ -352,6 +364,7 @@ export class Runner {
         this.land = impact - floor.velocity.y < -15 ? 0.36 : 0.16;
         this.fx(this.land > 0.2 ? "hard" : "land", p);
       }
+      this.launch = 0;
       v.sub(floor.velocity);
       v.y = 0;
       this.jump = 0;

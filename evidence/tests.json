@@ -1,5 +1,5 @@
 {
-  "passed": 32,
+  "passed": 37,
   "failed": 0,
   "tests": [
     {
@@ -104,6 +104,26 @@
     },
     {
       "name": "replaces the Jolt world on restart without keeping previous terrain",
+      "result": "passed"
+    },
+    {
+      "name": "accepts a terminal tap just before landing, only on touchdown",
+      "result": "passed"
+    },
+    {
+      "name": "discards an early terminal tap on a long descent",
+      "result": "passed"
+    },
+    {
+      "name": "brakes over a landing without cutting speed over a gap",
+      "result": "passed"
+    },
+    {
+      "name": "holds camera and runner on a drone during strafing and releases on grapple",
+      "result": "passed"
+    },
+    {
+      "name": "snaps the camera to a distant respawn on the first frame",
       "result": "passed"
     },
     {

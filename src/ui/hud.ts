@@ -1,7 +1,7 @@
 import { icon } from "./icons";
 import { clock, type Game } from "../game/game";
 import { abilities, costs, defaults } from "../game/progress";
-import { V, type Keys, clamp } from "../game/movement";
+import { V, type Keys, clamp, flat } from "../game/movement";
 import type { World } from "../art/world";
 export const display = (key: string) =>
   ({
@@ -51,7 +51,9 @@ export function hud(g: Game, k: Keys, w: World) {
           : costs[ab] * (s.skills.includes("Circuit") ? 0.8 : 1)) + " Pulse") +
     "</small></div> &nbsp; " +
     key("gear") +
-    ' Gear</div><div class="aim"></div>';
+    ' Gear</div><div class="aim' +
+    (f.focus ? " tracking" : f.confirm ? " confirmed" : "") +
+    '"></div>';
   function mark(p: V, str: string, cls = "", edge = false) {
     const v = p.clone().project(w.camera);
     if (!edge && (v.z > 1 || v.y > 0.76)) return;
@@ -76,20 +78,54 @@ export function hud(g: Game, k: Keys, w: World) {
   }
   const a = r.target(k, g.anchors),
     dist = g.goal.distanceTo(r.p);
-  if (!g.interact && dist > 4.5)
-    mark(
-      g.goal.clone().add(new V(0, 3, 0)),
-      icon("gem") + "<small>" + Math.ceil(dist) + " m</small>",
-      "goal",
-      true,
-    );
-  if (a && !r.rope) mark(a, key("grapple"), "hook", true);
+  const forward = flat(k.yaw),
+    right = flat(k.yaw + Math.PI / 2);
+  const direction = g.goal.clone().sub(r.p);
+  const behind = direction.dot(forward) < -1;
+  const left = direction.dot(right) < 0;
+  if (!g.interact && dist > 4.5) {
+    if (behind) {
+      html +=
+        '<div class="backtrack ' +
+        (left ? "west" : "east") +
+        '">' +
+        (left ? "↶ " : "↷ ") +
+        Math.ceil(dist) +
+        " m · Behind</div>";
+    } else if (!g.track)
+      mark(
+        g.goal.clone().add(new V(0, 3, 0)),
+        icon("gem") + "<small>" + Math.ceil(dist) + " m</small>",
+        "goal",
+        true,
+      );
+  }
+  if (a && !r.rope && !g.track) mark(a, key("grapple"), "hook", true);
   if (g.trial < 0)
     for (const m of f.enemies) {
-      if (m.p.distanceTo(r.p) > 48) continue;
+      if (m !== f.focus && m.p.distanceTo(r.p) > 48) continue;
+      const aimed = f.focus === m;
+      const offset = m.p.clone().sub(r.p);
+      const screen = m.p.clone().project(w.camera);
+      if (
+        m.phase === "alert" &&
+        (screen.z > 1 || Math.abs(screen.x) > 0.93 || Math.abs(screen.y) > 0.78)
+      ) {
+        const angle = Math.atan2(offset.dot(right), offset.dot(forward));
+        html +=
+          '<i class="threat" style="transform:translate(-50%,-50%) rotate(' +
+          angle +
+          'rad)"></i>';
+      }
+      if (aimed)
+        mark(m.p, '<i class="lock' + (f.confirm ? " scored" : "") + '"></i>');
       mark(
         m.p.clone().add(new V(0, m.radius + 1, 0)),
-        (m.phase === "alert" ? '<b style="color:#ff7852">⚠ EVADE</b>' : "") +
+        (m.phase === "alert"
+          ? '<b class="evade">DODGE</b>'
+          : aimed
+            ? '<b class="lockName">' + m.kind + "</b>"
+            : "") +
           '<div style="width:4rem;font-size:.62rem;color:#ff6347">' +
           rail(m.hp / m.max) +
           "</div>",
@@ -107,12 +143,22 @@ export function hud(g: Game, k: Keys, w: World) {
       " Fire";
   else if (g.interact) prompt = key("use") + " &nbsp; " + g.objective[1];
   else if (r.rope) prompt = key("grapple") + " Release";
+  else if (g.track)
+    tip =
+      key("track") +
+      " Release lock &nbsp; " +
+      key("shoot") +
+      " Fire &nbsp; " +
+      key("dodge") +
+      " Dodge";
   else if (f.enemies.some((m) => m.p.distanceTo(r.p) < 18) && g.trial < 0)
     tip =
       key("blade") +
       " Blade &nbsp; " +
       key("shoot") +
       " Fire &nbsp; " +
+      key("track") +
+      " Lock &nbsp; " +
       key("dodge") +
       " Dodge";
   else if (!s.slot && s.region === 0 && !g.has("relay") && r.p.z > -6)
@@ -134,6 +180,11 @@ export function hud(g: Game, k: Keys, w: World) {
     dist > 22
   )
     tip = key("grapple") + " Latch onto the cyan ring";
+  else if (r.glide)
+    tip =
+      "Gliding &nbsp; · &nbsp; Look down to dive &nbsp; · &nbsp; Release " +
+      key("jump") +
+      " to land";
   else if (!r.ground)
     tip =
       key("jump") +
@@ -141,6 +192,8 @@ export function hud(g: Game, k: Keys, w: World) {
       " &nbsp; " +
       key("sprint") +
       " Dash";
+  else if (behind && g.objective[2] && dist < 18)
+    tip = "Turn back to the gold beacon";
   else if (a)
     tip = key("grapple") + " Grapple &nbsp; · &nbsp; Tap again to release";
   if (g.trial >= 0)

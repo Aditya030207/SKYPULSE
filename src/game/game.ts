@@ -18,7 +18,11 @@ export class Game {
   boss = new V();
   phase = 0;
   death = 0;
-  track = false;
+  private useWindow = 0;
+  private useGoal?: V;
+  get track() {
+    return !!this.fight.focus;
+  }
   intro = 0;
   finale = 0;
   constructor(
@@ -180,10 +184,13 @@ export class Game {
     this.r.reset(
       this.decks[this.trial >= 0 ? Math.max(0, this.gate - 1) : this.s.cp],
     );
+    this.useWindow = 0;
+    this.useGoal = undefined;
+    this.fight.hurt = this.fight.confirm = 0;
     this.fight.zones = [];
     this.fight.bolts = [];
     this.death = 0;
-    this.track = false;
+    this.fight.focus = undefined;
   }
   kill(m: Enemy) {
     this.s.shards++;
@@ -205,7 +212,7 @@ export class Game {
     if (!this.s.slot && this.s.region === 3) {
       this.finale = dt;
       this.say("Power restored   /   The sky is rising.", 5);
-      this.track = false;
+      this.fight.focus = undefined;
       return;
     }
     if (this.objective[0] === this.map.last) {
@@ -344,7 +351,22 @@ export class Game {
         this.persist();
       }
     });
-    if (k.hit.has("use")) this.use();
+    // A tap just before touchdown belongs to this terminal only.
+    if (
+      k.hit.has("use") &&
+      this.objective[2] &&
+      r.p.distanceTo(this.goal) < 9
+    ) {
+      this.useWindow = 0.34;
+      this.useGoal = this.goal;
+    }
+    if (this.useWindow > 0) {
+      this.useWindow -= dt;
+      if (this.useGoal === this.goal && this.interact) {
+        this.useWindow = 0;
+        this.use();
+      }
+    }
   }
   updateWorld(k: Keys) {
     const { r, s, map } = this,
@@ -384,7 +406,7 @@ export class Game {
       }
       if (this.phase === 2 && !this.alive("Core")) {
         this.phase = 3;
-        this.track = false;
+        this.fight.focus = undefined;
         this.fight.zones = [];
         this.fight.bolts = [];
         this.say("Siphons offline   /   Return power to the islands", 4);
@@ -420,19 +442,9 @@ export class Game {
           .copy(this.boss)
           .add(new V(m.start.x, core ? -0.6 : 0, core ? 4.7 : 3.6));
       }
-      if (k.hit.has("track") && active) this.track = !this.track;
-      if (this.track && this.phase < 3) {
-        const target = this.fight.enemies
-          .filter((m) => m.kind === "Core" || m.kind === "Siphon")
-          .sort((a, b) => a.p.distanceTo(r.p) - b.p.distanceTo(r.p))[0];
-        if (target) {
-          const v = target.p.clone().sub(r.chest).normalize();
-          const a = Math.atan2(v.x, -v.z) - k.yaw;
-          k.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * 0.082;
-          k.pitch += (Math.asin(v.y) - k.pitch) * 0.082;
-        }
-      }
     }
+    if (this.trial < 0)
+      this.fight.followTarget(k, this.phase === 1 || this.phase === 2);
     if (s.region === 2 && this.trial < 0) {
       if ((this.weather -= dt) <= 0 && r.ground) {
         this.weather = 4.4;

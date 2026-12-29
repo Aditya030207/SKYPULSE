@@ -2,8 +2,8 @@
   "browser": "chrome",
   "errors": [],
   "timings": {
-    "menuMs": 214,
-    "firstRenderMs": 352,
+    "menuMs": 230,
+    "firstRenderMs": 373,
     "High": {
       "fps": 60,
       "medianMs": 16.7,
@@ -23,7 +23,7 @@
     "Medium": {
       "fps": 60,
       "medianMs": 16.7,
-      "p95Ms": 16.8,
+      "p95Ms": 16.7,
       "width": 1177,
       "height": 662,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
@@ -31,7 +31,7 @@
     "Ultra": {
       "fps": 60,
       "medianMs": 16.7,
-      "p95Ms": 16.8,
+      "p95Ms": 16.7,
       "width": 1280,
       "height": 720,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"

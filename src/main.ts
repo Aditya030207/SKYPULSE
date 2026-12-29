@@ -54,7 +54,7 @@ function save() {
 const labels: Record<string, string> = {
   power: "Pulse ability",
   use: "Interact",
-  track: "Boss camera",
+  track: "Lock / release target",
   trial: "Start / retry trial",
   shoot: "Gauntlet",
   gear: "Equipment",
@@ -146,7 +146,7 @@ function page(id: string) {
           ),
         )
         .join("") +
-      "</div><p>Escape pauses or returns. Arrow keys turn the camera.</p>" +
+      "</div><p>Escape pauses or returns. Arrow keys turn the camera. Target lock follows an enemy until you release it or grapple away.</p>" +
       small("default", "Reset controls");
   } else if (id === "settings") {
     title = "Settings";

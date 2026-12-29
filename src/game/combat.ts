@@ -18,6 +18,9 @@ export class Combat {
   bolts: Bolt[] = [];
   zones: Zone[] = [];
   shot = 0;
+  confirm = 0;
+  focus?: Enemy;
+  private lostSight = 0;
   slash = 0;
   combo = 0;
   comboTime = 0;
@@ -36,6 +39,59 @@ export class Combat {
   get enemies() {
     return this.map.mobs.filter((m) => m.active && m.hp > 0);
   }
+  followTarget(k: Keys, boss: boolean) {
+    const eye = this.r.chest;
+    const visible = (m: Enemy) =>
+      this.r.physics.clearance(eye, m.p) >= eye.distanceTo(m.p) - 0.25;
+    const weak = (m: Enemy) => m.kind === "Core" || m.kind === "Siphon";
+    const pressed = k.hit.has("track");
+    if ((pressed && this.focus) || k.hit.has("grapple")) {
+      this.focus = undefined;
+      return;
+    }
+    if (!this.focus && !pressed) return;
+    if (
+      pressed ||
+      !this.focus?.active ||
+      this.focus.hp <= 0 ||
+      (boss && !weak(this.focus))
+    ) {
+      // The boss can change weak points. Ordinary targets stay selected
+      // until defeated or explicitly released, without spinning to another foe.
+      this.focus = undefined;
+      if (!pressed && !boss) return;
+      const candidates = this.enemies.filter(
+        (m) => (!boss || weak(m)) && eye.distanceTo(m.p) < 48 && visible(m),
+      );
+      const direct = this.nearest(k);
+      const closest = candidates.sort(
+        (a, b) => eye.distanceTo(a.p) - eye.distanceTo(b.p),
+      )[0];
+      // A drone on the next island can be in the crosshair while a nearer
+      // attacker is just outside the player's view.
+      const localThreat = !boss && closest && eye.distanceTo(closest.p) < 12;
+      this.focus =
+        direct &&
+        candidates.includes(direct) &&
+        (!localThreat || eye.distanceTo(direct.p) < 18)
+          ? direct
+          : closest;
+      this.lostSight = 0;
+    }
+    const m = this.focus;
+    if (!m) return;
+    this.lostSight = visible(m) ? 0 : this.lostSight + dt;
+    if (this.lostSight > 0.38 || eye.distanceTo(m.p) > 51) {
+      this.focus = undefined;
+      return;
+    }
+    const d = m.p.clone().sub(eye);
+    const delta = Math.atan2(d.x, -d.z) - k.yaw;
+    const yawStep = Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.094;
+    k.yaw += clamp(yawStep, -dt * 6, dt * 6);
+    const pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+    k.pitch += (clamp(pitch, -0.86, 0.86) - k.pitch) * 0.084;
+  }
   nearest(k: Keys) {
     const origin = this.r.chest,
       dir = aim(k);
@@ -50,9 +106,10 @@ export class Combat {
           distance * 0.0015;
       if (
         distance < 48 &&
-        score > best &&
+        score > (m === this.focus ? 0.62 : best) &&
         this.r.physics.clearance(origin, m.p) >= distance - 0.25
       ) {
+        if (m === this.focus) return m;
         best = score;
         enemy = m;
       }
@@ -73,6 +130,7 @@ export class Combat {
     if (m.phase === "recover") n *= 1.35;
     m.hp = Math.max(0, m.hp - Math.round(n * (r.over ? 1.65 : 1)));
     m.flash = 0.12;
+    this.confirm = m.hp ? 0.11 : 0.2;
     if (force && !["Siphon", "Core", "Engine"].includes(m.kind)) {
       m.phase = "recover";
       m.clock = 1.25;
@@ -120,6 +178,7 @@ export class Combat {
       c = r.chest;
     for (const key of [
       "shot",
+      "confirm",
       "slash",
       "comboTime",
       "power",
@@ -128,6 +187,12 @@ export class Combat {
     ] as const)
       this[key] = Math.max(0, this[key] - dt);
     if (!this.life) this.anchor = undefined;
+    if (
+      (this.focus || down.has("shoot") || this.slash > 0) &&
+      !r.rope &&
+      r.dash < 0.33
+    )
+      r.facing = k.yaw;
     if ((hit.has("blade") || down.has("blade")) && !this.slash) {
       this.combo = this.comboTime ? (this.combo + 1) % 3 : 0;
       this.comboTime = 0.85;

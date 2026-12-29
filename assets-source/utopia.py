@@ -125,7 +125,7 @@ for r,c in [(15,gold),(14.48,light),(13.6,cyan)]:
 k.rod(cyan,(-6,21,-13),(-6,106,-13),.32,.055)
 # Aqueduct with inset gilded arches
 for s in [-1,1]:
- for i in range(5):
+ for i in range(1 if s<0 else 5):
   x=s*(18+i*9)
   k.block(bone,x,-1,3,1.8,22,2)
   k.block(gold,x,6,3,2.2,.42,2.4)

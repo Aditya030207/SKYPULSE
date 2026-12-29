@@ -3,9 +3,9 @@
   "regions": [
     {
       "name": "Emerald Expanse",
-      "duration": 10.95,
+      "duration": 11.1,
       "observed": {
-        "text": "01 / EMERALD EXPANSE   /   0:10.9\nROUTE CLEAR\n\nGlide Wings and Storm Burst online. Ride the spray. Hold jump on the way down to glide.\n\n02 / RIBBON FALLS\nMAIN MENU",
+        "text": "01 / EMERALD EXPANSE   /   0:11.1\nROUTE CLEAR\n\nGlide Wings and Storm Burst online. Ride the spray. Hold jump on the way down to glide.\n\n02 / RIBBON FALLS\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 0,
@@ -47,16 +47,16 @@
             0
           ],
           "won": false,
-          "elapsed": 10.908333333333355,
+          "elapsed": 11.058333333333346,
           "falls": 0
         }
       }
     },
     {
       "name": "Ribbon Falls",
-      "duration": 11,
+      "duration": 11.05,
       "observed": {
-        "text": "02 / RIBBON FALLS   /   0:21.9\nROUTE CLEAR\n\nThe canopy hides a second flight path. Clear the scouts.\n\n03 / CANOPY RUN\nMAIN MENU",
+        "text": "02 / RIBBON FALLS   /   0:22.1\nROUTE CLEAR\n\nThe canopy hides a second flight path. Clear the scouts.\n\n03 / CANOPY RUN\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 0,
@@ -68,8 +68,8 @@
             "task1",
             "m0",
             "task3",
-            "m2",
             "m1",
+            "m2",
             "cleared"
           ],
           "loot": [],
@@ -100,16 +100,16 @@
             0
           ],
           "won": false,
-          "elapsed": 21.866666666666067,
+          "elapsed": 22.066666666666055,
           "falls": 0
         }
       }
     },
     {
       "name": "Canopy Run",
-      "duration": 13.35,
+      "duration": 13.45,
       "observed": {
-        "text": "03 / CANOPY RUN   /   0:35.2\nROUTE CLEAR\n\nCarry sunlight up the terraces. Catch the rising platforms.\n\n04 / SUNSTEP GARDENS\nMAIN MENU",
+        "text": "03 / CANOPY RUN   /   0:35.5\nROUTE CLEAR\n\nCarry sunlight up the terraces. Catch the rising platforms.\n\n04 / SUNSTEP GARDENS\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 0,
@@ -152,16 +152,16 @@
             0
           ],
           "won": false,
-          "elapsed": 35.17499999999865,
+          "elapsed": 35.47499999999863,
           "falls": 0
         }
       }
     },
     {
       "name": "Sunstep Gardens",
-      "duration": 12.5,
+      "duration": 12.75,
       "observed": {
-        "text": "04 / SUNSTEP GARDENS   /   0:47.6\nROUTE CLEAR\n\nSilence the gatekeeper to open the trade winds.\n\n05 / THE ORCHARD KEEP\nMAIN MENU",
+        "text": "04 / SUNSTEP GARDENS   /   0:48.2\nROUTE CLEAR\n\nSilence the gatekeeper to open the trade winds.\n\n05 / THE ORCHARD KEEP\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 0,
@@ -205,16 +205,16 @@
             0
           ],
           "won": false,
-          "elapsed": 47.63333333333127,
+          "elapsed": 48.18333333333124,
           "falls": 0
         }
       }
     },
     {
       "name": "The Orchard Keep",
-      "duration": 17.1,
+      "duration": 17.2,
       "observed": {
-        "text": "05 / THE ORCHARD KEEP   /   1:04.7\nROUTE CLEAR\n\nBoard the patrol ship. Find its recorder.\n\n06 / IRONHAVEN\nMAIN MENU",
+        "text": "05 / THE ORCHARD KEEP   /   1:05.3\nROUTE CLEAR\n\nBoard the patrol ship. Find its recorder.\n\n06 / IRONHAVEN\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 0,
@@ -259,7 +259,7 @@
             0
           ],
           "won": false,
-          "elapsed": 64.69166666666422,
+          "elapsed": 65.34166666666474,
           "falls": 0
         }
       }
@@ -268,7 +268,7 @@
       "name": "Ironhaven",
       "duration": 12.2,
       "observed": {
-        "text": "06 / IRONHAVEN   /   1:16.9\nROUTE CLEAR\n\nPulse Anchor acquired. The cargo lifts still work. Cut power to the crane line.\n\n07 / CRANE ALLEY\nMAIN MENU",
+        "text": "06 / IRONHAVEN   /   1:17.5\nROUTE CLEAR\n\nPulse Anchor acquired. The cargo lifts still work. Cut power to the crane line.\n\n07 / CRANE ALLEY\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 1,
@@ -313,16 +313,16 @@
             0
           ],
           "won": false,
-          "elapsed": 76.85000000000723,
+          "elapsed": 77.50000000000774,
           "falls": 0
         }
       }
     },
     {
       "name": "Crane Alley",
-      "duration": 12.75,
+      "duration": 12.9,
       "observed": {
-        "text": "07 / CRANE ALLEY   /   1:29.6\nROUTE CLEAR\n\nBreak the furnace locks and vent the foundry.\n\n08 / SMELTER ROW\nMAIN MENU",
+        "text": "07 / CRANE ALLEY   /   1:30.4\nROUTE CLEAR\n\nBreak the furnace locks and vent the foundry.\n\n08 / SMELTER ROW\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 1,
@@ -366,7 +366,7 @@
             0
           ],
           "won": false,
-          "elapsed": 89.55833333335067,
+          "elapsed": 90.35833333335131,
           "falls": 0
         }
       }
@@ -375,7 +375,7 @@
       "name": "Smelter Row",
       "duration": 11.45,
       "observed": {
-        "text": "08 / SMELTER ROW   /   1:41.0\nROUTE CLEAR\n\nFollow the moving platforms. Recover both manifests.\n\n09 / FREIGHT EXCHANGE\nMAIN MENU",
+        "text": "08 / SMELTER ROW   /   1:41.8\nROUTE CLEAR\n\nFollow the moving platforms. Recover both manifests.\n\n09 / FREIGHT EXCHANGE\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 1,
@@ -420,16 +420,16 @@
             0
           ],
           "won": false,
-          "elapsed": 100.96666666669309,
+          "elapsed": 101.76666666669372,
           "falls": 0
         }
       }
     },
     {
       "name": "Freight Exchange",
-      "duration": 18.45,
+      "duration": 18.35,
       "observed": {
-        "text": "09 / FREIGHT EXCHANGE   /   1:58.6\nROUTE CLEAR\n\nThe admiral has closed the pass. Disable his command post.\n\n10 / BLOCKADE BREAKER\nMAIN MENU",
+        "text": "09 / FREIGHT EXCHANGE   /   1:59.3\nROUTE CLEAR\n\nThe admiral has closed the pass. Disable his command post.\n\n10 / BLOCKADE BREAKER\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 1,
@@ -474,16 +474,16 @@
             0
           ],
           "won": false,
-          "elapsed": 118.56666666670709,
+          "elapsed": 119.26666666670765,
           "falls": 1
         }
       }
     },
     {
       "name": "Blockade Breaker",
-      "duration": 19.5,
+      "duration": 19.75,
       "observed": {
-        "text": "10 / BLOCKADE BREAKER   /   2:18.0\nROUTE CLEAR\n\nThe conduits lead into the storm.\n\n11 / THE STORMBELT\nMAIN MENU",
+        "text": "10 / BLOCKADE BREAKER   /   2:19.0\nROUTE CLEAR\n\nThe conduits lead into the storm.\n\n11 / THE STORMBELT\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 1,
@@ -528,16 +528,16 @@
             0
           ],
           "won": false,
-          "elapsed": 138.0250000000388,
+          "elapsed": 138.97500000003794,
           "falls": 1
         }
       }
     },
     {
       "name": "The Stormbelt",
-      "duration": 12.5,
+      "duration": 16.15,
       "observed": {
-        "text": "11 / THE STORMBELT   /   2:30.5\nROUTE CLEAR\n\nOverdrive unlocked. The ravagers dive in pairs. Dodge sideways when their wings fold.\n\n12 / THUNDER NARROWS\nMAIN MENU",
+        "text": "11 / THE STORMBELT   /   2:34.3\nROUTE CLEAR\n\nOverdrive unlocked. The ravagers dive in pairs. Dodge sideways when their wings fold.\n\n12 / THUNDER NARROWS\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 2,
@@ -580,16 +580,16 @@
             0
           ],
           "won": false,
-          "elapsed": 150.4833333333608,
-          "falls": 1
+          "elapsed": 154.27500000002402,
+          "falls": 2
         }
       }
     },
     {
       "name": "Thunder Narrows",
-      "duration": 11.95,
+      "duration": 12,
       "observed": {
-        "text": "12 / THUNDER NARROWS   /   2:42.4\nROUTE CLEAR\n\nBring three broken conductors back online.\n\n13 / VIOLET RIFT\nMAIN MENU",
+        "text": "12 / THUNDER NARROWS   /   2:46.2\nROUTE CLEAR\n\nBring three broken conductors back online.\n\n13 / VIOLET RIFT\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 2,
@@ -632,16 +632,16 @@
             0
           ],
           "won": false,
-          "elapsed": 162.3916666666833,
-          "falls": 1
+          "elapsed": 166.23333333334648,
+          "falls": 2
         }
       }
     },
     {
       "name": "Violet Rift",
-      "duration": 14.6,
+      "duration": 14.65,
       "observed": {
-        "text": "13 / VIOLET RIFT   /   2:57.0\nROUTE CLEAR\n\nDive below the fault, then take the updraft out.\n\n14 / ASHFALL DESCENT\nMAIN MENU",
+        "text": "13 / VIOLET RIFT   /   3:00.8\nROUTE CLEAR\n\nDive below the fault, then take the updraft out.\n\n14 / ASHFALL DESCENT\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 2,
@@ -686,16 +686,16 @@
             0
           ],
           "won": false,
-          "elapsed": 176.9500000000034,
-          "falls": 1
+          "elapsed": 180.84166666666653,
+          "falls": 2
         }
       }
     },
     {
       "name": "Ashfall Descent",
-      "duration": 13.5,
+      "duration": 13.9,
       "observed": {
-        "text": "14 / ASHFALL DESCENT   /   3:10.4\nROUTE CLEAR\n\nThe shield has two generators. Break them before the last climb.\n\n15 / EYE OF THE TEMPEST\nMAIN MENU",
+        "text": "14 / ASHFALL DESCENT   /   3:14.7\nROUTE CLEAR\n\nThe shield has two generators. Break them before the last climb.\n\n15 / EYE OF THE TEMPEST\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 2,
@@ -739,16 +739,16 @@
             0
           ],
           "won": false,
-          "elapsed": 190.4083333333245,
-          "falls": 1
+          "elapsed": 194.69999999998726,
+          "falls": 2
         }
       }
     },
     {
       "name": "Eye of the Tempest",
-      "duration": 20.45,
+      "duration": 20.95,
       "observed": {
-        "text": "15 / EYE OF THE TEMPEST   /   3:30.8\nROUTE CLEAR\n\nUnseal the path through the outer court.\n\n16 / IVORY CAUSEWAY\nMAIN MENU",
+        "text": "15 / EYE OF THE TEMPEST   /   3:35.6\nROUTE CLEAR\n\nUnseal the path through the outer court.\n\n16 / IVORY CAUSEWAY\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 2,
@@ -794,16 +794,16 @@
             0
           ],
           "won": false,
-          "elapsed": 210.81666666663926,
-          "falls": 1
+          "elapsed": 215.60833333330157,
+          "falls": 2
         }
       }
     },
     {
       "name": "Ivory Causeway",
-      "duration": 13.55,
+      "duration": 13.95,
       "observed": {
-        "text": "16 / IVORY CAUSEWAY   /   3:44.3\nROUTE CLEAR\n\nRide the suspended stairs. Ignite the sun tower.\n\n17 / GILDED ASCENT\nMAIN MENU",
+        "text": "16 / IVORY CAUSEWAY   /   3:49.5\nROUTE CLEAR\n\nRide the suspended stairs. Ignite the sun tower.\n\n17 / GILDED ASCENT\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 3,
@@ -813,8 +813,8 @@
           "cp": 6,
           "flags": [
             "task1",
-            "m1",
             "m0",
+            "m1",
             "m2",
             "task5",
             "cleared"
@@ -847,16 +847,16 @@
             0
           ],
           "won": false,
-          "elapsed": 224.3249999999603,
-          "falls": 1
+          "elapsed": 229.51666666662226,
+          "falls": 2
         }
       }
     },
     {
       "name": "Gilded Ascent",
-      "duration": 15.35,
+      "duration": 15.8,
       "observed": {
-        "text": "17 / GILDED ASCENT   /   3:59.6\nROUTE CLEAR\n\nWake the three bells. Each one is guarded.\n\n18 / CHOIR OF GLASS\nMAIN MENU",
+        "text": "17 / GILDED ASCENT   /   4:05.3\nROUTE CLEAR\n\nWake the three bells. Each one is guarded.\n\n18 / CHOIR OF GLASS\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 3,
@@ -901,16 +901,16 @@
             0
           ],
           "won": false,
-          "elapsed": 239.63333333327972,
-          "falls": 1
+          "elapsed": 245.27499999994126,
+          "falls": 2
         }
       }
     },
     {
       "name": "Choir of Glass",
-      "duration": 17.2,
+      "duration": 17.35,
       "observed": {
-        "text": "18 / CHOIR OF GLASS   /   4:16.8\nROUTE CLEAR\n\nDefeat the royal guard. The Leviathan is beyond the gate.\n\n19 / THRONE OF DAWN\nMAIN MENU",
+        "text": "18 / CHOIR OF GLASS   /   4:22.6\nROUTE CLEAR\n\nDefeat the royal guard. The Leviathan is beyond the gate.\n\n19 / THRONE OF DAWN\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 3,
@@ -957,16 +957,16 @@
             0
           ],
           "won": false,
-          "elapsed": 256.79166666659745,
-          "falls": 1
+          "elapsed": 262.58333333325885,
+          "falls": 2
         }
       }
     },
     {
       "name": "Throne of Dawn",
-      "duration": 24.25,
+      "duration": 21.15,
       "observed": {
-        "text": "19 / THRONE OF DAWN   /   4:40.2\nROUTE CLEAR\n\nThere it is. Chase the Leviathan.\n\n20 / THE CROWN\nMAIN MENU",
+        "text": "19 / THRONE OF DAWN   /   4:43.7\nROUTE CLEAR\n\nThere it is. Chase the Leviathan.\n\n20 / THE CROWN\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 3,
@@ -1013,16 +1013,16 @@
             0
           ],
           "won": false,
-          "elapsed": 280.19166666657617,
+          "elapsed": 283.691666666573,
           "falls": 2
         }
       }
     },
     {
       "name": "The Crown",
-      "duration": 28.3,
+      "duration": 30.7,
       "observed": {
-        "text": "20 / THE CROWN   /   5:02.7\nTHE ISLANDS RISE\n\nThe Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.\n\nSKY RUNNER   /   3 RECOVERIES\n\nCreated by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender\n\nREPLAY A LEVEL\nMAIN MENU",
+        "text": "20 / THE CROWN   /   5:09.4\nTHE ISLANDS RISE\n\nThe Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.\n\nSKY RUNNER   /   2 RECOVERIES\n\nCreated by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender\n\nREPLAY A LEVEL\nMAIN MENU",
         "slot": {
           "version": 2,
           "region": 3,
@@ -1033,13 +1033,14 @@
           "flags": [
             "m0",
             "pursuit",
+            "m1",
             "m2",
             "m3",
             "m4"
           ],
           "loot": [],
           "skills": [],
-          "shards": 74,
+          "shards": 75,
           "ability": 0,
           "skin": 0,
           "bests": [
@@ -1065,8 +1066,8 @@
             0
           ],
           "won": true,
-          "elapsed": 302.6916666665557,
-          "falls": 3
+          "elapsed": 309.39999999988294,
+          "falls": 2
         }
       }
     }

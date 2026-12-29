@@ -21,6 +21,7 @@ export async function character() {
   core.position.set(0, 0.319, 0.25);
   joints.chest.add(core);
   let spread = 0;
+  let previous: Game | undefined;
   function update(g: Game, t: number, alpha: number) {
     const { r, fight } = g,
       time = r.time,
@@ -28,7 +29,13 @@ export async function character() {
       run = clamp(r.speed / 10, 0, 1),
       leap = air ? 1 : 0,
       fly = r.glide || r.dash > 0.3;
-    const smooth = 1 - Math.exp(-t * 18),
+    const reset = previous !== g || scene.position.distanceToSquared(r.p) > 81;
+    previous = g;
+    if (reset) {
+      spread = 0;
+      scene.rotation.y = -r.facing;
+    }
+    const smooth = reset ? 1 : 1 - Math.exp(-t * 18),
       sin = Math.sin;
     function pose(key: string, x = 0, y = 0, z = 0) {
       const o = joints[key].rotation;
@@ -42,15 +49,20 @@ export async function character() {
     const diff = -r.facing - scene.rotation.y;
     scene.rotation.y += Math.atan2(sin(diff), Math.cos(diff)) * smooth;
     const stride = r.stride;
+    const carry = air && !fly && !r.rope ? clamp(r.launch / 0.25, 0, 1) : 0;
+    const landing = clamp(r.land / 0.25, 0, 1);
+    const shooting = fight.shot > 0 || !!fight.focus;
+    const recoil = clamp((fight.shot - 0.12) / 0.09, 0, 1);
+    const heel = Math.abs(sin(stride));
     spread += ((r.glide ? 1 : 0) - spread) * (1 - Math.exp(-t * 10));
     const swing = sin(stride) * run,
       attack = fight.slash
         ? (fight.combo === 2 ? 0.44 : 0.29) - fight.slash
         : -1;
     joints.hips.position.y =
-      0.964 +
-      (air ? 0 : Math.abs(sin(stride)) * 0.065 * run + 0.008 * sin(time * 4)) -
-      r.land * 0.39;
+      0.974 +
+      (air ? 0 : (0.018 - 0.074 * heel) * run + 0.008 * sin(time * 4)) -
+      landing * 0.096;
     pose(
       "hips",
       g.death
@@ -60,21 +72,21 @@ export async function character() {
           : fly
             ? -0.98
             : r.rope
-              ? -0.63
+              ? -0.78
               : air
-                ? -0.23
+                ? -0.23 - carry * 0.68
                 : 0,
       0,
       r.wall ? 0.57 : -r.bank * (fly ? 0.58 : air ? 0.29 : 0.16),
     );
     pose(
       "chest",
-      -0.035 - run * 0.17 - r.land * 0.7,
-      attack >= 0 ? 1.4 - attack * 8 : -swing * 0.17,
+      -0.035 - run * 0.17 - landing * 0.24 + recoil * 0.12,
+      attack >= 0 ? 1.4 - attack * 8 : shooting ? 0.24 : -swing * 0.17,
     );
     pose(
       "head",
-      fly ? 0.85 : r.rope ? 0.64 : air ? 0.13 : run * 0.17,
+      fly ? 0.85 : r.rope ? 0.64 : air ? 0.13 + carry * 0.55 : run * 0.17,
       0,
       0.035 * sin(time * 3),
     );
@@ -92,48 +104,58 @@ export async function character() {
     for (const s of [-1, 1]) {
       const k = s === 1 ? "R" : "L",
         cycle = s * swing;
+      // Solve each leg against a foot path. The stance foot sweeps back
+      // under the hip while the other heel lifts and passes it.
+      const passing = Math.max(0, s * Math.cos(stride));
+      const ahead = cycle * 0.44 - 0.04;
+      const drop =
+        joints.hips.position.y - 0.055 - 0.125 - passing * run * 0.29;
+      const thigh = 0.432,
+        shin = 0.417;
+      const knee = -Math.acos(
+        clamp(
+          (ahead * ahead + drop * drop - thigh * thigh - shin * shin) /
+            (2 * thigh * shin),
+          -1,
+          1,
+        ),
+      );
+      const flex =
+        Math.atan2(ahead, drop) -
+        Math.atan2(shin * sin(knee), thigh + shin * Math.cos(knee));
+      const kick = sin(time * 5 + s) * 0.13;
       pose(
         "thigh" + k,
         air
           ? fly
             ? -0.08 + s * 0.14 * sin(time * 3.7)
             : s > 0
-              ? r.rope
-                ? 0.32
-                : 0.95
-              : -0.22
-          : cycle * 0.95 + 0.105 * run + r.land * 1.5,
+              ? (r.rope ? 0.32 : 0.95 - carry * 0.54) + kick
+              : -0.22 + kick
+          : flex,
         0,
         s * (0.075 + leap * 0.15),
       );
       pose(
         "shin" + k,
-        air
-          ? fly
-            ? -0.32
-            : s > 0
-              ? -1.17
-              : -0.77
-          : -Math.max(0, -s * Math.cos(stride)) * 0.99 * run -
-              0.05 -
-              r.land * 2,
+        air ? (fly ? -0.32 : s > 0 ? -1.17 + carry * 0.6 : -0.77) : knee,
       );
-      const arm = s > 0 && (r.rope || fight.shot > 0.06 || attack >= 0);
+      const arm = s > 0 && (r.rope || shooting || attack >= 0);
       pose(
         "arm" + k,
         g.finale
           ? 1.52
           : arm
             ? r.rope
-              ? 2.3
-              : 1.4
+              ? 2.49
+              : 1.46 + recoil * 0.16
             : fly
               ? -0.2
               : air
-                ? 0.25
+                ? 0.25 - carry * 0.54
                 : -cycle * 0.74 - 0.14,
         attack >= 0 && s > 0 ? 1.1 - attack * 7 : 0,
-        s * (arm ? 0.1 : fly ? 1.42 : air ? 0.88 : 0.16),
+        s * (arm ? 0.1 : fly ? 1.42 : air ? 0.88 + carry * 0.29 : 0.16),
       );
       pose("fore" + k, arm ? 0.17 : air ? 0.2 : 0.23 + run * 0.86);
       joints["wing" + k].visible = r.wings || g.s.skills.includes("Cable");

@@ -18,7 +18,9 @@ export class Chase extends PerspectiveCamera {
         .add(new V(0, 1.39, 0))
         .addScaledVector(flat(k.yaw + Math.PI / 2), offset);
     target.addScaledVector(player.v, 0.023);
-    this.chasePoint.lerp(target, this.smooth ? 1 - Math.exp(-18 * t) : 1);
+    // Respawns and trial restarts are teleports, not high-speed camera moves.
+    const snap = !this.smooth || this.chasePoint.distanceToSquared(target) > 81;
+    this.chasePoint.lerp(target, snap ? 1 : 1 - Math.exp(-18 * t));
     this.smooth = true;
     const boom = 4.35 + clamp((player.speed - 7) * 0.07, 0, 0.94);
     const end = this.chasePoint.clone().addScaledVector(dir, -boom);

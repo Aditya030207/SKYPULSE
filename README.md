@@ -7,7 +7,7 @@ Three.js renders the world. Jolt Physics runs at 120 Hz for character collisions
 
 Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`, `npm run dev`. Use `npm test`, `npm run build`, `npm run preview` and `npm run browser` with the preview running. Serve the contents of dist on static HTTP(S) hosting. No backend or accounts. Before submission test anonymously in a fresh browser profile.
 
-WASD move, hold Z to walk, mouse aim, Space jump twice or hold to glide with wings, Shift sprint or air dash, E latch/release, left blade, right shoot, Q ability, F use, Tab gear, Esc pause. Move to refill Pulse.
+WASD move, hold Z to walk, mouse aim, Space jump twice or hold to glide with wings, Shift sprint or air dash, E latch/release, left blade, right shoot, R toggle target lock, Q ability, F use, Tab gear, Esc pause. Move to refill Pulse.
 
 Design, status, limitations, evidence and credits live in docs and evidence. Reference boards supplied with this project are design targets.
 
@@ -17,7 +17,7 @@ Open **SKYPULSE.html** directly in a desktop browser, or visit the Vite preview 
 ## First flight
 Use Level Select to see the campaign and return to unlocked levels. Replaying replaces the current checkpoint and keeps collected gear, best times and unlocked routes.
 
-Run toward the gold marker. Aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release W to brake in air. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Land beside the beacon and press F. Hold the right mouse button while facing enemies. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New Game asks before replacing your slot.
+Run toward the gold marker. Aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release movement over solid ground to brake as you descend. A cyan circle shows the landing surface below you. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Tap F beside the beacon as you land. The game remembers a tap up to 0.34 seconds before touchdown. Hold the right mouse button to fire. R toggles target lock and E releases it when grappling. Nearby threats take priority over distant drones. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New Game asks before replacing your slot.
 
 ## Rebuild and verify
 - Run `npm run portable` to build dist and regenerate the self-contained file. Run `PORTABLE=1 npm run campaign` to play through it in Chrome with networking disabled.
