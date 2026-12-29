@@ -9,7 +9,23 @@ Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`,
 
 ## Open World · The Nine Isles
 
-Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 inter-island bridges, 44 elevated walkways and 3,693 fixed grapple points. Nearby residents walk the streets, airships circle the towers and machines guard the roofs. Find 45 seals and deliver nine letters. The map lets you return to a gate or go to street level.
+Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 inter-island bridges, 44 elevated walkways and 3,693 fixed grapple points. The nine districts have 144 residents each. Neighbours walk at street and roof level, airships circle the towers and machines guard the roofs. Only residents within 92 metres in the current district are drawn. Find 45 seals and deliver nine letters. Press F to ask the local guide about the district. Tab opens the map. Choose a district, go to street level or use **Track beast** to start 16 metres from a surviving creature. The red dots on your radar mark these creatures and the mint diamond marks the guide.
+
+| District | Landmark | Guide | Creature | Encounters |
+|---|---|---|---|---|
+| Mistwatch | Beacon piers | Sena | Fog ray | 1 |
+| Starfall Abbey | Astral orrery | Elio | Moon moth | 2 |
+| Copper Reach | Wind foundries | Juno | Copper scarab | 2 |
+| Verdant Court | Hanging groves | Neve | Briar stag | 1 |
+| High Aurel | Sun court | Idris | Crown gryphon | 1 |
+| Dawnmarket | Silk bazaars | Meera | Silk viper | 2 |
+| Blackglass | Obsidian needles | Rune | Shard drake | 3 |
+| Ember Quay | Kiln district | Bran | Cinder hound | 2 |
+| Rosewater | Lotus baths | Sora | Lotus wisp | 1 |
+
+Drag the hero in the selection screen to inspect the gear. Toggle the visor and switch between portrait and full body. The visor lowers during play.
+
+### Open World controls
 
 | Input | Action |
 |---|---|
@@ -24,9 +40,13 @@ Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its 
 
 Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. Reduced motion disables the speed streaks, camera tilt, speed zoom and release roll.
 
-Walk into a wall to climb. A fast approach gives a stronger first push up the wall. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
+Walk into a wall to climb. A fast approach gives a stronger first push up the wall. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a beast grants 90 XP once, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
 
-Use `node scripts/realm.mjs` to check the production preview. Add `PORTABLE=1` for the standalone build with networking disabled. The Blender generator in assets-source/runner.py builds Lyra by default. Pass `-- --cael` after the script path for Cael. Hair and scarf movement run in src/art/wind.ts.
+The grapple uses a powered reel. Holding a movement direction adds steering and lift. With movement released the cable only constrains the outward motion. A wall hit releases it before the climb begins.
+
+Three.js draws the hero meshes with environment reflections and approximate skin scattering. Hair guides and both scarf tails use a pinned 90 Hz strand simulation. The three higher graphics presets add film grain and Open World fog sampled along camera rays. The lowest preset uses distance fog and skips the extra rendering pass.
+
+Use `node scripts/realm.mjs` and `node scripts/districts.mjs` to check the production preview. Add `PORTABLE=1` for the standalone build with networking disabled. The Blender generator in assets-source/runner.py builds Lyra by default. Pass `-- --cael` after the script path for Cael. Hair and scarf movement run in src/art/wind.ts.
 
 ## Campaign controls
 

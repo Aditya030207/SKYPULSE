@@ -1,6 +1,8 @@
+import { customs } from "./customs";
+import { landmark } from "./landmarks";
 import * as T from "three";
 import { V } from "../game/movement";
-import { hues, half, rng, span, type Kingdom } from "./kingdom";
+import { half, rng, span, type Kingdom } from "./kingdom";
 import { foliage, stone } from "./materials";
 import { glow, TAU, noise } from "../art/mesh";
 import { waterfall } from "../art/world";
@@ -166,7 +168,8 @@ export function capital(map: Kingdom, scene: T.Scene) {
   }
   for (const d of map.districts) {
     const { x, z, id } = d,
-      roof = hues[id];
+      local = customs[id],
+      roof = local.roof;
     add(box, stonework.plaza, 0xcebcaa, x, -0.32, z, half * 2, 0.64, half * 2);
     add(box, brick, 0x584855, x, -19, z, half * 2 - 2, 36, half * 2 - 2);
     for (const s of [-1, 1])
@@ -189,7 +192,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
             0.12 * r(),
           );
           add(rock, brick, 0x557044, X, -5, Z, 15, 5, 15, 0, r());
-          if (i % 4 === 1) tree(X, Z, 5 + r() * 5, 0x385f46);
+          if (i % 4 === 1) tree(X, Z, 5 + r() * 5, local.tree);
         }
         for (let t = -4; t <= 4; t++) {
           const a = j ? 44 * t : 6 * s,
@@ -256,7 +259,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       for (let j = 0; j < 6; j++) {
         const px = x + sign * (10 + j * 4.7),
           pz = z + 32;
-        tree(px, pz, 6 + r() * 5, j % 2 ? 0x5a8832 : 0x355438);
+        tree(px, pz, 6 + r() * 5, j % 2 ? local.tree : 0x355438);
         add(drum, stonework.slate, cream, px, 0.32, pz, 1.6, 0.64, 1.6);
         add(drum, metal, gold, px, 0.61, pz, 1.71, 0.09, 1.71);
         for (let q = 0; q < 12; q++)
@@ -377,23 +380,114 @@ export function capital(map: Kingdom, scene: T.Scene) {
         { x: X, y: H, z: Z } = b.p,
         w = b.w * 2,
         l = b.d * 2;
-      const wall =
+      const masonry =
         h.style >= 6
           ? 0xfffaff
           : [0xfff2d4, 0xdeb9a2, 0xfff8ee, 0xbcadad, 0xf2d8ba][
               Math.floor(r() * 5)
             ];
-      const tile =
+      const paint =
         h.style >= 6
           ? 0x233e58
           : r() < 0.48
             ? roof
             : [0x3a536a, 0x526674, 0x6f4750, 0x2f5452][Math.floor(4 * r())];
       const palace = h.style === 7;
+      const wall = new T.Color(masonry)
+        .lerp(new T.Color(local.wall), id === 6 ? 0.91 : palace ? 0.87 : 0.64)
+        .getHex();
+      const tile = new T.Color(paint)
+        .lerp(new T.Color(roof), h.style >= 6 ? 1 : 0.78)
+        .getHex();
+      // Local crafts repeat along the streets beneath the tallest spires.
+      if (h.style < 6)
+        for (const sign of [-1, 1]) {
+          const sx = X + sign * (w * 0.5 - 0.98),
+            front = Z + l * 0.5 + 0.62;
+          add(box, metal, tile, sx, H * 0.49, front, 1.18, H * 0.95, 0.53);
+          add(
+            box,
+            metal,
+            id === 6 ? local.trim : gold,
+            sx,
+            H * 0.52,
+            front + 0.315,
+            0.15,
+            H * 0.87,
+            0.14,
+          );
+          if (id === 3 || id === 8) {
+            for (let j = 0; j < 6; j++) {
+              const q = 2.4 + ((j * 7 + Math.floor(H)) % 6);
+              add(
+                spire,
+                brick,
+                j % 2 ? local.tree : 0x598233,
+                sx - sign * j * 0.76,
+                H - q * 0.5,
+                front,
+                0.68,
+                q,
+                0.87,
+                Math.PI,
+              );
+            }
+          } else if (id === 5 || id === 1 || id === 4) {
+            add(
+              box,
+              brick,
+              tile,
+              sx - sign * 2,
+              H * 0.69,
+              front,
+              2.32,
+              H * 0.38,
+              0.26,
+            );
+            add(
+              box,
+              metal,
+              local.trim,
+              sx - sign * 2,
+              H * 0.75,
+              front + 0.19,
+              1.45,
+              1.45,
+              0.2,
+              0,
+              0,
+              0.785,
+            );
+          } else if (id === 6 || id === 7) {
+            add(
+              box,
+              light,
+              local.trim,
+              sx - sign * 1.6,
+              H * 0.64,
+              front,
+              0.265,
+              H * 0.58,
+              0.2,
+            );
+          } else {
+            add(
+              drum,
+              metal,
+              id === 0 ? cream : brass,
+              sx - sign * 1.4,
+              H * 0.47,
+              front,
+              0.56,
+              H * 0.89,
+              0.57,
+            );
+          }
+        }
       add(
         box,
         palace ? stonework.slate : stonework.facade,
-        palace ? 0xf7eacb : wall,
+        wall,
         X,
         H / 2,
         Z,
@@ -597,7 +691,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
         add(
           orb,
           light,
-          0x73ffff,
+          local.trim,
           X,
           H * 0.63,
           Z + l * 0.5 + 2.3,
@@ -605,7 +699,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
           2.45,
           1.32,
         );
-        const lum = glow(0x37ffff, 22);
+        const lum = glow(local.trim, 22);
         lum.position.set(X, H * 0.63, Z + l * 0.5 + 4);
         scene.add(lum);
       }
@@ -636,7 +730,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
               X + 4.85 * sign,
               Z + 5 - j * 2.01,
               2.9 + 0.7 * r(),
-              0x41724c,
+              local.tree,
               H + 0.28,
             );
         }
@@ -660,7 +754,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
           }
         add(drum, metal, gold, X, H + 0.047, Z - 4.77, 2.07, 0.006, 2.07);
         add(drum, brick, ink, X, H + 0.053, Z - 4.77, 1.85, 0.006, 1.85);
-        add(drum, light, 0x6feef6, X, H + 0.059, Z - 4.77, 1.52, 0.006, 1.52);
+        add(drum, light, local.trim, X, H + 0.059, Z - 4.77, 1.52, 0.006, 1.52);
         add(drum, brick, ink, X, H + 0.065, Z - 4.77, 1.44, 0.006, 1.44);
       }
       add(box, stonework.slate, tile, X, H - 0.27, Z, w + 0.7, 0.55, l + 0.7);
@@ -704,6 +798,117 @@ export function capital(map: Kingdom, scene: T.Scene) {
             add(drum, brick, cream, ax, H * 0.53, az, 1.22, H * 1.07, 1.22);
             add(spire, metal, tile, ax, H * 1.065 + 3.45, az, 1.65, 7, 1.65);
             add(spire, metal, gold, ax, H * 1.065 + 6.85, az, 0.4, 2, 0.4);
+          }
+        }
+        // The east and west faces frame the long avenues. Quarter colours
+        // and hanging lamps stay visible at walking height as well.
+        if (Math.abs(X - x) < 30 && Math.abs(Z - z) > 44) {
+          const px = X + sign * (w * 0.5 + 0.21);
+          add(box, metal, tile, px, 1.26, Z, 0.44, 2.52, l * 0.875);
+          add(box, metal, gold, px, 2.47, Z, 0.5, 0.14, l * 0.89);
+          for (const u of [-1, 1]) {
+            const pz = Z + u * l * 0.32;
+            add(box, metal, brass, px + sign * 1.35, 7.91, pz, 3.1, 0.13, 0.13);
+            add(
+              box,
+              brick,
+              roof,
+              px + sign * 1.46,
+              6.36,
+              pz,
+              1.64,
+              3.02,
+              0.084,
+            );
+            add(
+              box,
+              metal,
+              local.trim,
+              px + sign * 1.46,
+              6.45,
+              pz,
+              0.68,
+              0.68,
+              0.13,
+              0,
+              0,
+              0.785,
+            );
+            add(box, metal, gold, px + sign * 1.46, 5.11, pz, 1.68, 0.12, 0.12);
+            add(
+              drum,
+              metal,
+              brass,
+              px + sign * 2.76,
+              7.34,
+              pz,
+              0.037,
+              1.15,
+              0.037,
+            );
+            add(
+              orb,
+              light,
+              local.trim,
+              px + sign * 2.76,
+              6.78,
+              pz,
+              0.28,
+              0.49,
+              0.28,
+            );
+            for (let a = -2; a <= 2; a++) {
+              add(
+                box,
+                brick,
+                a % 2 ? local.wall : roof,
+                px + sign * 0.62,
+                3.36,
+                pz + a * 0.97,
+                1.77,
+                0.18,
+                0.99,
+                0,
+                0,
+                -sign * 0.28,
+              );
+              add(
+                box,
+                metal,
+                gold,
+                px + sign * 1.46,
+                3.07,
+                pz + a * 0.97,
+                0.14,
+                0.27,
+                0.99,
+              );
+            }
+          }
+          for (let n = -3; n <= 3; n++) {
+            add(
+              box,
+              brick,
+              local.wall,
+              px + sign * 0.24,
+              1.34,
+              Z + n * 2,
+              0.16,
+              1.45,
+              1.45,
+            );
+            add(
+              box,
+              metal,
+              roof,
+              px + sign * 0.34,
+              1.34,
+              Z + n * 2,
+              0.071,
+              0.79,
+              0.79,
+              0.785,
+            );
           }
         }
         // Scalloped shop awnings and lanterns face the pedestrian lanes.
@@ -816,9 +1021,269 @@ export function capital(map: Kingdom, scene: T.Scene) {
           );
         }
         add(drum, metal, gold, X, high - 0.17, Z, R * 1.19, 0.56, R * 1.19);
-        if (h.style === 1 || h.style === 7)
+        const landmarkSite =
+          palace || (Math.abs(X - x) === 22 && Z - z === 110);
+        if (landmarkSite && id !== 3 && (palace || id !== 4))
+          animation.push(landmark(scene, id, X, high, Z, palace));
+        // Vary the silhouette from street to skyline, leaving the walkable
+        // strip and the terrace around every central lantern unobstructed.
+        if (id === 0 || id === 2 || id === 7) {
+          const stack = id === 7;
+          for (let j = 0; j < 3; j++) {
+            const radius = R * (1.16 - 0.14 * j);
+            add(
+              drum,
+              metal,
+              j === 1 ? tile : gold,
+              X,
+              high + 2.7 * j,
+              Z,
+              radius,
+              0.51,
+              radius,
+            );
+            add(
+              drum,
+              j === 1 && id !== 2 ? light : brick,
+              j === 1 ? local.trim : tile,
+              X,
+              high + 1.34 + 2.7 * j,
+              Z,
+              radius * 0.76,
+              2.64,
+              radius * 0.76,
+            );
+          }
+          if (stack) {
+            for (let j = 0; j < 3; j++) {
+              const y = high + 4.4 + j * 1.17;
+              const px = X + (j - 1) * R * 0.54;
+              add(drum, brick, 0x462737, px, y, Z, R * 0.22, 9, R * 0.22);
+              add(drum, metal, brass, px, y + 4.5, Z, R * 0.27, 0.88, R * 0.27);
+              add(
+                spire,
+                light,
+                j === 1 ? 0xffce5d : local.trim,
+                px,
+                y + 5.8,
+                Z,
+                R * 0.21,
+                2.28,
+                R * 0.21,
+                0,
+                0,
+                -0.11,
+              );
+            }
+          } else add(spire, metal, tile, X, high + 9, Z, R, 3.75, R);
+        } else if (id === 3) {
+          const scale = palace ? 3.23 : 1;
+          add(
+            drum,
+            brick,
+            0x6f4630,
+            X,
+            high + 4 * scale,
+            Z,
+            1.95 * scale,
+            8.3 * scale,
+            1.95 * scale,
+          );
+          for (let i = 0; i < 10; i++) {
+            const a = (TAU * i) / 10,
+              q = scale * (4.5 + 2.5 * Math.sin(i * 27) ** 2),
+              px = X + q * Math.cos(a),
+              pz = Z + q * Math.sin(a),
+              Y = high + scale * (7 + 2.9 * Math.cos(i * 17));
+            add(
+              drum,
+              brick,
+              0x714524,
+              (X + px) / 2,
+              Y - 2 * scale,
+              (Z + pz) / 2,
+              0.62 * scale,
+              9.5 * scale,
+              0.62 * scale,
+              0,
+              -a,
+              -0.95,
+            );
+            add(
+              crown,
+              brick,
+              i % 2 ? local.tree : 0x8ab738,
+              px,
+              Y,
+              pz,
+              scale * 4.1,
+              scale * 2.17,
+              scale * 3.9,
+              0,
+              a,
+            );
+            for (let j = 0; j < 10; j++) {
+              const u = j * 2.4 + i;
+              const xx = px + 3.4 * scale * Math.sin(u),
+                zz = pz + scale * 3.2 * Math.cos(u);
+              const tint = j % 3 ? 0x4f8c39 : 0xb6c651;
+              add(
+                leafCard,
+                leaves,
+                tint,
+                xx,
+                Y + scale * Math.sin(j * 0.9),
+                zz,
+                5.41 * scale,
+                4.6 * scale,
+                1,
+                -0.3,
+                u,
+                0.9,
+              );
+              if (j % 3 === 0)
+                add(
+                  crown,
+                  brick,
+                  tint,
+                  xx,
+                  Y + 0.8 * scale,
+                  zz,
+                  2.4 * scale,
+                  1.56 * scale,
+                  2.19 * scale,
+                  0.1,
+                  u,
+                  0.18,
+                );
+            }
+            for (let j = 0; j < 3; j++) {
+              const length = scale * (2 + ((i + j) % 5));
+              add(
+                spire,
+                brick,
+                j === 1 ? 0x6da133 : 0x30654e,
+                px + j - 1,
+                Y - length * 0.6,
+                pz + 3 * scale,
+                0.54 * scale,
+                length,
+                0.47 * scale,
+                3.14,
+              );
+            }
+          }
+        } else if (id === 5) {
+          const h = palace ? 5 : 3;
+          for (let i = 0; i < h; i++) {
+            const dx = R * (1.73 - i * 0.224);
+            add(
+              spire,
+              metal,
+              i % 2 ? 0xce5349 : tile,
+              X,
+              high + i * 3.16 + 1.79,
+              Z,
+              dx,
+              4.96,
+              dx,
+            );
+            add(drum, metal, gold, X, high + i * 3.16 - 0.59, Z, dx, 0.41, dx);
+            for (let j = 0; j < 6; j++) {
+              const a = (j * TAU) / 6;
+              add(
+                orb,
+                light,
+                j % 2 ? local.trim : 0xffce53,
+                X + dx * Math.sin(a),
+                high + i * 3.16 - 1.4,
+                Z + dx * Math.cos(a),
+                0.34,
+                0.65,
+                0.34,
+              );
+            }
+          }
+        } else if (id === 6) {
+          for (let i = -2; i <= 2; i++) {
+            const h = (palace ? 30 : 13) / (Math.abs(i) * 0.55 + 1);
+            const px = X + i * R * 0.49,
+              theta = -i * 0.16;
+            add(
+              spire,
+              metal,
+              i % 2 ? 0x544185 : tile,
+              px,
+              high + h / 2 - 1,
+              Z,
+              R * 0.62,
+              h,
+              R * 0.77,
+              0,
+              0,
+              theta,
+            );
+            add(
+              spire,
+              light,
+              local.trim,
+              px,
+              high + h / 2,
+              Z + R * 0.46,
+              0.21,
+              h,
+              0.14,
+              0,
+              0,
+              theta,
+            );
+          }
+        } else if (id === 8) {
+          for (let i = 0; i < 10; i++) {
+            const a = (TAU * i) / 10,
+              dx = palace ? 11 : 4.29;
+            add(
+              orb,
+              metal,
+              i % 2 ? 0xed8493 : tile,
+              X + dx * Math.cos(a),
+              high + 4,
+              Z + dx * Math.sin(a),
+              dx * 0.41,
+              dx * 1.31,
+              dx * 0.53,
+              0,
+              -a,
+              -0.62,
+            );
+          }
+          add(
+            orb,
+            metal,
+            0xffd2cb,
+            X,
+            high + 3.5,
+            Z,
+            R * 1.11,
+            R * 1.57,
+            R * 1.11,
+          );
+        } else if (id === 1 || h.style === 1 || palace) {
           add(orb, metal, tile, X, high, Z, R * 1.1, R * 1.26, R * 1.1);
-        else
+          if (id === 1)
+            for (let j = 0; j < 3; j++)
+              add(
+                drum,
+                metal,
+                gold,
+                X,
+                high + j * 1.4,
+                Z,
+                R * (1.126 - 0.071 * j),
+                0.17,
+                R * (1.126 - 0.071 * j),
+              );
+        } else
           add(
             spire,
             metal,
@@ -830,14 +1295,17 @@ export function capital(map: Kingdom, scene: T.Scene) {
             h.roof * 0.38,
             R * 1.19,
           );
-        add(spire, metal, gold, X, H + h.roof, Z, 0.72, 6, 0.72);
-        if (h.style === 7) {
-          add(drum, light, 0x73ffff, X, H + 106, Z, 0.47, 212, 0.47);
-          const g = glow(0x34faff, 30);
+        if (id !== 3 && id !== 7)
+          add(spire, metal, gold, X, H + h.roof, Z, 0.72, 6, 0.72);
+        if (palace) {
+          const g = glow(local.trim, 30);
           g.position.set(X, H + 27, Z);
           scene.add(g);
-          halo(X, H + 33, Z, 36, 0.17);
-          halo(X, H + 43, Z, 21, -0.27);
+          if (id === 4) {
+            add(drum, light, 0x73ffff, X, H + 106, Z, 0.47, 212, 0.47);
+            halo(X, H + 33, Z, 36, 0.17);
+            halo(X, H + 43, Z, 21, -0.27);
+          }
         }
       } else if (h.style !== 6) {
         if (h.style === 3 || h.style === 2) {
@@ -977,7 +1445,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       add(
         box,
         stonework.facade,
-        0xbbb2ba,
+        local.wall,
         b.p.x,
         b.p.y / 2,
         b.p.z,

@@ -1,3 +1,4 @@
+import { customs, residentsPerWard } from "./customs";
 import {
   type Gear,
   gear,
@@ -18,19 +19,21 @@ export const heroes = ["Lyra", "Cael"];
 export function selection(view: RealmView) {
   const i = view.g.data.hero;
   return `<section class="choose"><div class="realmLabel">OPEN WORLD &nbsp; / &nbsp; THE NINE ISLES</div>
- <h1>Choose your<br>sky runner</h1>
+ <h1>${heroes[i]}</h1><div class="roleLabel">${i ? "The storm guard" : "The sky courier"}</div>
  <div class="twins">${heroes.map((n, j) => `<button data-do="pick:${j}" class="${i === j ? "chosen" : ""}">${n}<small>${j ? "Male" : "Female"}</small></button>`).join("")}</div>
- <p>Hold ${display(view.world.settings.bindings.grapple)} to swing and release to launch. Run into a wall to climb. Your campaign save stays separate.</p>
+ <p>Hold ${display(view.world.settings.bindings.grapple)} to swing. Release to launch. Both runners share your progress and equipment.</p>
  <button class="enter" data-do="roam">Enter kingdom &nbsp; ↗</button>
- <button data-do="leave" class="realmBack">← &nbsp; Main menu</button></section>`;
+ <button data-do="leave" class="realmBack">← &nbsp; Main menu</button></section>
+ <div class="modelTurn" aria-label="Drag to rotate the runner"></div>
+ <div class="inspect"><button data-do="turn">↻ Rotate</button><button data-do="lens">${view.portrait.zoom ? "Full body" : "Portrait"}</button><button data-do="visor">Visor ${view.portrait.visor ? "up" : "down"}</button></div>`;
 }
 export function atlas(view: RealmView) {
   const { data, district } = view.g;
   return `<section class="panel wide"><div class="realmLabel">AUREL &nbsp; / &nbsp; ${data.visits.length} OF 9 DISTRICTS &nbsp; · &nbsp; ${data.seals.length} / 45 SEALS &nbsp; · &nbsp; ${data.letters.length} / 9 LETTERS</div>
  <h1>The Nine Isles</h1>
- <div class="isles">${names.map((n, i) => `<button class="chip ${i === district.id ? "active" : ""}" data-do="travel:${i}"><span>${n}<small>${i === data.delivery ? "Deliver here" : i === district.id ? "You are here" : data.visits.includes(i) ? "Visited" : "Sky gate"}</small></span><b>◇ ${data.seals.filter((x) => Math.floor(x / 5) === i).length}/5</b></button>`).join("")}</div>
- <p>Choose a district to travel to its launch tower. Find the amber seals on the roofs or talk to a resident for a delivery.</p>
- <div class="twins"><button data-do="roam">Resume</button><button data-do="forge">Armory</button><button data-do="street">Street level</button><button data-do="choose">Change hero</button><button data-do="leave">Main menu</button></div></section>`;
+ <div class="isles">${names.map((n, i) => `<button class="chip ${i === district.id ? "active" : ""}" data-do="travel:${i}"><span>${n}<small>${i === data.delivery ? "Deliver here" : customs[i].landmark}</small></span><b>◇ ${data.seals.filter((x) => Math.floor(x / 5) === i).length}/5</b></button>`).join("")}</div>
+ <p>${names[district.id]} · ${customs[district.id].trade} ${customs[district.id].resident} at the gate &nbsp; / &nbsp; ${view.g.wildlife.length} ${customs[district.id].beast} encounters left</p>
+ <div class="twins"><button data-do="roam">Resume</button><button data-do="forge">Armory</button><button data-do="street">Street level</button><button data-do="hunt" ${view.g.wildlife.length ? "" : "disabled"}>${view.g.wildlife.length ? "Track beast" : "Hunt clear"}</button><button data-do="choose">Change hero</button><button data-do="leave">Main menu</button></div></section>`;
 }
 export function compass(view: RealmView, k: Keys) {
   const g = view.g,
@@ -77,7 +80,13 @@ export function compass(view: RealmView, k: Keys) {
     if (!data.seals.includes(d.id * 5 + j))
       dots += pin(d.seals[j].x, d.seals[j].z, "amber");
   for (const n of g.active)
-    if (n.p.distanceTo(p) < 55) dots += pin(n.p.x, n.p.z, "citizen");
+    if (n.p.distanceTo(p) < 55)
+      dots += pin(
+        n.p.x,
+        n.p.z,
+        n.id % residentsPerWard === 80 ? "guide" : "citizen",
+      );
+  for (const m of g.wildlife) dots += pin(m.p.x, m.p.z, "beast");
   let goal = "";
   if (target) {
     const dir = target.clone().sub(p),
@@ -95,49 +104,53 @@ export function compass(view: RealmView, k: Keys) {
       goal = `<div class="sealMark" style="left:${left}%;top:${top}%"><b>${left === range ? "‹" : left === 100 - range ? "›" : "◇"}</b> ${title} ${Math.round(distance)} m</div>`;
   }
   const enemy = g.fight.enemies.some((m) => m.p.distanceTo(p) < 28);
-  const hint = g.nearby
-    ? key("use") + " Talk · " + g.nearby.name + " / " + g.nearby.job
-    : r.rope
-      ? g.shotProgress < 1
-        ? "Firing grapple"
-        : "Release " + key("grapple") + " to launch"
-      : enemy && !g.dive && !r.glide && (g.cityTime > 6 || r.ground !== d.gate)
-        ? key("blade") +
-          " Blade &nbsp; " +
-          key("shoot") +
-          " Light &nbsp; " +
-          key("track") +
-          " Lock &nbsp; " +
-          key("dodge") +
-          " Dash"
-        : r.wall
-          ? "Wall run &nbsp; " + key("jump") + " Kick off"
-          : g.dive
-            ? "Diving &nbsp; " + key("grapple") + " Catch a line"
-            : r.glide
-              ? "Gliding &nbsp; · &nbsp; Release " + key("jump") + " to drop"
-              : !r.ground
-                ? key("grapple") +
-                  " Swing &nbsp; " +
-                  key("power") +
-                  " Dive &nbsp; " +
-                  key("jump") +
-                  " Glide"
-                : g.cityTime < 16
-                  ? key("forward") +
-                    " + " +
-                    key("grapple") +
-                    " Hold to swing &nbsp; " +
-                    key("jump") +
-                    " Jump &nbsp; " +
-                    key("sprint") +
-                    " Sprint"
-                  : key("grapple") +
+  const hint =
+    !enemy && !r.rope && g.nearby
+      ? key("use") + " Talk · " + g.nearby.name + " / " + g.nearby.job
+      : r.rope
+        ? g.shotProgress < 1
+          ? "Firing grapple"
+          : "Release " + key("grapple") + " to launch"
+        : enemy &&
+            !g.dive &&
+            !r.glide &&
+            (g.cityTime > 6 || r.ground !== d.gate)
+          ? key("blade") +
+            " Blade &nbsp; " +
+            key("shoot") +
+            " Light &nbsp; " +
+            key("track") +
+            " Lock &nbsp; " +
+            key("dodge") +
+            " Dash"
+          : r.wall
+            ? "Wall run &nbsp; " + key("jump") + " Kick off"
+            : g.dive
+              ? "Diving &nbsp; " + key("grapple") + " Catch a line"
+              : r.glide
+                ? "Gliding &nbsp; · &nbsp; Release " + key("jump") + " to drop"
+                : !r.ground
+                  ? key("grapple") +
                     " Swing &nbsp; " +
-                    key("dodge") +
-                    " Air dash &nbsp; " +
-                    key("gear") +
-                    " Map";
+                    key("power") +
+                    " Dive &nbsp; " +
+                    key("jump") +
+                    " Glide"
+                  : g.cityTime < 16
+                    ? key("forward") +
+                      " + " +
+                      key("grapple") +
+                      " Hold to swing &nbsp; " +
+                      key("jump") +
+                      " Jump &nbsp; " +
+                      key("sprint") +
+                      " Sprint"
+                    : key("grapple") +
+                      " Swing &nbsp; " +
+                      key("dodge") +
+                      " Air dash &nbsp; " +
+                      key("gear") +
+                      " Map";
   return `<div class="explore">${combatHud(view)}<div class="radar"><div style="transform:rotate(${-k.yaw}rad)">${dots}</div><em>▲</em></div><div class="place"><strong>${names[d.id]}</strong><small>${key("gear")} Map &nbsp; ◇ ${data.seals.length} / 45</small></div><div class="velocity">${Math.round(g.speed * 3.6)} <small>KM/H &nbsp; · &nbsp; ${Math.round(p.y)} M</small></div>${goal}<div class="flightKeys">${hint}</div>${g.ttl > 0 ? '<div class="dispatch">' + g.notice + "</div>" : ""}</div>`;
 }
 
@@ -168,7 +181,7 @@ function combatHud(view: RealmView) {
   for (const m of f.enemies) {
     if (m.p.distanceTo(g.r.p) > 43) continue;
     const q = m.p.clone();
-    q.y += m.radius + 0.59;
+    q.y += m.radius + (m.species ? 1.14 : 0.59);
     q.project(view.camera);
     if (q.z > 1 || Math.abs(q.x) > 0.89 || Math.abs(q.y) > 0.81) continue;
     html +=
@@ -177,7 +190,9 @@ function combatHud(view: RealmView) {
       "%;top:" +
       (50 - q.y * 50) +
       '%">' +
-      (m.phase === "alert" ? "DODGE" : m === f.focus ? "◆ " + m.kind : m.kind) +
+      (m.phase === "alert"
+        ? "DODGE"
+        : (m === f.focus ? "◆ " : "") + (m.species ?? m.kind)) +
       '<div><i style="width:' +
       (100 * m.hp) / m.max +
       '%"></i></div></div>';

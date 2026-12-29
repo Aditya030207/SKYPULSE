@@ -1,3 +1,4 @@
+import { scatter, cornea } from "./skin";
 import { skins } from "../realm/loadout";
 import { handGear } from "../realm/effects";
 import { streamers } from "./wind";
@@ -7,9 +8,9 @@ import { clamp } from "../game/movement";
 import type { Journey } from "../realm/journey";
 import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
-export async function character(male = false) {
+export async function character(male = false, sky?: T.Texture) {
   const { scene } = await new GLTFLoader().loadAsync(
-    male ? "./assets/cael.glb?rig=3" : "./assets/runner.glb?rig=3",
+    male ? "./assets/cael.glb?rig=4" : "./assets/runner.glb?rig=4",
   );
   const materials = new Map<string, T.MeshStandardMaterial>();
   const joints: Record<string, T.Object3D> = {},
@@ -22,13 +23,60 @@ export async function character(male = false) {
       const m = o.material as T.MeshStandardMaterial;
       materials.set(m.name, m);
       if (m.name === "plate") plates.add(m);
-      if (m.name !== "energy") {
+      if (
+        sky &&
+        ["rivet", "chrome", "lens", "trim", "plate", "gold"].includes(m.name)
+      ) {
+        m.envMap = sky;
+        m.envMapIntensity = m.name === "lens" ? 1.84 : 0.68;
+      }
+      if (m.name === "skin") scatter(m);
+      if (m.name === "lip") m.roughness = 0.48;
+      if (["whites", "iris"].includes(m.name)) cornea(m, sky);
+      if (m.name === "catchlight") m.emissive.set(0xfffcef);
+      if (m.name === "lens") {
+        m.side = T.DoubleSide;
+        m.roughness = 0.145;
+      }
+      if (
+        [
+          "trim",
+          "linen",
+          "denim",
+          "hide",
+          "suit",
+          "plate",
+          "cloth",
+          "gold",
+        ].includes(m.name)
+      ) {
         m.map = noise;
         m.bumpMap = noise;
         m.bumpScale = 0.0014;
       }
-      if (["suit", "linen", "hide", "cloth"].includes(m.name))
+      if (["suit", "linen", "hide", "cloth"].includes(m.name)) {
         m.roughness = 0.8;
+        // Object-space weave stays fixed to the rigid joint, including
+        // unwrapped panels. Fade fibres out below a pixel to avoid moiré.
+        m.onBeforeCompile = (shader) => {
+          shader.vertexShader =
+            "varying vec3 weave;\n" +
+            shader.vertexShader.replace(
+              "#include <begin_vertex>",
+              "#include <begin_vertex>\nweave=position;",
+            );
+          shader.fragmentShader =
+            "varying vec3 weave;\n" +
+            shader.fragmentShader.replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+            vec2 loom = vec2(weave.x+.51*weave.z,weave.y+.35*weave.z)*950.;
+            float thread = sin(loom.x+loom.y)*cos(loom.y-loom.x);
+            float fade=1.-smoothstep(1.,3.2,length(fwidth(loom)));
+            diffuseColor.rgb *= 1.+.115*thread*fade;`,
+            );
+        };
+      }
     }
   });
   const core = glow(0x00fbff, 0.56);
@@ -87,12 +135,18 @@ export async function character(male = false) {
     const landing = clamp(r.land / 0.25, 0, 1);
     const shooting = fight.shot > 0 || !!fight.focus;
     const recoil = clamp((fight.shot - 0.12) / 0.09, 0, 1);
+    const idle = air || shooting || fight.slash > 0 ? 0 : 1 - run;
+    const shift = idle * (0.78 + 0.22 * sin(time * 1.6));
     const heel = Math.abs(sin(stride));
     spread += ((r.glide ? 1 : 0) - spread) * (1 - Math.exp(-t * 10));
     const swing = sin(stride) * run,
       attack = fight.slash
         ? (fight.combo === 2 ? 0.44 : 0.29) - fight.slash
         : -1;
+    joints.hips.position.x = 0.024 * shift + 0.017 * swing * (1 - leap);
+    joints.chest.position.y =
+      (joints.chest.userData.rest ??= joints.chest.position.y) +
+      0.006 * idle * sin(time * 2.5);
     joints.hips.position.y =
       0.965 +
       (air ? 0 : (0.018 - 0.074 * heel) * run + 0.008 * sin(time * 4)) -
@@ -111,19 +165,25 @@ export async function character(male = false) {
                 ? -0.23 - carry * 0.68
                 : 0,
       0,
-      r.wall ? 0.57 : -r.bank * (fly ? 0.58 : air ? 0.29 : 0.16),
+      r.wall ? 0.13 : 0.042 * shift - r.bank * (fly ? 0.58 : air ? 0.29 : 0.16),
     );
     pose(
       "chest",
       -0.035 - run * 0.17 - landing * 0.24 + recoil * 0.12,
-      attack >= 0 ? 1.4 - attack * 8 : shooting ? 0.24 : -swing * 0.17,
+      attack >= 0
+        ? 1.4 - attack * 8
+        : shooting
+          ? 0.24
+          : -swing * 0.21 + 0.135 * shift,
+      -0.068 * shift,
     );
     pose(
       "head",
       fly ? 0.85 : r.rope ? 0.64 : air ? 0.13 + carry * 0.55 : run * 0.17,
-      0,
-      0.035 * sin(time * 3),
+      -0.117 * shift + 0.019 * idle * sin(time * 1.3),
+      0.023 * sin(time * 2),
     );
+    pose("goggles", 0);
     wind(r, t, cloth, skin.light, reset);
     for (const s of [-1, 1]) {
       const k = s === 1 ? "R" : "L",
@@ -179,9 +239,25 @@ export async function character(male = false) {
                 ? 0.25 - carry * 0.54
                 : -cycle * 0.74 - 0.14,
         attack >= 0 && s > 0 ? 1.1 - attack * 7 : 0,
-        s * (arm ? 0.1 : fly ? 1.42 : air ? 0.88 + carry * 0.29 : 0.16),
+        s *
+          (arm
+            ? 0.1
+            : fly
+              ? 1.42
+              : air
+                ? 0.88 + carry * 0.29
+                : 0.175 +
+                  idle * (s > 0 ? 0.11 : 0.025) +
+                  0.025 * sin(time * 2.5)),
       );
-      pose("fore" + k, arm ? 0.17 : air ? 0.2 : 0.23 + run * 0.86);
+      pose(
+        "fore" + k,
+        arm
+          ? 0.17
+          : air
+            ? 0.2
+            : 0.23 + run * 0.86 + idle * (s > 0 ? 0.37 : 0.094),
+      );
       joints["wing" + k].visible = r.wings || g.s.skills.includes("Cable");
       pose(
         "wing" + k,

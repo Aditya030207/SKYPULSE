@@ -85,7 +85,10 @@ export class World {
     this.resize();
   }
   async init() {
-    [this.hero, this.models] = await Promise.all([character(), atlas()]);
+    [this.hero, this.models] = await Promise.all([
+      character(false, this.sky),
+      atlas(),
+    ]);
     this.scene.add(this.hero.scene);
   }
   resize() {

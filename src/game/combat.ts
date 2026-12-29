@@ -330,7 +330,11 @@ export class Combat {
     m.cool -= dt;
     m.clock -= dt;
     if (!boss) m.p.addScaledVector(m.base.velocity, dt);
-    if (!boss && !guard)
+    if (
+      !boss &&
+      !guard &&
+      (!m.species || (m.start.y > 1.5 && m.phase !== "charge"))
+    )
       m.p.y = m.base.p.y + m.start.y + Math.sin(t * 2 + m.start.x) * 0.55;
     if (
       dist > (boss ? 47 : 32) ||
@@ -348,7 +352,14 @@ export class Combat {
     }
     if (m.phase === "recover" || m.phase === "charge") {
       if (m.phase === "charge") {
-        m.p.addScaledVector(m.vel, dt);
+        const end = m.p.clone().addScaledVector(m.vel, dt);
+        if (
+          m.species &&
+          (end.y < 0.9 ||
+            r.physics.clearance(m.p, end) < end.distanceTo(m.p) - 0.001)
+        )
+          m.clock = 0;
+        else m.p.copy(end);
         if (dist < 2.2) this.damage(damage, m.p);
       } else {
         m.p.addScaledVector(m.vel, dt);
@@ -369,11 +380,19 @@ export class Combat {
         m.mark.copy(r.chest).addScaledVector(r.v, Math.min(dist / 50, 0.24));
       if (m.clock > 0) return;
       m.hits++;
-      m.cool = delay;
+      m.cool =
+        delay *
+        (m.species === "Cinder hound"
+          ? 0.75
+          : m.species === "Lotus wisp"
+            ? 1.26
+            : 1);
       m.phase = "recover";
       m.clock = guard ? 0.48 : 0.32;
       if (charge) {
-        m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(34);
+        m.vel.copy(m.mark).sub(m.p);
+        if (m.species && m.start.y < 1.5) m.vel.y = 0;
+        m.vel.normalize().multiplyScalar(34);
         m.phase = "charge";
         m.clock = Math.min(0.79, (dist + 3) / 34);
       } else if (guard && dist < 5) {
@@ -383,9 +402,14 @@ export class Combat {
         kind === "Warden" ||
         ((kind === "Guardian" || boss) && m.hits % 2 === 0)
       )
-        this.zone(r.p, damage, kind === "Core" ? 5 : 3.8);
+        this.zone(
+          r.p,
+          damage,
+          kind === "Core" ? 5 : m.species === "Shard drake" ? 4.7 : 3.8,
+        );
       else {
-        for (const a of kind === "Core" ||
+        for (const a of m.species === "Silk viper" ||
+        kind === "Core" ||
         (kind === "Guardian" && m.hp < m.max / 2)
           ? [-0.21, 0, 0.21]
           : [0])
@@ -422,6 +446,7 @@ export class Combat {
         const ahead = r.chest.sub(m.p).setY(0).normalize();
         desired.addScaledVector(new V(-ahead.z, 0, ahead.x), side * speed);
         const home = m.p.clone().sub(m.base.p).setY(0);
+        if (m.species) home.sub(m.start).setY(0);
         if (home.length() > 13) desired.addScaledVector(home, -0.68);
       }
       m.steering.lerp(desired, 1 - Math.exp(-dt * 10));

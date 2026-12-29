@@ -373,7 +373,16 @@ function go(id: string) {
       menu.querySelector(".panel")!.scrollTop = scroll;
       return;
     }
+    if (screen === "choose" && ["turn", "lens", "visor"].includes(cmd)) {
+      const viewer = realm.portrait;
+      if (cmd === "turn") viewer.angle += Math.PI / 2;
+      if (cmd === "lens") viewer.zoom = !viewer.zoom;
+      if (cmd === "visor") viewer.visor = !viewer.visor;
+      page("choose");
+      return;
+    }
     if (cmd === "pick") {
+      realm.portrait.angle = 0;
       g.data.hero = i;
       page("choose");
       return;
@@ -385,6 +394,7 @@ function go(id: string) {
       page("choose");
       return;
     }
+    if (cmd === "hunt") g.track(k);
     if (cmd === "street" || cmd === "travel") {
       g.travel(cmd === "street" ? g.district.id : i, cmd === "street");
       k.yaw = 0;
@@ -534,6 +544,13 @@ onmousedown = (e) => {
 onmouseup = (e) => input("Mouse" + e.button, false);
 oncontextmenu = (e) => e.preventDefault();
 onmousemove = (e) => {
+  if (
+    realm &&
+    screen === "choose" &&
+    e.buttons & 1 &&
+    (e.target as HTMLElement)?.classList?.contains("modelTurn")
+  )
+    realm.portrait.angle += e.movementX * 0.012;
   if (
     screen === "play" &&
     (document.pointerLockElement || realm || e.buttons > 0)

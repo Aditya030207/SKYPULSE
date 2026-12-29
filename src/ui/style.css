@@ -1217,3 +1217,58 @@ kbd {
     padding: 0.8rem 1.2rem;
   }
 }
+.choose h1 {
+  font-size: clamp(52px, 8vw, 146px);
+  margin: 0.09em 0 0.015em;
+  font-style: italic;
+}
+.roleLabel {
+  font: 500 1.15rem var(--cap);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #a5e7ed;
+  margin-bottom: 2rem;
+}
+.modelTurn {
+  position: absolute;
+  inset: 0 0 0 46%;
+  cursor: grab;
+}
+.modelTurn:active {
+  cursor: grabbing;
+}
+.inspect {
+  position: absolute;
+  bottom: 3%;
+  left: 69%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1px;
+  white-space: nowrap;
+}
+.inspect button {
+  background: #071528da;
+  color: #e5faff;
+  padding: 0.66rem 1.1rem;
+  font: 600 0.91rem var(--cap);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid #a8fcff44;
+}
+.inspect button:hover {
+  color: #ffe69d;
+  background: #153451;
+}
+
+.radar .guide,
+.radar .beast {
+  width: 7%;
+  height: 7%;
+  background: #78ffea;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid #102335;
+}
+.radar .beast {
+  background: #ff6859;
+  border-radius: 50%;
+}

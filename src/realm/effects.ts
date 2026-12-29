@@ -1,3 +1,4 @@
+import { bestiary } from "./beasts";
 import { Enemy } from "../game/levels";
 import * as T from "three";
 import type { World } from "../art/world";
@@ -7,12 +8,13 @@ import type { Journey } from "./journey";
 import { weapons } from "./loadout";
 export function combatView(g: Journey, world: World, scene: T.Scene) {
   // Reuse one pool as each district has the same six guardian roles.
-  const actors = g.mobs[0].map((original, i) => {
+  const actors = g.mobs[0].slice(0, 6).map((original, i) => {
     const model = new Enemy(original.id, original.kind, original.base, 0, 0, 0);
     const actor = world.models.enemy(model);
     scene.add(actor.obj);
     return { model, actor, i };
   });
+  const animals = bestiary(scene, g);
   const axis = new V(0, 1, 0);
   const shots = Array.from({ length: 32 }, () => {
     const mesh = new T.Mesh(
@@ -55,6 +57,7 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
   );
   scene.add(strike);
   return (preview: boolean) => {
+    animals(world.settings.reduced ? 0 : g.cityTime);
     const { fight, r } = g,
       p = g.data.profile;
     for (const { model, actor, i } of actors) {

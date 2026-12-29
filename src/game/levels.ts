@@ -13,6 +13,7 @@ export const types = {
 };
 export type Kind = keyof typeof types;
 export class Enemy {
+  species?: string;
   hp: number;
   max: number;
   p = new V();

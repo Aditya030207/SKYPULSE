@@ -1,3 +1,4 @@
+import { customs, residentsPerWard } from "./customs";
 import { deck, V, type Deck } from "../game/movement";
 export const span = 540,
   half = 231,
@@ -12,10 +13,6 @@ export const names = [
   "Blackglass",
   "Ember Quay",
   "Rosewater",
-];
-export const hues = [
-  0x7187af, 0x508c96, 0xad6148, 0x408575, 0x365180, 0xb46a48, 0x664677,
-  0x795166, 0xbd6975,
 ];
 export function rng(seed = 81) {
   return () =>
@@ -43,6 +40,7 @@ export type District = {
   gate: Deck;
   houses: House[];
   parks: V[];
+  promenades: Deck[];
   anchors: V[];
   seals: V[];
 };
@@ -246,6 +244,7 @@ export function buildKingdom() {
       gate,
       houses,
       parks,
+      promenades: pick.map((h) => h.base),
       anchors,
       seals,
     });
@@ -261,6 +260,8 @@ export type Citizen = {
   job: string;
   home: number;
   pause: number;
+  role: number;
+  greeting: boolean;
   id: number;
 };
 export const jobs = [
@@ -276,26 +277,106 @@ const people =
     " ",
   );
 export function crowd() {
-  return Array.from({ length: 9 * 80 }, (_, id): Citizen => ({
-    p: new V(),
-    rotation: 0,
-    step: 0,
-    id,
-    pause: 0,
-    home: Math.floor(id / 80),
-    name: people[(id * 7 + Math.floor(id / 80)) % people.length],
-    job: jobs[(id * 13 + Math.floor(id / 80)) % jobs.length],
-  }));
+  return Array.from({ length: 9 * residentsPerWard }, (_, id): Citizen => {
+    const home = Math.floor(id / residentsPerWard),
+      index = id % residentsPerWard,
+      ward = customs[home];
+    const role = (index + home) % jobs.length;
+    return {
+      p: new V(),
+      rotation: 0,
+      step: 0,
+      id,
+      pause: 0,
+      home,
+      role,
+      greeting: false,
+      name:
+        index === 80 ? ward.resident : people[(id * 7 + home) % people.length],
+      job: index === 80 || index % 7 === 5 ? ward.trade : jobs[role],
+    };
+  });
 }
 export function walk(n: Citizen, d: District, time: number) {
-  const i = n.id % 80;
+  const i = n.id % residentsPerWard;
+  const localTime = time - n.pause;
+  if (i >= 80 && i < 84) {
+    // Guides and travellers share the launch deck, leaving the centre clear.
+    const j = i - 80,
+      side = j % 2 === 0 ? -1 : 1,
+      pace = localTime * (0.59 + j * 0.055) + j * 2;
+    const phase = pace % (Math.PI * 2);
+    const direction = Math.cos(phase);
+    n.p.copy(d.gate.p);
+    n.p.x += side * (j < 2 ? 2.41 : 3.32);
+    n.p.z +=
+      j === 0
+        ? -5.4
+        : j === 1
+          ? -3.25 + 1.88 * Math.sin(phase)
+          : 2.68 + 2.22 * Math.sin(phase);
+    n.rotation = j === 0 ? -1.82 : direction > 0 ? Math.PI : 0;
+    n.step = j === 0 ? 0 : Math.sin(pace * 6) * direction;
+    return;
+  }
+  if (i >= 84 && i < 98) {
+    const j = i - 84;
+    const side = j % 2 ? 1 : -1;
+    const clock = localTime * (0.25 + 0.022 * (j % 4)) + j * 4;
+    n.p.set(
+      d.x +
+        side *
+          (j < 10
+            ? 10 + Math.floor(j / 2) * 5.7
+            : 2.7 + 2 * (j % 4) + Math.sin(clock) * 3.6),
+      0,
+      d.z + (j < 10 ? 44 : 37.4 + Math.sin(clock) * 1.4),
+    );
+    n.rotation =
+      j < 10 ? 0 : Math.cos(clock) * side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    n.step = j < 10 ? 0 : Math.sin(clock * 16);
+    return;
+  }
+  if (i >= 98 && i < 112) {
+    const roof = d.promenades[((i - 98) * 3) % d.promenades.length];
+    const clock = localTime * 0.22 + i;
+    n.p.copy(roof.p);
+    n.p.x += 4 * Math.cos(clock);
+    n.p.z += 4 * Math.sin(clock);
+    n.rotation = Math.PI - clock;
+    n.step = Math.sin(clock * 16);
+    return;
+  }
+  if (i >= 112) {
+    // Pedestrians use the long arterial streets where players touch down.
+    const j = i - 112,
+      pace = localTime * (1.4 + 0.06 * (j % 4)) + ((j * 97) % 760),
+      t = pace % 760;
+    const raw = 380 - Math.abs(t - 380) - 190,
+      u =
+        j < 16
+          ? j % 4 < 2
+            ? 88 + raw * 0.24
+            : -119 + raw * 0.37
+          : j % 4 < 2
+            ? 119 + raw * 0.37
+            : -119 + raw * 0.37,
+      side = (j % 2 ? 1 : -1) * (3.1 + (j % 3) * 0.5);
+    n.p.set(d.x + (j < 16 ? side : u), 0, d.z + (j < 16 ? u : side));
+    n.rotation = (j < 16 ? Math.PI : -Math.PI / 2) + (t > 380 ? Math.PI : 0);
+    n.step = Math.sin(pace * 4);
+    return;
+  }
   // Walk a closed loop on the broad avenues, pausing at storefronts.
-  const local = i < 21;
-  const x = d.x + (local ? 0 : (((i * 7) % 10) - 4.5) * block),
-    z =
-      d.z +
-      (local ? 0 : (((Math.floor((i - 21) / 10) * 3 + i) % 10) - 4.5) * block);
-  const size = local ? 39 + (i % 3) * 1.5 : 18.4 + (i % 3) * 0.7;
+  // The palace and the gate occupy streets in the usual grid. Walk
+  // around the whole palace precinct or one block clear of the gate.
+  const col = (((i * 7) % 10) - 4.5) * block,
+    row = (((Math.floor((i - 21) / 10) * 3 + i) % 10) - 4.5) * block;
+  const local = i < 21 || (Math.abs(col) < 45 && Math.abs(row) < 45);
+  const gateLane = Math.abs(col) < 45 && Math.abs(row - 155) < 20;
+  const x = d.x + (local ? 0 : gateLane ? col * 3 : col),
+    z = d.z + (local ? 0 : row);
+  const size = local ? 40.2 + (i % 3) * 0.95 : 18.4 + (i % 3) * 0.7;
   const pace = 1.05 + 0.11 * (i % 6),
     clock = (time - n.pause) * pace + i * 19 + n.home * 7;
   const leg = 2 * size + 2,

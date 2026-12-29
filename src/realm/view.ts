@@ -1,3 +1,5 @@
+import { Atmosphere } from "../art/film";
+import { Portrait } from "./portrait";
 import { slipstream, tether } from "./slipstream";
 import { combatView } from "./effects";
 import { skies } from "./sky";
@@ -12,6 +14,8 @@ import { capital } from "./capital";
 
 export class RealmView {
   scene = new T.Scene();
+  portrait = new Portrait();
+  film = new Atmosphere();
   sky = skies(this.scene);
   camera = new T.PerspectiveCamera(63, 1, 0.075, 1550);
   skyTint = new T.Color();
@@ -97,7 +101,10 @@ export class RealmView {
     this.marker.scale.setScalar(1.5);
   }
   async init() {
-    this.heroes = await Promise.all([character(), character(true)]);
+    this.heroes = await Promise.all([
+      character(false, this.world.sky),
+      character(true, this.world.sky),
+    ]);
     for (const h of this.heroes) this.scene.add(h.scene);
   }
   dispose() {
@@ -105,6 +112,8 @@ export class RealmView {
     this.scene.traverse((o) => {
       if (o instanceof T.InstancedMesh) o.dispose();
     });
+    this.portrait.dispose();
+    this.film.dispose();
     this.city.dispose();
     dispose(this.scene);
     this.sun.shadow.dispose();
@@ -118,6 +127,21 @@ export class RealmView {
     this.heroes.forEach((o) => (o.scene.visible = h === o));
     h.update(g, delta, alpha);
     h.joints.blade.visible = g.fight.slash > 0;
+    if (preview) {
+      this.portrait.render(
+        world.renderer,
+        h,
+        t,
+        delta,
+        !!g.data.hero,
+        world.settings.reduced,
+        this.film,
+        world.settings.quality,
+      );
+      this.snap = true;
+      return;
+    }
+    if (this.snap) h.scene.rotation.y = -r.facing;
     this.effects(preview);
 
     const p = h.scene.position;
@@ -176,7 +200,7 @@ export class RealmView {
     }
     this.sky(g, t, h.joints, world.settings.reduced || preview);
 
-    this.residents(g.active);
+    this.residents(g.active, world.settings.reduced ? 0 : t);
     this.city.update(t, p);
     const d = g.district;
     const blend = this.snap ? 1 : 1 - Math.exp(-delta * 1.8);
@@ -235,26 +259,11 @@ export class RealmView {
       : clamp(r.v.y * 0.008 - plunge * 0.43, -0.92, 0.14);
     this.fallTilt +=
       (tilt - this.fallTilt) * (this.snap ? 1 : 1 - Math.exp(-delta * 9));
-    const boom = preview ? 3.05 : 4.45 + zoom;
+    const boom = 4.45 + zoom;
     this.boom +=
       (boom - this.boom) * (this.snap ? 1 : 1 - Math.exp(-delta * 4.8));
-    const pitch = preview ? -0.082 : clamp(k.pitch + this.fallTilt, -1.36, 1.1);
+    const pitch = clamp(k.pitch + this.fallTilt, -1.36, 1.1);
     const direction = aim({ ...k, pitch });
-    if (preview) {
-      h.scene.rotation.y = 2.63 + Math.sin(t * 0.58) * 0.36;
-      h.joints.hips.rotation.y = 0.1;
-      h.joints.chest.rotation.y = -0.23;
-      h.joints.head.rotation.y = 0.25;
-      h.joints.thighR.rotation.z = 0.145;
-      h.joints.thighL.rotation.z = -0.11;
-      h.joints.armL.rotation.z = -0.26;
-      h.joints.armR.rotation.z = 0.29;
-      h.joints.foreR.rotation.x = 0.42;
-      h.joints.foreL.rotation.x = 0.18;
-      h.joints.footR.rotation.y = -0.22;
-      h.joints.footL.rotation.y = 0.17;
-      this.focus.copy(p).add(new V(0, 0.925, 0));
-    }
     const shoulder = r.chest,
       across = this.focus.clone().sub(shoulder),
       gap = r.physics.clearance(shoulder, this.focus);
@@ -277,23 +286,12 @@ export class RealmView {
     c.lookAt(origin);
     if (!q.reduced && !preview) c.rotateZ(-r.bank * (air ? 0.09 : 0.021));
     c.aspect = innerWidth / innerHeight;
-    if (preview)
-      c.setViewOffset(
-        innerWidth,
-        innerHeight,
-        -innerWidth * 0.18,
-        0,
-        innerWidth,
-        innerHeight,
-      );
-    else if (c.view?.enabled) c.clearViewOffset();
-    const desired = preview
-      ? 42
-      : q.fov +
-        (q.reduced
-          ? 0
-          : Math.min(23, velocity * 0.36) +
-            (air ? Math.max(0, 1 - g.catchAge * 4) * 3 : 0));
+    const desired =
+      q.fov +
+      (q.reduced
+        ? 0
+        : Math.min(23, velocity * 0.36) +
+          (air ? Math.max(0, 1 - g.catchAge * 4) * 3 : 0));
     c.fov += (desired - c.fov) * (this.snap ? 1 : 1 - Math.exp(-delta * 5));
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
@@ -312,6 +310,15 @@ export class RealmView {
     this.shadow.material.opacity = 0.85 / (1 + hit * 0.14);
     const renderer = world.renderer;
     renderer.shadowMap.enabled = q.quality > 0;
-    renderer.render(scene, c);
+    this.film.draw(
+      renderer,
+      scene,
+      c,
+      t,
+      q.quality,
+      q.reduced,
+      d.id,
+      sun.color.getHex(),
+    );
   }
 }

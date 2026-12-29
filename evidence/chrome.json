@@ -2,8 +2,8 @@
   "browser": "chrome",
   "errors": [],
   "timings": {
-    "menuMs": 474,
-    "firstRenderMs": 1250,
+    "menuMs": 286,
+    "firstRenderMs": 1912,
     "High": {
       "fps": 60,
       "medianMs": 16.7,
@@ -23,7 +23,7 @@
     "Medium": {
       "fps": 60,
       "medianMs": 16.7,
-      "p95Ms": 16.7,
+      "p95Ms": 16.8,
       "width": 1177,
       "height": 662,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
@@ -39,7 +39,7 @@
   },
   "version": "159.0.8154.113",
   "pointerLock": true,
-  "objective": "01 / 20   /   EMERALD EXPANSE\nActivate the sky relay",
+  "objective": "01 / 20   /   EMERALD EXPANSE\nDefeat the Heavy Guardian",
   "checkpoint": 1,
   "passed": true
 }

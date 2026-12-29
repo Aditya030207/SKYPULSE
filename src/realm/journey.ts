@@ -1,3 +1,5 @@
+import { reel, steerDive } from "./tether";
+import { customs, residentsPerWard } from "./customs";
 import { Combat } from "../game/combat";
 import { Enemy } from "../game/levels";
 import { blank } from "../game/progress";
@@ -87,10 +89,24 @@ export class Journey {
         -1,
       );
     });
-    foes.push(new Enemy("m" + (d.id * 10 + 4), "Drone", d.gate, 12, 1.8, -7));
+    foes.push(new Enemy("m" + (d.id * 10 + 4), "Drone", d.ground, 0, 5, -95));
     foes.push(
       new Enemy("m" + (d.id * 10 + 5), "Guardian", d.ground, 0, 1.9, 14),
     );
+    const city = customs[d.id];
+    for (let i = 0; i < city.count; i++) {
+      const e = new Enemy(
+        "m" + (d.id * 10 + 6 + i),
+        city.behavior,
+        d.ground,
+        [0, -128, 128][i],
+        [2, 3, 7].includes(d.id) ? 1.2 : 2.3,
+        [82, 0, 0][i],
+      );
+      e.species = city.beast;
+      e.max = e.hp = 85 + d.id * 5;
+      foes.push(e);
+    }
     for (const e of foes)
       if (this.data.profile.defeated.includes(e.id)) e.hp = 0;
     return foes;
@@ -102,7 +118,10 @@ export class Journey {
     (e) => {
       if (!this.data.profile.defeated.includes(e.id)) {
         this.data.profile.defeated.push(e.id);
-        this.reward(e.kind === "Guardian" ? 130 : 60, e.kind + " disabled");
+        this.reward(
+          e.species ? 90 : e.kind === "Guardian" ? 130 : 60,
+          e.species ? e.species + " defeated" : e.kind + " disabled",
+        );
       }
     },
     this.data.profile,
@@ -216,13 +235,34 @@ export class Journey {
     this.collectDistrict(id);
     this.locals();
   }
+  get wildlife() {
+    return this.mobs[this.district.id].filter((e) => e.species && e.hp > 0);
+  }
+  track(k: Keys) {
+    const enemy = this.wildlife[0];
+    if (!enemy) return;
+    this.travel(this.district.id, true);
+    const offset = enemy.start.clone().setY(0);
+    const yaw = Math.atan2(offset.x, -offset.z);
+    this.r.p
+      .copy(this.district.ground.p)
+      .add(offset.setLength(offset.length() - 16));
+    this.r.prev.copy(this.r.p);
+    this.r.facing = k.yaw = yaw;
+    k.pitch = -0.065;
+    this.locals();
+  }
   locals() {
     this.active = [];
     this.nearby = undefined;
     const d = this.district,
       p = this.r.p;
-    if (p.y > 100) return;
-    for (let i = d.id * 80; i < d.id * 80 + 80; i++) {
+    if (p.y > 210) return;
+    for (
+      let i = d.id * residentsPerWard;
+      i < (d.id + 1) * residentsPerWard;
+      i++
+    ) {
       const n = this.people[i];
       if (this.speaking === n && this.dialogue > 0) {
         n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
@@ -230,7 +270,9 @@ export class Journey {
         n.pause += dt;
       } else walk(n, d, this.cityTime);
       const dist = n.p.distanceTo(p);
-      if (dist < 105) this.active.push(n);
+      n.greeting = dist < 5.2 && (n.step === 0 || this.speaking === n);
+      if (n.greeting) n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
+      if (dist < 92) this.active.push(n);
       if (dist < 4.6 && (!this.nearby || dist < this.nearby.p.distanceTo(p)))
         this.nearby = n;
     }
@@ -240,9 +282,27 @@ export class Journey {
     if (!n) return;
     this.speaking = n;
     this.dialogue = 5;
-    const i = (n.id + n.home) % 6;
-    let text = tales[i];
-    if (this.data.delivery >= 0)
+    const i = n.role,
+      city = customs[n.home],
+      guide = n.id % residentsPerWard === 80;
+    let text = i === 1 ? city.message : tales[i];
+    if (guide) {
+      const beast = this.wildlife[0];
+      const place =
+        beast?.start.x === 0
+          ? "south of the market"
+          : beast && beast.start.x < 0
+            ? "on the west avenue"
+            : "on the east avenue";
+      text =
+        city.message +
+        (beast
+          ? " Look for the " + city.beast + " " + place + "."
+          : " The avenues are safe now.");
+    } else if (i === 2 && this.r.hp < health(this.data.profile)) {
+      this.r.hp = health(this.data.profile);
+      text = "Rest here a moment. Your health is restored.";
+    } else if (this.data.delivery >= 0)
       text =
         "Take the sky letter to the palace terrace in " +
         names[this.data.delivery] +
@@ -358,7 +418,7 @@ export class Journey {
       const bonus =
         sweet * (5 + this.chain * 0.9) * clamp((67 - this.speed) / 23, 0, 1);
       r.v.addScaledVector(flat(r.facing), bonus);
-      r.v.y = Math.min(39, r.v.y + 2 + sweet * 8 + lift * 3);
+      r.v.y = Math.max(r.v.y, Math.min(39, r.v.y + 2 + sweet * 8 + lift * 3));
       r.launch = r.v.y > -4 ? 0.43 : 0;
       r.fx("release", r.p);
     }
@@ -412,6 +472,7 @@ export class Journey {
     if (
       swing &&
       !this.held &&
+      !r.wall &&
       !r.rope &&
       this.release <= 0 &&
       (hit.has("grapple") || r.step % 9 === 0)
@@ -522,30 +583,20 @@ export class Journey {
         // Turn falling momentum into travel along the arc, without resetting
         // the vertical component at latch. Increase pull close to a surface.
         const drop = Math.max(0, -v.y);
-        if (drop > 3.2 && forward > 0) {
+        if (moving && drop > 3.2 && forward > 0) {
           const floor = r.physics.clearance(
             p.clone().add(new V(0, 0.24, 0)),
             p.clone().add(new V(0, -50, 0)),
           );
-          const turn = Math.min(
-            Math.atan2(drop, r.speed),
-            dt * (1.96 + clamp(drop / Math.max(1, floor) - 1, 0, 5)),
-          );
-          const horizontal = r.speed * Math.cos(turn) + drop * Math.sin(turn);
-          v.y = r.speed * Math.sin(turn) - drop * Math.cos(turn);
-          if (r.speed > 0.01) {
-            const factor = horizontal / r.speed;
-            v.x *= factor;
-            v.z *= factor;
-          } else v.addScaledVector(dir, horizontal);
+          steerDive(v, drop, floor);
         }
-        r.length = Math.max(4, Math.min(len + 0.32, r.length - dt * 9));
-        const tension = Math.max(0, len - r.length);
-        const pull = tension * 66 + Math.max(0, -v.dot(d)) * 9;
-        v.addScaledVector(d, dt * Math.min(112, pull));
-        v.addScaledVector(dir, dt * (r.speed < 28 ? 17 : 5));
-        v.y += dt * (forward > 0 ? 20 : 35);
-        if (d.y > 0.28) v.y += dt * 18;
+        // Powered harness assist follows the angle of the cable. Let go
+        // of movement for an unpowered, gravity-driven pendulum.
+        if (moving) {
+          v.addScaledVector(dir, dt * (r.speed < 28 ? 17 : 5));
+          if (forward > 0) v.y += dt * clamp(18 + 44 * d.y, 0, 39);
+        }
+        r.length = reel(v, d, len, r.length, moving ? 8 : 0);
       }
     }
     if (!moving && !r.rope && !r.ground) {
@@ -558,7 +609,7 @@ export class Journey {
       v.x *= a;
       v.z *= a;
     }
-    v.y = clamp(v.y, -67, 36);
+    v.y = clamp(v.y, -67, r.rope || r.launch ? 53 : 36);
     if (r.wall && moving) r.facing = Math.atan2(wish.x, -wish.z);
     else if (r.speed > 0.7) r.facing = Math.atan2(v.x, -v.z);
     r.bank += (clamp(v.dot(side) * 0.05, -0.86, 0.86) - r.bank) * 0.08;
@@ -566,7 +617,18 @@ export class Journey {
       falling = v.y;
     const original = v.clone();
     r.ground = r.physics.move(p, v, dt, true, was);
-    if (r.physics.wallContact && moving && !this.dive) {
+    if (
+      r.rope &&
+      this.shotProgress === 1 &&
+      (r.physics.wallContact || r.chest.distanceTo(r.rope) > r.length + 0.26)
+    )
+      this.unhook(false);
+    if (
+      r.physics.wallContact &&
+      moving &&
+      !this.dive &&
+      (!r.ground || r.ground === was)
+    ) {
       const n = v.clone().sub(original).setY(0);
       if (n.lengthSq() > 0.00001 && n.normalize().dot(wish) < -0.25) {
         this.wallNormal.copy(n);
@@ -574,12 +636,15 @@ export class Journey {
         // Redirect some of the speed lost at the wall into the first steps.
         const climb = down.has("sprint") ? 15 : 10.6;
         const impact = Math.max(0, -original.dot(n));
-        v.y = Math.max(v.y, climb, Math.min(34, impact * .66));
+        v.y = Math.max(v.y, climb, Math.min(34, impact * 0.66));
         r.ground = undefined;
         r.jump = 1;
       }
     }
-    if (r.ground) v.y = 0;
+    if (r.ground) {
+      v.y = 0;
+      r.wall = 0;
+    }
     if (r.ground && !was) {
       this.lastAnchor = undefined;
       this.unhook(false);

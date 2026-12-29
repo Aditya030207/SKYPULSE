@@ -1,3 +1,5 @@
+import { groom } from "./hair";
+import { Strand } from "./strand";
 import * as T from "three";
 import { V, clamp, type Runner } from "../game/movement";
 import { rand, TAU, noise, glow } from "./mesh";
@@ -8,6 +10,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     count = 22;
   const sin = Math.sin,
     cos = Math.cos;
+  const scalp = groom(joints.head, male);
   const boosts = ["L", "R"].map((s) => {
     const lamp = glow(0x21faff, 0.22);
     joints["shin" + s].add(lamp);
@@ -22,26 +25,27 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       metalness: 0,
       map: noise,
     });
-    const strips = hair ? (male ? 23 : 51) : 2,
-      width = hair ? 6 : 12;
+    const strips = hair ? (male ? 58 : 128) : 2,
+      width = hair ? 4 : 18;
     const points = new T.BufferAttribute(
       new Float32Array(strips * (count + 1) * width * 3),
       3,
     );
     points.setUsage(T.DynamicDrawUsage);
-    const colors: number[] = [],
+    const uv: number[] = [],
+      colors: number[] = [],
       indices: number[] = [];
     const params = Array.from({ length: strips }, (_, i) => {
       const base = i * (count + 1) * width;
       const radius = hair
-        ? i % 4 === 0
-          ? 0.006
-          : 0.009 + rng() * 0.013
+        ? i % 3 !== 0
+          ? 0.00095 + rng() * 0.0028
+          : 0.008 + rng() * 0.012
         : i === 0
           ? 0.065
           : 0.043;
       const length = hair
-        ? (male ? 0.13 : 0.39) * (0.74 + 0.52 * rng())
+        ? (male ? 0.077 : 0.39) * (0.74 + 0.52 * rng())
         : i === 0
           ? 1.22
           : 0.86;
@@ -54,6 +58,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
             next = base + a * width + ((b + 1) % width);
           if (a < count && (hair || b < width - 1))
             indices.push(v, v + width, next, next, v + width, next + width);
+          uv.push((b / width) * 0.38, (a / count) * 1.7);
           const trim = !hair && (b === 1 || b === width - 2 || a === count - 3);
           const col = new T.Color(trim ? 0xffebaa : hue).multiplyScalar(
             hair
@@ -75,6 +80,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     });
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", points);
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     geo.setIndex(indices);
     const mesh = new T.Mesh(geo, cloth);
@@ -82,7 +88,18 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     mesh.frustumCulled = false;
     const parent = hair ? joints.tail : joints.scarf;
     parent.add(mesh);
-    const chain = Array.from({ length: count + 1 }, () => new V(0, 0, 1));
+    // Each cloth tail has a centre warp and two independent selvedges.
+    const guides = Array.from(
+      { length: hair ? 13 : 6 },
+      (_, i) =>
+        new Strand(
+          count,
+          hair ? (male ? 0.077 : 0.39) : params[i % 2].length,
+          hair ? i * 2.39 : (i % 2) * 2.39 + Math.floor(i / 2) * 0.41,
+          hair,
+        ),
+    );
+    const air = new V();
     const dir = new V(),
       wind = new V(),
       p = new V(),
@@ -97,10 +114,13 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       reset: boolean,
     ) => {
       if (!hair) cloth.color.set(color);
-      const speed = clamp(r.speed / 16, 0, 1),
+      const speed = clamp(r.v.length() / 22, 0, 1),
         time = r.time;
       wind.set(
-        -turn * 0.65 - (hair ? -0.11 : 0.34),
+        -turn * 0.65 -
+          (hair ? -0.09 : 0.32) +
+          0.18 * sin(time * 1.8 + 0.02 * r.p.x) +
+          0.083 * cos(time * 3.7 + 0.032 * r.p.z),
         -0.94 + speed * 0.9 - clamp(r.v.y * 0.029, -0.97, 0.42),
         0.42 + speed,
       );
@@ -111,16 +131,15 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
           joints.chest.rotation.x -
           (hair ? joints.head.rotation.x : 0),
       );
+      if (hair) wind.y -= (1 - speed) * (male ? 0.82 : 0.24);
       wind.z = Math.max(0.24, wind.z);
-      for (let a = 1; a <= count; a++) {
-        const u = a / count;
-        dir.copy(wind);
-        dir.x += u * 0.18 * sin(time * 4 - u * 6);
-        dir.y +=
-          0.15 * sin(time * (7 + 5 * speed) - u * 8) +
-          Math.max(0, 1 - u * 3) * (hair ? 2.35 : 0.77);
-        const blend = reset ? 1 : 1 - Math.exp(-t * (27 - 21 * u));
-        chain[a].lerp(dir.normalize(), blend).normalize();
+      for (let i = 0; i < guides.length; i++) {
+        air.copy(wind);
+        if (!hair) {
+          air.x -= 0.23 + (i % 2) * 0.29;
+          air.y -= (i % 2) * 0.18;
+        }
+        guides[i].step(t, air, time, speed, reset);
       }
       for (let j = 0; j < strips; j++) {
         const { radius, length, phase, angle, fan, base } = params[j];
@@ -128,29 +147,28 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
         for (let a = 0; a <= count; a++) {
           const u = a / count;
           const wave = sin(time * (6 + speed * 5) - u * 8 + phase * 0.39);
-          if (a) {
-            dir.copy(chain[a]);
-            dir.x += hair
-              ? 0.17 * cos(angle) + u * 0.32 * sin(angle + time * 3 - u * 5)
-              : -0.25 - j * 0.28 + u * 0.18 * wave;
-            dir.y += hair
-              ? 0.21 * sin(angle) + 0.2 * wave * u
-              : 0.25 * wave - 0.23 * j;
-            p.addScaledVector(dir.normalize(), length / count);
-          }
+          const guide = guides[j % guides.length];
+          p.copy(guide.points[a]).multiplyScalar(length / guide.length);
+          const i = Math.max(a, 1);
+          dir.subVectors(guide.points[i], guide.points[i - 1]).normalize();
           const swing = angle + 0.6 * sin(u * 6 + phase) + u * 1.9;
-          const fanOut = (0.021 + sin(Math.PI * u) * 0.038 + u * 0.061) * fan;
+          const fanOut = (0.021 + sin(Math.PI * u) * 0.024 + u * 0.034) * fan;
           const x = p.x + (hair ? cos(swing) * fanOut : 0),
-            y = p.y + (hair ? sin(swing) * fanOut : 0.047 * wave * u);
+            y = p.y + (hair ? sin(swing) * fanOut : 0.021 * wave * u);
           const w =
             radius *
             (hair
               ? Math.pow(1 - u, 0.54) * (0.73 + 0.54 * sin(Math.PI * u))
               : 0.91 + 0.12 * sin(u * 7.4));
           radial.set(1, 0, 0);
-          edge.crossVectors(chain[Math.max(1, a)], radial).normalize();
-          across.crossVectors(edge, chain[Math.max(1, a)]).normalize();
-          const twist = 0.5 * sin(u * 6 - time * 4) + j * 0.64 + 0.42;
+          edge.crossVectors(dir, radial).normalize();
+          across.crossVectors(edge, dir).normalize();
+          let twist = 0.29 * sin(u * 6 - time * 4) + j * 0.64 + 0.42;
+          if (!hair) {
+            // Use differential lift to twist the cloth. The weft keeps its width.
+            air.subVectors(guides[j + 4].points[a], guides[j + 2].points[a]);
+            twist += clamp(air.dot(edge) / radius, -0.73, 0.73);
+          }
           for (let b = 0; b < width; b++) {
             const f = b / (width - 1),
               arg = (TAU * b) / width;
@@ -199,6 +217,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       b.material.color.set(light);
       b.scale.setScalar((r.ground ? 0.18 : 0.35) + 0.04 * sin(r.time * 21));
     });
+    scalp(r.time, turn, clamp(r.v.length() / 27, 0, 1));
     cloth(r, t, turn, color, reset);
     locks(r, t, turn, color, reset);
   };

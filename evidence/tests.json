@@ -1,5 +1,5 @@
 {
-  "passed": 51,
+  "passed": 59,
   "failed": 0,
   "tests": [
     {
@@ -83,6 +83,14 @@
       "result": "passed"
     },
     {
+      "name": "puts a guide and travellers on all nine launch decks",
+      "result": "passed"
+    },
+    {
+      "name": "tracks local creatures, pays XP once and remembers cleared streets",
+      "result": "passed"
+    },
+    {
       "name": "lands the same swing at 30/60/120 Hz",
       "result": "passed"
     },
@@ -108,6 +116,10 @@
     },
     {
       "name": "keeps the boom above the arena while aiming high",
+      "result": "passed"
+    },
+    {
+      "name": "keeps residents out of the masonry along sampled routes",
       "result": "passed"
     },
     {
@@ -183,6 +195,14 @@
       "result": "passed"
     },
     {
+      "name": "keeps the line under tension and lets go when a dive reaches the palace wall",
+      "result": "passed"
+    },
+    {
+      "name": "transitions from running along the street into a wall climb and kick",
+      "result": "passed"
+    },
+    {
       "name": "clears every route in order through the Leviathan with input only",
       "result": "passed"
     },
@@ -204,6 +224,18 @@
     },
     {
       "name": "trades glide altitude for speed when diving",
+      "result": "passed"
+    },
+    {
+      "name": "holds segment lengths without kinks through gusts, slow frames and a reset",
+      "result": "passed"
+    },
+    {
+      "name": "a slack rope cannot apply a force and a passive catch cannot add energy",
+      "result": "passed"
+    },
+    {
+      "name": "steering out of a dive rotates the flight path without creating speed",
       "result": "passed"
     }
   ]

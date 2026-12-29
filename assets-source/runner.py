@@ -10,8 +10,8 @@ def joint(n,parent,x=0,y=0,z=0):
  a=bpy.data.objects.new(n,None);bpy.context.collection.objects.link(a);a.parent=parent;a.location=xyz(x,y,z)
  return a
 pal={}
-for name,col in zip('suit trim plate gold cloth energy hair visor skin'.split(),['19233a','39465b','eee5cd','d88b30','ff6815','00faff','281827','066c85','bc7353']):
- if male:col={'suit':'111b28','plate':'94babe','cloth':'248587','visor':'103346','skin':'8c4e34','hair':'170f12'}.get(name,col)
+for name,col in zip('suit trim plate gold cloth energy hair visor skin'.split(),['19233a','39465b','eee5cd','d88b30','ff6815','00faff','281827','066c85','e3a174']):
+ if male:col={'suit':'111b28','plate':'94babe','cloth':'248587','visor':'103346','skin':'b46e48','hair':'170f12'}.get(name,col)
  else:col={'suit':'161d2b','plate':'b4bfc6','cloth':'f57c12','visor':'174458'}.get(name,col)
  m=bpy.data.materials.new(name);pal[name]=m;m.use_nodes=True;bs=m.node_tree.nodes.get("Principled BSDF")
  rgb=tuple((int(col[i:i+2],16)/255)**2.2 for i in (0,2,4))+(1,)
@@ -84,8 +84,8 @@ def fold(o,m,rows,steps=24):
 def mirror(s,pts):return [(s*x,y,z) for x,y,z in pts]
 hips=joint('hips',None,0,.965)
 torso=joint('chest',hips,0,.012)
-head=joint('head',torso,0,.557,-.021)
-tail=joint('tail',head,0,.167,.101)
+head=joint('head',torso,0,.536,-.021)
+tail=joint('tail',head,-.014,.223,.103)
 sc=joint('scarf',torso,-.081,.512,.098)
 loft(hips,'suit',[(-.121,.084,.069),(-.074,.157,.104),(-.022,.164,.111),(.06,.143,.098)],28)
 fold(torso,'suit',[(-.025,.149,.097),(.085,.131,.097,0,0,.5),(.143,.124,.089),(.255,.151,.109),(.352,.178,.125,0,-.012),(.43,.19,.093),(.482,.079,.062)])
@@ -95,36 +95,168 @@ band(torso,'hide',.12,.155,.112,.011,n=26)
 band(hips,'hide',.035,.161,.113,.031,n=22)
 for y in [.012,.056]:band(hips,'trim',y,.163,.115,.005,n=24)
 panel(hips,'edge',[(-.035,.065,-.115),(.035,.065,-.115),(.035,.011,-.115),(-.035,.011,-.115)],.007,'trim')
-band(torso,'hide',.474,.14,.122,.033,n=24)
-for i in range(4):
- fold(torso,'cloth' if i!=1 else 'lining',[(.458+.017*i,.105,.097,0,-.013,1),(.476+.017*i,.128-.009*i,.114-.005*i,.005*i,-.006,1),(.503+.015*i,.09,.083,.003*i,-.019,.5)])
-# Sculpted jaw, nose and mouth under a wraparound flight visor.
-loft(head,'skin',[(0,.023,.027,0,-.062),(.009,.034,.039,0,-.056),(.031,.054,.062,0,-.037),(.059,.069,.079,0,-.018),(.093,.077,.09,0,-.007),(.162,.078,.09),(.196,.06,.075),(.211,.024,.03)],32)
-loft(head,'skin',[(.056,.011,.006,0,-.096),(.061,.014,.01,0,-.099),(.087,.007,.008,0,-.095)],16)
-stitch(head,'hide',[(-.017,.037,-.096),(0,.035,-.101),(.018,.037,-.096)],.0019)
-loft(head,'hair',[(.052,.053,.053,0,.045),(.094,.084,.085,0,.025),(.15,.091,.102,0,.013),(.195,.078,.086,0,.017),(.22,.045,.06,0,.018),(.228,.008,.01,0,.02)],28)
-for i in range(32):
- a=i*pi/16;x=cos(a);z=sin(a)
- loft(head,'hair',[(.093-.035*z+.016*sin(i*12),.002,.004,.09*x,.114*z+.022),(.146,.016,.02,.083*x,.104*z+.017),(.2,.016,.017,.057*x,.074*z+.027),(.229+.008*sin(i*7),.007,.012,.033*x,.034*z+.035),(.201,.002,.004,.018*x,.101)],8)
-band(tail,'hide',.003,.035,.027,.028,0,.01)
-# Swept brow, peaked crown and narrow gold bezel
-for mat,rows in [('trim',[(.07,.079,.091,0,-.024),(.096,.094,.115,0,-.011),(.145,.094,.116,0,-.009),(.162,.088,.108,0,-.01)]),('visor',[(.073,.076,.095,0,-.024),(.091,.09,.117,0,-.013),(.124,.097,.122,0,-.01),(.149,.094,.119,0,-.009)]),('plate',[(.145,.093,.12,0,-.011),(.157,.099,.124,0,-.01),(.192,.083,.092,0,-.009),(.218,.058,.067,0,-.009),(.232,.026,.033)])]:loft(head,mat,rows,32)
-panel(head,'linen',[(-.021,.151,-.137),(.021,.151,-.137),(.017,.203,-.09),(0,.23,-.056),(-.017,.203,-.09)],.003)
+# Continuous face surface with a shaped jawline and recessed eye sockets.
+# Front is -Z in game space. Units are metres.
+def pigment(name,c,metal=0,rough=.55):
+ m=pal['suit'].copy();m.name=name;pal[name]=m
+ node=m.node_tree.nodes['Principled BSDF']
+ node.inputs['Base Color'].default_value=tuple((int(c[i:i+2],16)/255)**2.2 for i in (0,2,4))+(1,)
+ node.inputs['Roughness'].default_value=rough
+ node.inputs['Metallic'].default_value=metal
+for label,color in [('brow','211619'),('lip','8d4a3a' if male else 'a7443a'),('lashes','261922'),('whites','ffedd6'),('iris','36979a' if not male else 'b37b39'),('catchlight','ffffea'),('shadow','603225' if male else '88412b'),('locks','54291f' if not male else '38221d'),('vellum','efdab3'),('denim','283c4e'),('sole','292531')]:pigment(label,color)
+pigment('rivet','dda658',.72,.27)
+pigment('chrome','9fbfc4',.68,.23)
+pigment('lens','086383',.67,.14)
+def ell(o,m,x,y,z,w,h,d,n=16):
+ loft(o,m,[(y+h*sin(a),w*max(.001,cos(a)),d*max(.001,cos(a)),x,z) for a in [-pi*.5,-1.18,-.79,-.39,0,.39,.79,1.18,pi*.5]],n)
+def strand(o,m,points,widths,n=7):
+ # A tapered curve with an elliptic cross section in its own moving frame.
+ from mathutils import Vector
+ pts=[Vector(p) for p in points]
+ if len(pts)<=6 and max(widths)>.004:
+  smoothPts=[];ww=[]
+  for j in range(len(pts)-1):
+   a,b,c,d=pts[max(0,j-1)],pts[j],pts[j+1],pts[min(len(pts)-1,j+2)]
+   for u in [0,.33,.66]:
+    smoothPts.append(b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*b-a-3*c+d))))
+    ww.append(widths[j]*(1-u)+widths[j+1]*u)
+  pts=smoothPts+[pts[-1]];widths=ww+[widths[-1]]
+ vs=[];fs=[]
+ normal=Vector((1,0,0))
+ for j,p in enumerate(pts):
+  t=(pts[min(len(pts)-1,j+1)]-pts[max(0,j-1)]).normalized()
+  if abs(normal.dot(t))>.99: normal=t.orthogonal().normalized()
+  b=t.cross(normal).normalized();normal=b.cross(t).normalized()
+  for i in range(n):
+   a=i*2*pi/n
+   vs.append(p+(normal*cos(a)+b*.72*sin(a))*widths[j])
+   if j:
+    l=(j-1)*n+i;u=(j-1)*n+(i+1)%n
+    fs.append([l,u,u+n,l+n])
+ piece(o,m,vs,fs)
+def smooth(y,knots):
+ # Interpolate soft anatomical contours, keeping visible creases at the lips.
+ for j in range(1,len(knots)):
+  if y<=knots[j][0]:
+   a,b=knots[j-1:j+1];t=(y-a[0])/(b[0]-a[0])
+   return tuple(p+(q-p)*t for p,q in zip(a[1:],b[1:]))
+ return knots[-1][1:]
+def faceDepth(x,y):
+ g=lambda u,v: math.exp(-(u*u+v*v))
+ a=abs(x)
+ bridge=.012*g(x/.010,(y-.091)/.034)+.016*g(x/.010,(y-.071)/.009)
+ cheek=.006*g((a-.046)/.021,(y-.081)/.016)
+ sockets=.007*g((a-.033)/.022,(y-.111)/.017)
+ brow=.004*g((a-.032)/.029,(y-.13)/.012)
+ return bridge+cheek+brow-sockets
+knots=[(0,.017,.035,-.053),(.005,.027,.043,-.051),(.016,.044,.057,-.04),(.027,.048 if not male else .059,.067,-.029),(.045,.056 if not male else .064,.079,-.021),(.062,.062 if not male else .07,.086,-.011),(.084,.075,.094,-.004),(.106,.076,.095,-.003),(.132,.078,.096,0),(.16,.081,.09,.005),(.19,.072,.079,.004),(.212,.046,.05,.009),(.222,.001,.001,0)]
+vs=[];fs=[]
+for i in range(61):
+ y=i*.222/60
+ w,d,offset=smooth(y,knots)
+ for j in range(72):
+  a=j*pi/36; x=w*sin(a);z=offset-d*cos(a)
+  if cos(a)>0:
+   z-=faceDepth(x,y)*cos(a)**.4
+   z-=.006*sin(a*2)**2*cos(a)
+  vs.append((x,y,z))
+  if i>0:
+   l=(i-1)*72+j;u=(i-1)*72+(j+1)%72
+   fs.append([l,l+72,u+72,u])
+piece(head,'skin',vs,fs)
 for s in [-1,1]:
- stitch(head,'gold',mirror(s,[(0,.075,-.121),(.045,.077,-.115),(.074,.093,-.095),(.09,.13,-.059)]),.003)
- stitch(head,'edge',mirror(s,[(0,.137,-.134),(.048,.14,-.12),(.085,.142,-.084)]),.002)
- stitch(head,'trim',mirror(s,[(.047,.018,-.059),(.075,.071,-.046),(.091,.114,-.02)]),.008)
- band(head,'gold',.119,.018,.041,.035,s*.094,-.002,14)
- band(head,'trim',.118,.014,.032,.028,s*.104,-.003,12)
- # Jacket lapels, asymmetrical utility harness, turned up collar
- panel(torso,'plate',mirror(s,[(.086,.46,-.094),(.172,.421,-.085),(.149,.351,-.112),(.121,.173,-.091),(.064,.153,-.102),(.055,.314,-.144)]),.011,'hide')
- panel(torso,'linen',mirror(s,[(.071,.419,-.118),(.145,.394,-.108),(.122,.374,-.129),(.076,.385,-.141)]))
- panel(torso,'linen',mirror(s,[(.061,.439,-.122),(.13,.53,-.107),(.16,.51,-.064),(.166,.429,-.078),(.102,.391,-.134)]),.007,'thread')
+ ell(head,'skin',s*.075,.085,.002,.014,.029,.018)
+ ell(head,'shadow',s*.084,.083,-.003,.005,.015,.009)
+ ell(head,'rivet',s*.08,.063,-.008,.004,.006,.005)
+ ell(head,'skin',s*.009,.068,-.104,.008,.005,.006)
+ ell(head,'shadow',s*.008,.066,-.11,.003,.0015,.002)
+ # Almond eyelids built around the spherical iris.
+ def trace(pts,m,ww):
+  strand(head,m,mirror(s,pts),ww)
+ trace([(.010,.106,-.095),(.022,.114,-.095),(.035,.117,-.091),(.049,.116,-.081),(.057,.113,-.074)],'lashes',[.0003,.0018,.0022,.002,.0002])
+ trace([(.011,.106,-.094),(.022,.103,-.095),(.035,.101,-.09),(.046,.105,-.083),(.054,.112,-.074)],'shadow',[.0002,.0009,.001,.0008,.0001])
+ eye=[]
+ for j in range(15):
+  t=j/14;xx=.011+.043*t; mid=.106+.006*t
+  z=-.093-.007*sin(t*pi)+.017*t*t
+  for k in range(3):
+   eye.append((s*xx,mid+(.008 if k==2 else -.006 if k==0 else 0)*sin(t*pi),z+abs(k-1)*.001))
+ ef=[]
+ for j in range(14):
+  for k in range(2):
+   i=j*3+k;order=[i,i+1,i+4,i+3];ef.append(order if s>0 else order[::-1])
+ piece(head,'whites',eye,ef)
+ # Seat the pupils directly on the whites. The arcs wrap towards the temple.
+ for material,cx,cy,radius,offset in [('iris',.032,.11,.0076,.00045),('brow',.032,.11,.0045,.00087),('catchlight',.032-s*.0023,.1125,.0017,.0013)]:
+  disc=[];quads=[]
+  for row in range(13):
+   an=pi*(row/12-.5)
+   x=cx+radius*sin(an);t=(x-.011)/.043
+   top=sin(t*pi)*.008;bottom=sin(t*pi)*.006
+   mid=.106+.006*t
+   for col in range(7):
+    y=max(mid-bottom,min(mid+top,cy+radius*cos(an)*(col/3-1)))
+    z=-.093-.007*sin(t*pi)+.017*t*t+.001*abs(y-mid)/(top if y>=mid else bottom)-offset
+    disc.append((s*x,y,z))
+    if row and col:
+     a=row*7+col;order=[a-8,a-7,a,a-1]
+     quads.append(order if s>0 else order[::-1])
+  piece(head,material,disc,quads)
+ trace([(.011,.107,-.096),(.021,.113,-.099),(.032,.116,-.097),(.045,.116,-.091),(.057,.114,-.079)],'brow',[.0005,.0018,.002,.0022,.0001])
+ trace([(.009,.126,-.099),(.019,.127,-.102),(.037,.133,-.096),(.051,.133,-.085),(.061,.127,-.071)],'brow',[.001,.0048 if male else .0032,.0047 if male else .0035,.0026,.0002])
+ if not male:
+  for j in range(3):
+   x=.04+.004*j
+   ell(head,'shadow',s*x,.083+.002*sin(j*5),-.092+j*.003,.0009,.001,.0014,8)
+ trace([(0,.043,-.101),(.006,.045,-.101),(.014,.044,-.099),(.022,.0445,-.096)],'lip',[.0026,.003,.0024,.0002])
+ trace([(0,.037,-.1),(.01,.038,-.099),(.02,.043,-.095)],'lip',[.0038,.0028,.0004])
+ trace([(0,.041,-.103),(.01,.041,-.102),(.022,.044,-.095)],'shadow',[.0009,.001,.0001])
+# Swept, asymmetric hair with side locks and tied high crown for Lyra.
+loft(head,'hair',[(.042,.047,.036,0,.061),(.091,.08,.076,0,.041),(.139,.085,.091,0,.024),(.168,.088,.105,0,.004),(.208,.076,.089,0,.009),(.23,.048,.072,0,.021),(.244,.012,.018,0,.025)],36)
+for i in range(42):
+ a=i*pi/21;u=cos(a);v=sin(a)
+ h=.123-.059*v+.012*sin(i*9)
+ strand(head,'hair' if i%5 else 'locks',[(.089*u,h,.105*v+.017),(.084*u,.17-.02*v,.104*v+.015),(.067*u-.006,.202,.088*v+.017),(.04*u-.017,.236,.045*v+.043),(.024*u-.016,.246+.017*sin(i*4),.108 if not male else .069+.021*v)], [.0007,.012,.018,.021,.002])
+for s in [-1,1]:
+ for i in range(4):
+  x=.079+i*.002
+  strand(head,'hair' if i%2 else 'hair',mirror(s,[(.055,.201,-.066),(x,.155,-.056),(x-.005,.117,-.049),(.068,.065,-.071),(.071,.021+.008*i,-.081)]),[.014,.011,.006,.004,.0002])
+if male:
+ for i in range(18):
+  x=.076*sin(i*15)
+  strand(head,'locks' if i%6==0 else 'hair',[(x,.167,-.064),(x-.008,.211,-.067),(.83*x+.004,.246+sin(i)*.012,-.032),(.63*x+.03,.253+.014*cos(i),.022),(.043+x*.43,.229+.017*sin(i*2),.08)],[.01,.017,.022,.015,.001])
+ for s in [-1,1]:
+  for i in range(19):
+   t=i/18
+   x=.058*t
+   y=.004+.03*t*t
+   z=-.091+.038*t*t
+   strand(head,'brow',mirror(s,[(x,y+.013,z-.004),(x,y,z),(x*.94,y-.004-.001*sin(i),z+.008)]),[.003,.004,.0005])
+else:
+ band(tail,'gold',.003,.035,.027,.028,0,.01)
+# The lenses pivot down from the brow at takeoff.
+goggles=joint('goggles',head,0,.117,0)
+for s in [-1,1]:
+ for m,r,x in [('trim',.042,.087),('rivet',.035,.094),('denim',.028,.099),('chrome',.021,.100),('trim',.018,.103),('energy',.009,.107)]:
+  ell(head,m,s*x,.117,.001,.012,r,r,18)
+ stitch(head,'hide',mirror(s,[(.053,.026,-.04),(.079,.079,-.029),(.091,.114,-.002)]),.006)
+for m,e in [('trim',0),('gold',.002),('lens',.004)]:
+ vs=[];fs=[]
+ for i in range(41):
+  a=(i-20)*.071
+  for j in range(7):
+   t=(j-3)/3
+   w=.031-.011*abs(a)*.48-.009*math.exp(-(a/.18)**2)-e*1.25
+   vs.append(((.097+e)*sin(a),w*t-.008+.009*abs(a),-(.131+e-.006*t*t)*cos(a)))
+ for i in range(40):
+  for j in range(6):
+   n=i*7+j;fs.append([n,n+1,n+8,n+7])
+ piece(goggles,m,vs,fs)
+
+for s in [-1,1]:
  stitch(torso,'hide',mirror(s,[(.048,.104,.095),(.135,.244,.071),(.158,.39,.081),(.143,.453,.045),(.127,.441,-.089)]),.019)
  for y in [.024,.071]:band(hips,'hide',y,.047,.046,.032,s*.149,.047,8)
  disk(hips,'gold',.095,.05,.009,.15*s)
-stitch(torso,'hide',[(-.14,.447,-.097),(-.058,.351,-.154),(.033,.27,-.136),(.128,.16,-.096)],.021)
-stitch(torso,'thread',[(-.14,.447,-.119),(-.058,.351,-.176),(.033,.27,-.158),(.128,.16,-.118)],.0016)
 for m,z,r in [('trim',.118,.119),('plate',.135,.108),('hide',.144,.092),('trim',.153,.086),('energy',.158,.07),('visor',.162,.059),('energy',.165,.031)]:disk(torso,m,z,.326,r)
 for i in range(8):
  a=i*pi/4;disk(torso,'gold',.165,.326+.098*sin(a),.006,.098*cos(a))
@@ -133,10 +265,7 @@ for s in [-1,1]:
  arm=joint('arm'+k,torso,s*.195,.419,0)
  fore=joint('fore'+k,arm,0,-.292,0)
  fold(arm,'linen',[(-.236,.05,.053,0,0,.6),(-.217,.058,.065,0,0,.9),(-.196,.066,.066,0,0,1),(-.169,.062,.058,0,.002,.9),(-.147,.069,.068,0,.006,.7),(-.089,.074,.072,0,0,.35),(-.043,.078,.083),(.022,.073,.076),(.058,.045,.045),(.065,.002,.004)])
- for i in range(3):band(arm,'plate' if i==1 else 'linen',-.204-i*.013,.065,.064,.011,n=22)
- panel(arm,'plate',mirror(s,[(-.071,.046,-.048),(.016,.064,-.042),(.076,.012,-.04),(.083,-.066,-.029),(.05,-.049,-.067),(.008,.003,-.085),(-.057,.014,-.07)]),.006,'trim')
- panel(arm,'plate',mirror(s,[(-.069,.042,.046),(.006,.064,.041),(.077,.014,.04),(.082,-.06,.034),(.027,-.031,.079),(-.059,.016,.073)]),.006,'trim')
- loft(arm,'skin',[(-.319,.036,.038),(-.285,.043,.042),(-.244,.043,.049),(-.182,.055,.053)],24)
+ loft(arm,'skin',[(-.335,.012,.014),(-.324,.028,.028),(-.306,.042,.042),(-.285,.045,.044),(-.244,.043,.049),(-.182,.055,.053)],24)
  loft(fore,'skin',[(-.252,.027,.03),(-.163,.033,.033),(-.086,.047,.046,0,-.007),(-.038,.049,.047),(.002,.041,.039),(.032,.025,.021)],24)
  band(fore,'hide',-.212,.043,.044,.032,n=16)
  band(fore,'gold',-.203,.044,.045,.004,n=16)
@@ -192,21 +321,9 @@ for s in [-1,1]:
   loft(blade,'energy',[(.172,.056,.014),(.96,.032,.013),(1.17,.002,.002)],6,True)
 if male:
  torso.scale.x=1.146;hips.scale.x=1.025;head.scale.x=.936
- for k in ['L','R']:
-  band(obj('arm'+k),'trim',.003,.084,.087,.022,n=18)
-  band(obj('arm'+k),'plate',.027,.079,.085,.019,n=18)
-
 # Lapel piping, belt keeper, pilot insignia and boot toe caps.
 for s in [-1,1]:
  k='R' if s==1 else 'L'
- for y in [.207,.285,.361]:
-  disk(torso,'gold',-.15 if y>.27 else -.129,y,.005,s*(.073 if y>.27 else .079))
- stitch(torso,'trim',mirror(s,[(.065,.17,-.124),(.063,.276,-.153),(.058,.35,-.156),(.134,.505,-.114)]),.004)
- panel(torso,'linen',mirror(s,[(.124,.262,-.126),(.129,.324,-.139),(.071,.32,-.162),(.07,.25,-.139)]),.003,'hide')
- panel(torso,'trim',mirror(s,[(.128,.303,-.147),(.131,.325,-.148),(.072,.326,-.17),(.073,.309,-.17),(.102,.292,-.16)]),.003,'gold')
- disk(torso,'gold',-.164,.307,.004,.104*s)
- for y in [.019,.047]:
-  band(hips,'trim',y,.018,.021,.014,s*.079,-.104,6)
  boot=obj('foot'+k)
  panel(boot,'trim',[(-.056,-.048,-.128),(.056,-.048,-.128),(.04,-.062,-.169),(-.038,-.062,-.17)],.009,'thread')
  for j in range(4):
@@ -214,6 +331,124 @@ for s in [-1,1]:
   stitch(boot,'suit',[(.034,.028-j*.016,-.066-j*.019),(-.034,.017-j*.016,-.076-j*.019)],.005)
  for j in range(3):
   stitch(obj('shin'+k),'trim',[(-.041,-.247-j*.023,-.065),(0,-.254-j*.023,-.078),(.041,-.247-j*.023,-.065)],.004)
+
+# A wrap jacket cut from elliptical patterns. Stitching and edging follow the
+# curved front and back panels, so nothing floats in a side view.
+def clothStrip(j,m,fn,cols=11,rows=12,reverse=False):
+ vs=[fn(x/cols,y/rows) for y in range(rows+1) for x in range(cols+1)]
+ faces=[]
+ for y in range(rows):
+  for x in range(cols):
+   i=y*(cols+1)+x;face=[i,i+cols+1,i+cols+2,i+1]
+   faces.append(face[::-1] if reverse else face)
+ piece(j,m,vs,faces)
+def seam(o,m,fn,r,n=22):
+ pts=[fn(i/n) for i in range(n+1)]
+ strand(o,m,pts,[r]*(n+1),5)
+def stud(o,m,p,r):
+ ell(o,m,*p,r,r,r*.74,8)
+def sleeve(u,v,side,raised=0):
+ a=u*2*pi
+ w=.074+.006*cos(v*7)+.008*sin(v*pi)+.008*cos(v*21+.7*cos(a*2))*(1-v)
+ return (w*cos(a),-.201+v*.257+sin(a*2)*.007*(1-v),w*1.09*sin(a))
+def jacket(x,y,side,offset=0):
+ v=(y-.088)/.389
+ width=(.148 if male else .14)+.046*max(0,sin(v*pi*.76))**2
+ width+=.012*math.exp(-((y-.126)/.019)**2)
+ d=.106+.033*math.exp(-((y-.316)/.119)**2)
+ crease=(.004*sin(64*y+17*x)+.003*sin(113*y-13*x))*(1-v*.7)
+ depth=math.sqrt(max(.015,1-(x/width)**2))*d+crease+offset
+ return x,y,depth*side-.009
+# Chamfered belt and staggered tool loops
+band(hips,'trim',.065,.166,.117,.031,n=28)
+band(hips,'hide',.066,.17,.12,.024,n=30)
+for i in [-2,-1,1,2]:
+ x=i*.057
+ band(hips,'denim',.059,.015,.017,.044,x,-.118+.010*i*i,10)
+ stud(hips,'rivet',(x,.072,-.136+.01*i*i),.005)
+for s in [-1,1]:
+ k='R' if s>0 else 'L'
+ arm=obj('arm'+k);fore=obj('fore'+k)
+ # Raglan sleeves, turned cuff and ribbed lining
+ clothStrip(arm,'linen',lambda u,v:sleeve(u,v,s),26,18)
+ for i in range(4):
+  band(arm,['hide','vellum','denim','linen'][i],-.211+.012*i,.071+.002*sin(i),.076+.003*sin(i),.009,n=22)
+ # Lapped shoulder armor hugs the shoulder rather than cutting across the arm.
+ def cap(u,v,offset=0):
+  a=(u-.5)*3.58
+  angle=.12+v*(1.98+.28*cos(a*2))
+  r=.093+offset+(.011 if male else 0)
+  return (s*(.005+r*sin(angle)*cos(a)),.002+r*.88*cos(angle),r*1.12*sin(angle)*sin(a))
+ clothStrip(arm,'plate',cap,22,13,s<0)
+ for v,m,r in [(.1,'chrome',.003),(.93,'rivet',.0035),(1,'denim',.006)]:
+  seam(arm,m,lambda u:cap(u,v,.002),r)
+ for q in [0,1]:
+  seam(arm,'hide',lambda v:cap(q,v),.004)
+ for i in range(3):
+  seam(arm,'denim',lambda u:cap(.3+.4*u,.55+.115*i-.13*abs(u-.5)*2,.002),.006)
+ for q in [.1,.9]:stud(arm,'rivet',cap(q,.82,.005),.006)
+ # Form-fitting coat panels with contrasting binding.
+ def sidepanel(u,v,bump=0):
+  y=.111+.353*v-.031*sin(u*pi)*((1-v)**3)
+  x=.026+.026*(1-v)+u*(.08+.046*sin(v*2.37))+.038*v**4
+  return jacket(s*x,y,-1,.013+bump)
+ clothStrip(torso,'linen' if male else 'plate',sidepanel,12,22,s<0)
+ for u in [0,.088,.88,1]:
+  seam(torso,'hide' if u in [0,1] else 'thread',lambda v:sidepanel(u,v,.002),.0048 if u in [0,1] else .00155)
+ seam(torso,'hide',lambda u:sidepanel(u,0,.002),.006)
+ for v in [.115,.25,.43,.61,.77]:stud(torso,'rivet',sidepanel(.105,v,.007),.005)
+ # Cropped pockets, raised seam tabs
+ def pocket(u,v):return sidepanel(.19+u*.59,.27+v*.275+.035*u,.006)
+ clothStrip(torso,'denim',pocket,9,9,s<0)
+ for u in [0,1]:seam(torso,'hide',lambda v:pocket(u,v),.0026)
+ seam(torso,'vellum',lambda u:pocket(u,1),.002)
+ seam(torso,'hide',lambda u:pocket(u,.78+.13*abs(u-.5)*2),.005)
+ stud(torso,'gold',pocket(.5,.83),.007)
+ if s==1:
+  for i in range(3):seam(torso,'gold',lambda u:pocket(.2+u*.6,.3+.094*i),.0025)
+ # Rolled high collar
+ def collar(u,v):
+  a=.26+u*2.92
+  return s*(.135+.043*v)*sin(a),.422+.12*v-.052*(1-u)**2,-(.132+.024*v)*cos(a)
+ clothStrip(torso,'hide',collar,24,8,s<0)
+ seam(torso,'vellum',lambda u:collar(u,1),.006)
+ seam(torso,'gold',lambda v:collar(0,v),.003)
+ # Gauntlet tapers to the knuckles.
+ for i in range(3):
+  v=-.08-.04*i
+  if s==1:band(fore,'plate' if i==0 else 'denim',v,.061-i*.002,.066-i*.002,.017,n=18)
+  band(fore,'rivet' if i==1 else 'hide',v-.015,(.06 if s>0 else .053)-.003*i,(.068 if s>0 else .054)-.003*i,.006,n=18)
+ if s==1:
+  for m,y,w,r in [('trim',-.133,.048,.072),('chrome',-.124,.04,.074),('gold',-.123,.033,.081),('denim',-.123,.027,.087),('energy',-.123,.019,.091)]:
+   ell(fore,m,0,y,-r,w,w,.009,16)
+  for i in range(3):cord(fore,'energy',(-.015,-.177-i*.012,-.06),(.015,-.177-i*.012,-.06),.0024)
+ ell(fore,'trim',0,-.283,-.018,.041,.035,.021)
+ for j in range(4):
+  stud(fore,'chrome',((j-1.5)*.018,-.306,-.036),.008)
+ # A soft gusset over the hip breaks up the hard joint line.
+ band(hips,'denim',-.012,.166,.119,.046,n=28)
+ stitch(hips,'hide',mirror(s,[(.047,.016,-.11),(.127,-.075,-.098),(.163,-.088,-.053)]),.013)
+ for i in range(2):
+  y=-.119-i*.112
+  band(obj('thigh'+k),'denim',y,.088,.11,.009,0,-.007,20)
+# Scarf wraps rise on the shoulder and dip asymmetrically under the jaw.
+for i in range(5):
+ def wrap(u,v):
+  a=u*2*pi
+  r=.153-i*.017+.008*sin(v*pi)+.004*sin(a*4+v)
+  y=.399+.021*i+.048*v-.023*cos(a)+.018*sin(a+.72*i)
+  return r*sin(a),y,-r*cos(a)-.017
+ clothStrip(torso,'cloth' if i!=1 else 'lining',wrap,46,7)
+ seam(torso,'lining' if i!=3 else 'thread',lambda u:wrap(u,.94),.0022,54)
+def sash(u,v):
+ x=.11-.245*v+(u-.5)*.04
+ y=.11+.326*v+.029*(u-.5)
+ return jacket(x,y,-1,.022+.038*v**4)
+clothStrip(torso,'hide',sash,8,30)
+for u in [.05,.95]:seam(torso,'thread',lambda v:sash(u,v),.0016,40)
+for v in [.545,.63]:
+ seam(torso,'rivet',lambda u:sash(u,v),.006)
+for u in [0,1]:seam(torso,'rivet',lambda v:sash(u,.545+v*.085),.004)
 
 # Merge rigid material pieces per joint, preserve each articulation.
 for j in [o for o in bpy.context.scene.objects if o.type=='EMPTY']:
@@ -253,12 +488,12 @@ for group in sorted(set(region(o) for o in meshes)):
    x=n.orthogonal().normalized();y=n.cross(x).normalized()
    p=o.matrix_world @ v.co+n*.0013
    shadow=0
-   for i in range(14):
-    a=i*2.39996;z=(i+.5)/14
+   for i in range(12):
+    a=i*2.39996;z=(i+.5)/12
     d=n*z+(x*cos(a)+y*sin(a))*math.sqrt(1-z*z)
     hit=tree.ray_cast(p,d,.054)[3]
     if hit is not None:shadow+=(1-hit/.054)**.65
-   brightness=max(.24,1-shadow/14*.91)
+   brightness=max(.36,1-shadow/12*(.40 if o.parent.name=="head" else .74))
    cols.data[v.index].color=(brightness,brightness,brightness,1)
 
 bpy.ops.wm.save_as_mainfile(filepath=root+'/assets-source/'+model+'.blend')

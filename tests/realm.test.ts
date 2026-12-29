@@ -201,3 +201,57 @@ it("lands on the elevated galleries in each ward", ({ onTestFinished }) => {
     expect(g.r.ground).toBe(path);
   }
 });
+
+it("keeps the line under tension and lets go when a dive reaches the palace wall", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  k.down.add("forward");
+  k.down.add("sprint");
+  let latched = 0,
+    wall = false,
+    maxStretch = 0;
+  for (let i = 0; i < 515; i++) {
+    if (i === 37) k.down.add("power");
+    if (i === 170) {
+      k.down.delete("power");
+      k.down.add("grapple");
+      k.hit.add("grapple");
+    }
+    g.tick(k);
+    k.hit.clear();
+    if (g.r.rope && g.shotProgress === 1) {
+      maxStretch = Math.max(
+        maxStretch,
+        g.r.chest.distanceTo(g.r.rope) - g.r.length,
+      );
+      latched++;
+    }
+    if (g.r.wall) {
+      wall = true;
+      expect(g.r.rope).toBeUndefined();
+    }
+  }
+  expect(latched).toBeGreaterThan(120);
+  expect(maxStretch).toBeLessThan(0.08);
+  expect(wall).toBe(true);
+});
+it("transitions from running along the street into a wall climb and kick", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    k = keys(),
+    r = g.r;
+  onTestFinished(() => r.physics.dispose());
+  g.travel(4, true);
+  r.p.set(0, 0, 110);
+  k.down.add("right");
+  for (let i = 0; i < 235; i++) g.tick(k);
+  expect(r.p.y).toBeGreaterThan(3);
+  expect(r.wall).toBeGreaterThan(0);
+  k.hit.add("jump");
+  g.tick(k);
+  expect(r.v.x).toBeLessThan(-5);
+});

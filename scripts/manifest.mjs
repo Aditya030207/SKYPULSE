@@ -14,7 +14,7 @@ const groups = {
   sound: "src/audio.ts",
 };
 const deferred =
-  "clips/mantle ships/scout ships/carrier ships/turret wild/roots wild/river industrial/walkway industrial/bridge industrial/stair industrial/vent industrial/hatch industrial/door ancient/bridge ancient/statue props/health props/upgrade-station ui/gear-icons ui/skill-icons ui/regions fx/mist fx/debris sound/tension sound/engines sound/machinery sound/waterfall music/combat".split(
+  "clips/mantle ships/scout ships/carrier ships/turret wild/roots wild/river industrial/walkway industrial/bridge industrial/stair industrial/vent industrial/hatch industrial/door ancient/bridge ancient/statue props/health props/upgrade-station ui/gear-icons ui/skill-icons ui/regions fx/debris sound/tension sound/engines sound/machinery sound/waterfall music/combat".split(
     " ",
   );
 const partial =
@@ -34,6 +34,7 @@ const known = {
   "enemies/leviathan": "src/art/leviathan.ts",
   "ancient/rings": "src/art/world.ts",
   "ancient/arena": "src/art/world.ts",
+  "fx/mist": "src/art/film.ts",
   "props/anchor": "src/art/machines.ts",
   "props/terminal": "src/art/machines.ts",
 };
@@ -121,10 +122,17 @@ fs.writeFileSync(
         editable: ["assets-source/runner.blend", "assets-source/cael.blend"],
         additionalModel: "public/assets/cael.glb",
         additionalBytes: fs.statSync("public/assets/cael.glb").size,
-        runtime: ["src/realm", "src/art/wind.ts"],
+        runtime: [
+          "src/realm",
+          "src/art/wind.ts",
+          "src/art/strand.ts",
+          "src/art/hair.ts",
+          "src/art/film.ts",
+          "src/art/skin.ts",
+        ],
         provenance:
           "Original Blender hero and procedural environment. No paid assets.",
-        coverage: "scripts/realm.mjs",
+        coverage: ["scripts/realm.mjs", "scripts/districts.mjs"],
       },
       sceneryAndMachines: {
         source: "assets-source/utopia.py",
