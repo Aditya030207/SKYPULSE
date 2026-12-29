@@ -2,12 +2,12 @@
   "browser": "chrome",
   "errors": [],
   "timings": {
-    "menuMs": 288,
-    "firstRenderMs": 640,
+    "menuMs": 304,
+    "firstRenderMs": 1667,
     "High": {
       "fps": 60,
       "medianMs": 16.7,
-      "p95Ms": 16.7,
+      "p95Ms": 16.8,
       "width": 1280,
       "height": 720,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
@@ -15,7 +15,7 @@
     "Low": {
       "fps": 60,
       "medianMs": 16.7,
-      "p95Ms": 16.8,
+      "p95Ms": 16.7,
       "width": 947,
       "height": 532,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
@@ -38,7 +38,7 @@
     }
   },
   "version": "159.0.8154.113",
-  "pointerLock": true,
+  "pointerLock": false,
   "objective": "01 / 20   /   EMERALD EXPANSE\nDefeat the Heavy Guardian",
   "checkpoint": 1,
   "passed": true

@@ -14,3 +14,6 @@ The districts use different landmarks, roofs, trades, lighting and local creatur
 Skin shading approximates scattering in the material shader. Hair strands and fabric react to wind and turns, with no full body or strand-to-strand collisions. Fast turns can cause clipping. The nine species share four combat patterns with variations. Creatures stay defeated on the shared save.
 
 - **Street rendering** — Nearby residents share two detailed face meshes with varied skin tones, hair, work gear and animation. Distant residents use simpler heads. The pavement reflects only what the camera can see. The effect fades at screen edges and is disabled on Low and Medium. The shop windows, fabric shades, birds and passing ferries are decorative.
+
+- **Rooftop reflections** — High and Ultra capture a simplified static district skyline with the sun and sky. Moving objects and exact neighbouring façades are outside this capture. Low and Medium use the sky alone.
+- **Cable clearance** — The simulated line bends under slack. The runner uses one constraint with a straight clearance check. The cable releases when obstructed and does not wrap around corners.

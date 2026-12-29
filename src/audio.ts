@@ -1,3 +1,5 @@
+import { TraversalAudio } from "./realm/acoustics";
+import type { Journey } from "./realm/journey";
 import type { options } from "./game/progress";
 import { V, clamp, flat } from "./game/movement";
 const tones: Record<string, number[]> = {
@@ -30,6 +32,8 @@ export class Mix {
   track = "home";
   active = false;
   wind = 0;
+  realm?: Journey;
+  private traversal?: TraversalAudio;
   constructor(public o: typeof options) {}
   async start() {
     if (!this.ctx) {
@@ -71,10 +75,21 @@ export class Mix {
   update() {
     const { o, ctx } = this;
     if (!ctx) return;
+    const city = this.active ? this.realm : undefined;
+    if (city) this.traversal ??= new TraversalAudio(ctx);
+    this.traversal?.update(
+      city?.speed ?? 0,
+      city?.r.p.y ?? 0,
+      city?.cable.tension ?? 0,
+      city ? o.ambient * o.master : 0,
+      city ? o.effects * o.master : 0,
+    );
     for (const [name, g] of this.channels) {
       const volume =
         name === "wind"
-          ? o.ambient * (7 + this.wind)
+          ? city
+            ? 0
+            : o.ambient * (7 + this.wind)
           : name === this.track
             ? o.music * 0.57
             : 0;
@@ -97,6 +112,15 @@ export class Mix {
     pan.pan.value = delta
       ? clamp(delta.dot(flat(this.yaw + Math.PI / 2)) / 14, -1, 1)
       : 0;
+    if (this.realm && this.active && (id === "hook" || id === "latch")) {
+      this.traversal?.cue(
+        id,
+        o.master * o.effects,
+        pan.pan.value,
+        delta?.length() ?? 0,
+      );
+      if (id === "latch") return;
+    }
     osc.type = [
       "step",
       "break",

@@ -1,3 +1,4 @@
+import { acoustics } from "../src/realm/acoustics";
 import { it, expect, onTestFinished } from "vitest";
 import { REALISM_CONFIG as cfg } from "../src/realism";
 import { Journey } from "../src/realm/journey";
@@ -133,4 +134,73 @@ it("arrests a vertical fall and lets the second jump cancel glide", () => {
   g.tick(k);
   expect(r.glide).toBe(false);
   expect(r.v.y).toBeGreaterThan(8);
+});
+
+function landing(reduced = false, diving = true) {
+  const g = new Journey(),
+    k = keys(),
+    r = g.r;
+  onTestFinished(() => r.physics.dispose());
+  g.travel(4, true);
+  r.ground = undefined;
+  r.p.y = 1;
+  r.v.set(0, -42, -17);
+  k.down.add("forward");
+  if (diving) k.down.add("power");
+  for (let i = 0; i < 10 && !r.ground; i++) g.tick(k, reduced);
+  expect(r.ground).toBeDefined();
+  return { g, k, r };
+}
+it("holds a heavy dive for exactly the configured ticks and recovers", () => {
+  const { g, k, r } = landing();
+  const start = r.time;
+  expect(g.roll).toBe(cfg.motion.rollDuration);
+  expect(g.compression).toBeCloseTo(1);
+  for (let i = 0; i < cfg.motion.stopTicks; i++) g.tick(k);
+  expect(r.time).toBe(start);
+  g.tick(k);
+  expect(r.time).toBeGreaterThan(start);
+  for (let i = 0; i < 65; i++) g.tick(k);
+  expect(g.roll).toBe(0);
+  expect(g.compression).toBe(0);
+});
+it("lets a fresh jump interrupt impact and clears landing state on travel", () => {
+  const { g, k, r } = landing();
+  k.hit.add("jump");
+  g.tick(k);
+  expect(r.v.y).toBeGreaterThan(0);
+  expect(g.stopTicks + g.roll).toBe(0);
+  g.travel(0);
+  expect(g.slide + g.compression + g.impact).toBe(0);
+});
+it("never stops a regular landing or reduced-motion play", () => {
+  expect(landing(true).g.stopTicks).toBe(0);
+  const { g } = landing(false, false);
+  expect(g.roll + g.stopTicks).toBe(0);
+});
+it("sounds a single latch only on contact after cable flight", () => {
+  const events: string[] = [];
+  const g = new Journey((id) => events.push(id)),
+    k = keys();
+  onTestFinished(() => g.r.physics.dispose());
+  k.down.add("grapple");
+  k.hit.add("grapple");
+  g.tick(k);
+  expect(events).toContain("hook");
+  expect(events).not.toContain("latch");
+  k.hit.clear();
+  for (let i = 0; i < 38; i++) g.tick(k);
+  expect(events.filter((x) => x === "latch")).toHaveLength(1);
+});
+
+it("fades city rumble at altitude and gates strain by load and speed", () => {
+  const street = acoustics(0, 0, 1),
+    roof = acoustics(0, 300, 0),
+    swing = acoustics(65, 300, 1);
+  expect(roof.rumble).toBeLessThan(street.rumble);
+  expect(roof.cityHz).toBeLessThan(street.cityHz);
+  expect(roof.airHz).toBeGreaterThan(street.airHz);
+  expect(swing.air).toBeGreaterThan(roof.air);
+  expect(street.strain + acoustics(65, 100, 0).strain).toBe(0);
+  expect(swing.strain).toBeGreaterThan(0);
 });

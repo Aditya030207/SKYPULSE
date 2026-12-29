@@ -54,7 +54,21 @@ The Guardian plants its feet before a sweep. Dash across the red arc and strike 
 | R / F | Lock on / talk to a nearby resident |
 | I / Tab | Open the Armory / district map and pause menu |
 
-Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. Reduced motion disables the speed streaks, camera tilt, speed zoom and release roll.
+Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. For a free swing, keep E held and release movement. Press forward to engage the reel again. Hold Space on the descent and look down to gain speed or up to trade speed for height. A fast Q dive into the ground ends in a shoulder roll. Reduced motion disables the brief impact pause, camera kick, rolls, speed optics and trails.
+
+### Open World tuning
+
+Edit [REALISM_CONFIG](src/realism.ts) and reload the game. Rebuild the portable version with `npm run portable`. The same object controls both runners.
+
+| Sections | What changes |
+| --- | --- |
+| `rope`, `flight` | Cable shape, constraint response, assisted swing, glider drag and lift |
+| `parkour`, `surfaces` | Jump windows, vault clearance, slide grip and bounce |
+| `reflection`, `atmosphere` | District probes, glass and wet roof finishes, fog and shafts |
+| `camera`, `optics` | FOV boost, roll and edge effects |
+| `motion`, `particles`, `audio` | Landing dip and shake, impact ticks, trails, wind and grapple sounds |
+
+Run `node scripts/realism.mjs` to check the renderer and audio in headless Chrome. Set `CHECKDIR` to save frames.
 
 Walk into a wall to climb. A fast approach gives a stronger first push up the wall. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a beast grants 90 XP once, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
 

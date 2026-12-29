@@ -20,7 +20,8 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
   );
   knot.scale.set(0.063, 0.052, 0.061);
   knot.position.set(-0.011, 0, 0.039);
-  joints.scarf.add(knot);
+  const tip = (joints.clothTip = new T.Object3D());
+  joints.scarf.add(knot, tip);
   const boosts = ["L", "R"].map((s) => {
     const lamp = glow(0x21faff, 0.22);
     joints["shin" + s].add(lamp);
@@ -165,6 +166,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
           const fanOut = (0.021 + sin(Math.PI * u) * 0.024 + u * 0.034) * fan;
           const x = p.x + (hair ? cos(swing) * fanOut : 0),
             y = p.y + (hair ? sin(swing) * fanOut : 0.021 * wave * u);
+          if (!hair && j === 0 && a === count) tip.position.set(x, y, p.z);
           const w =
             radius *
             (hair

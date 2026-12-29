@@ -134,6 +134,7 @@ function page(id: string) {
   menu.hidden = false;
   overlay.hidden = true;
   menu.className = id === "home" ? "home" : "";
+  audio.realm = undefined;
   audio.active = false;
   audio.update();
   if (realm && (id === "pause" || id === "choose" || id === "forge")) {
@@ -324,6 +325,7 @@ function resume() {
   audio.track = realm
     ? "flight"
     : ["flight", "forge", "storm", "home"][game.s.region];
+  audio.realm = realm?.g;
   audio.active = true;
   audio.update();
   capture();
@@ -684,7 +686,7 @@ function frame(now: number) {
         -1.1,
         1.05,
       );
-      if (realm) realm.g.tick(k);
+      if (realm) realm.g.tick(k, o.reduced);
       else game.tick(k);
       k.hit.clear();
       acc -= dt;
@@ -696,7 +698,7 @@ function frame(now: number) {
         uiTime = now;
         audio.yaw = k.yaw;
         audio.pos.copy(realm.g.r.p);
-        audio.wind = Math.min(60, realm.g.speed) * 0.36;
+        audio.wind = 0;
         audio.update();
       }
       requestAnimationFrame(frame);

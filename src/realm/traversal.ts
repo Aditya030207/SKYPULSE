@@ -34,7 +34,8 @@ export function flyWing(
   );
   const trimAngle = -Math.atan2(sink, horizontal);
   const target =
-    trimAngle + control * (control < 0 ? F.pitchDive : F.pitchClimb * authority);
+    trimAngle +
+    control * (control < 0 ? F.pitchDive : F.pitchClimb * authority);
   const gust = clamp(
     (speed - F.turbulenceStart) / (F.turbulenceFull - F.turbulenceStart),
     0,

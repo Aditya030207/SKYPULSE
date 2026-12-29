@@ -231,9 +231,7 @@ export class Atmosphere {
     const shadow = light?.shadow;
     u.shadowDepth.value = shadow?.map?.depthTexture ?? null;
     u.shafts.value.x =
-      u.shadowDepth.value && quality >= cfg.reflection.captureQuality
-        ? A.shafts
-        : 0;
+      u.shadowDepth.value && quality >= A.shaftQuality ? A.shafts : 0;
     if (shadow) u.shadowProject.value.copy(shadow.matrix);
     u.rush.value = reduced
       ? 0

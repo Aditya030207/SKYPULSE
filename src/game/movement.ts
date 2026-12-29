@@ -249,11 +249,12 @@ export class Runner {
     ) {
       if (this.spend(15)) {
         // Leave room to brake after a locked sidestep on a narrow deck.
-        const sidestep = tracking && this.ground && Math.abs(dir.dot(right)) > 0.9;
+        const sidestep =
+          tracking && this.ground && Math.abs(dir.dot(right)) > 0.9;
         this.release(false);
         this.lift();
         this.dash = 0.55;
-        this.immune = Math.max(this.immune,0.28);
+        this.immune = Math.max(this.immune, 0.28);
         const y = v.y;
         v.copy(moving ? dir : flat(yaw)).multiplyScalar(sidestep ? 18 : 28);
         v.y = Math.max(y, 2);

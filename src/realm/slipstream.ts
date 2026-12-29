@@ -9,6 +9,7 @@ import type { Journey } from "./journey";
 // The tip travels independently of camera motion. Slack straightens as the
 // grapnel catches. Draw both a thin core and a soft outer sheath in one batch.
 export function tether(scene: T.Scene) {
+  const P = cfg.particles;
   const steps = 42,
     width = 5;
   const xyz = new T.BufferAttribute(
@@ -95,12 +96,16 @@ export function tether(scene: T.Scene) {
     xyz.needsUpdate = true;
     spark.position.copy(tip);
     grapple.position.copy(tip);
-    const flash = clamp(1 - g.catchAge / 0.24, 0, 1);
-    spark.scale.setScalar(0.6 + 0.02 * len + (reduced ? 0 : flash * 2.5));
+    const flash = clamp(1 - g.catchAge / P.anchorFlash, 0, 1);
+    spark.scale.setScalar(
+      P.anchorSize +
+        P.distanceScale * len +
+        (reduced ? 0 : flash * P.anchorGlow),
+    );
     ring.visible = flash > 0 && !reduced;
     ring.position.copy(tip);
     ring.quaternion.copy(camera.quaternion);
-    ring.scale.setScalar(0.3 + (1 - flash) * 1.7);
+    ring.scale.setScalar(P.ringRadius + (1 - flash) * P.ringExpansion);
     ring.material.opacity = flash;
   };
 }

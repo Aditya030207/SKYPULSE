@@ -1,3 +1,4 @@
+import { wake } from "./wake";
 import { REALISM_CONFIG as cfg } from "../realism";
 import { Skyline } from "./reflection";
 import { Atmosphere } from "../art/film";
@@ -15,16 +16,18 @@ import { cast } from "./citizens";
 import { avenue } from "./avenue";
 import { capital } from "./capital";
 
-const { camera: C, atmosphere: A } = cfg;
+const { camera: C, atmosphere: A, motion: M } = cfg;
 export class RealmView {
   private probe: Skyline;
   private roll = 0;
+  private contact = new V();
   private sunlight = new V().fromArray(A.sunDirection);
   scene = new T.Scene();
   portrait = new Portrait();
   film = new Atmosphere();
   street = avenue(this.scene);
   sky = skies(this.scene);
+  wake = wake(this.scene);
   camera = new T.PerspectiveCamera(63, 1, 0.075, 1550);
   skyTint = new T.Color();
   sunTint = new T.Color();
@@ -181,16 +184,22 @@ export class RealmView {
       !r.glide &&
       !world.settings.reduced
     ) {
-      const u = 1 - r.launch / 0.43;
+      const u = 1 - r.launch / cfg.rope.launchTime;
       h.joints.hips.rotation.z = Math.PI * 2 * u * u * (3 - 2 * u);
       h.joints.thighL.rotation.x = 0.4 + Math.sin(u * Math.PI) * 1.14;
     } else if (h.joints.hips.rotation.z > Math.PI)
       h.joints.hips.rotation.z -= Math.PI * 2;
-    const falling = !g.death && !r.rope && !r.glide && !r.wall && !r.ground;
+    const falling =
+      !g.death &&
+      !r.rope &&
+      !r.glide &&
+      !r.wall &&
+      !r.ground &&
+      !g.mantle.active;
     const plunge = falling ? clamp((-r.v.y - 6) / (g.dive ? 18 : 42), 0, 1) : 0;
     if (plunge > 0) {
       const j = h.joints;
-      j.hips.rotation.x = -0.23 - plunge * (g.dive ? 1.92 : 1.13);
+      j.hips.rotation.x = -0.23 - plunge * (g.dive ? M.divePitch - 0.23 : 1.13);
       j.head.rotation.x = 0.13 + plunge * 0.42;
       for (const sign of [-1, 1]) {
         const part = sign === 1 ? "R" : "L";
@@ -200,6 +209,49 @@ export class RealmView {
         j["thigh" + part].rotation.x = sign * 0.2;
         j["shin" + part].rotation.x = -0.28 - 0.19 * sign;
       }
+    }
+    if (g.mantle.active) {
+      const j = h.joints,
+        lift = Math.sin(Math.PI * g.mantle.progress);
+      j.hips.rotation.x = -M.vaultLean * lift;
+      j.armL.rotation.x = j.armR.rotation.x =
+        M.vaultReach * (1 - g.mantle.progress);
+      j.thighR.rotation.x = M.vaultKnee * lift;
+      j.shinR.rotation.x = -M.vaultKnee * lift;
+    }
+    // Continue the head-first dive through the shoulders. Wrap the hip
+    // angle so the regular pose blend never plays a reverse somersault.
+    if (g.roll && !world.settings.reduced) {
+      const j = h.joints,
+        u = 1 - g.roll / M.rollDuration;
+      const tuck = 1 - T.MathUtils.smoothstep(u, M.unfoldAt, 1);
+      const pitch = -T.MathUtils.lerp(M.divePitch, 2 * Math.PI, u * (2 - u));
+      j.hips.rotation.set(Math.atan2(Math.sin(pitch), Math.cos(pitch)), 0, 0);
+      // Keep the lowest support point on the swept floor. This only
+      // adjusts the rendered skeleton, never the physics capsule.
+      j.chest.rotation.set(-M.tuckSpine * tuck, 0, 0);
+      j.head.rotation.set(-M.tuckSpine * tuck, 0, 0);
+      const height = (key: string, y = 0, z = 0) =>
+        j[key].localToWorld(this.contact.set(0, y, z)).y;
+      let low = Math.min(
+        height("hips") - M.hipRadius,
+        height("head", M.headRadius) - M.headRadius,
+      );
+      for (const side of ["L", "R"]) {
+        j["thigh" + side].rotation.set(M.tuckHip * tuck, 0, 0);
+        j["shin" + side].rotation.set(-M.tuckKnee * tuck, 0, 0);
+        j["arm" + side].rotation.set(M.tuckShoulder * tuck, 0, 0);
+        j["fore" + side].rotation.set(M.tuckElbow * tuck, 0, 0);
+        low = Math.min(
+          low,
+          height("foot" + side) - M.bootHeight,
+          height("arm" + side) - M.shoulderRadius,
+          height("fore" + side) - M.elbowRadius,
+          height("fore" + side, -0.29) - M.handRadius,
+          height("shin" + side) - M.elbowRadius,
+        );
+      }
+      j.hips.position.y += p.y - low;
     }
     const grip = g.hookSide > 0 ? "R" : "L",
       free = grip === "R" ? "L" : "R";
@@ -300,6 +352,10 @@ export class RealmView {
       .clone()
       .add(new V(0, 1.41 - collapse * 0.78, 0))
       .add(offset);
+    if (!q.reduced && g.compression > 0) {
+      const phase = (1 - r.land / M.landTime) * Math.PI * 2 * M.shakeCycles;
+      target.y -= g.compression * (M.dip + M.shake * Math.sin(phase));
+    }
     if (this.snap || target.distanceToSquared(this.focus) > 144)
       this.focus.copy(target);
     this.focus.lerp(
@@ -388,6 +444,7 @@ export class RealmView {
       (this.snap ? 1 : 1 - Math.exp(-delta * C.fovResponse));
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
+    this.wake(g, h.joints, q.reduced);
     this.line(g, c, h.joints["fore" + grip], q.reduced);
     this.streaks(g, c, delta, q.reduced || preview);
     this.snap = false;

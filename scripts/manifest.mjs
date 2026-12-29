@@ -14,14 +14,19 @@ const groups = {
   sound: "src/audio.ts",
 };
 const deferred =
-  "clips/mantle ships/scout ships/carrier ships/turret wild/roots wild/river industrial/walkway industrial/bridge industrial/stair industrial/vent industrial/hatch industrial/door ancient/bridge ancient/statue props/health props/upgrade-station ui/gear-icons ui/skill-icons ui/regions fx/debris sound/tension sound/engines sound/machinery sound/waterfall music/combat".split(
+  "ships/scout ships/carrier ships/turret wild/roots wild/river industrial/walkway industrial/bridge industrial/stair industrial/vent industrial/hatch industrial/door ancient/bridge ancient/statue props/health props/upgrade-station ui/gear-icons ui/skill-icons ui/regions fx/debris sound/engines sound/machinery sound/waterfall music/combat".split(
     " ",
   );
 const partial =
-  "clips/turn clips/takeoff clips/attach clips/release clips/hard-land clips/aerial-hit clips/dodge clips/victory ships/controls wild/moss props/checkpoint props/trial-marker props/artifact ui/medals fx/boss-damage sound/latch sound/glide sound/charge sound/enemy-alert sound/boss sound/victory".split(
+  "clips/turn clips/takeoff clips/attach clips/release clips/hard-land clips/aerial-hit clips/dodge clips/victory ships/controls wild/moss props/checkpoint props/trial-marker props/artifact ui/medals fx/boss-damage sound/charge sound/enemy-alert sound/boss sound/victory".split(
     " ",
   );
 const known = {
+  "clips/mantle": "src/realm/view.ts",
+  "clips/hard-land": "src/realm/view.ts",
+  "sound/latch": "src/realm/acoustics.ts",
+  "sound/glide": "src/realm/acoustics.ts",
+  "sound/tension": "src/realm/acoustics.ts",
   "ships/controls": "src/art/machines.ts",
   "ui/logo": "public/mark.svg",
   "ui/menu": "public/assets/poster.jpg",
@@ -55,7 +60,6 @@ for (const [name, file] of Object.entries({
   "music/ending": "home",
   "sound/wind": "wind",
   "sound/grapple-launch": "arc",
-  "sound/latch": "arc",
   "sound/melee": "blade",
   "sound/defeat": "burst",
   "sound/thunder": "burst",
@@ -133,6 +137,7 @@ fs.writeFileSync(
         additionalBytes: fs.statSync("public/assets/cael.glb").size,
         runtime: [
           "src/realm",
+          "src/realism.ts",
           "src/art/wind.ts",
           "src/art/strand.ts",
           "src/art/hair.ts",

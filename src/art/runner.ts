@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import { scatter, cornea, expression } from "./skin";
 import { skins } from "../realm/loadout";
 import { handGear } from "../realm/effects";
@@ -196,7 +197,9 @@ export async function character(male = false, sky?: T.Texture) {
     scene.rotation.y += Math.atan2(sin(diff), Math.cos(diff)) * smooth;
     const stride = r.stride;
     const carry = air && !fly && !r.rope ? clamp(r.launch / 0.25, 0, 1) : 0;
-    const landing = clamp(r.land / 0.25, 0, 1);
+    const realm = "data" in g ? g : undefined;
+    const landing = clamp(r.land / (realm ? cfg.motion.landTime : 0.25), 0, 1);
+    const squash = realm?.compression ?? 0;
     const shooting = fight.shot > 0 || !!fight.focus;
     const recoil = clamp((fight.shot - 0.12) / 0.09, 0, 1);
     const cycle = (time + (male ? 0.27 : 0)) % 6.78;
@@ -235,7 +238,8 @@ export async function character(male = false, sky?: T.Texture) {
     joints.hips.position.y =
       0.965 +
       (air ? 0 : (0.018 - 0.074 * heel) * run + 0.008 * sin(time * 4)) -
-      landing * 0.096;
+      landing * 0.096 -
+      squash * cfg.motion.squash;
     pose(
       "hips",
       r.stun
@@ -258,7 +262,7 @@ export async function character(male = false, sky?: T.Texture) {
         : shooting
           ? 0.24
           : -swing * 0.21 + 0.135 * shift,
-      -0.068 * shift,
+      -0.068 * shift - (realm ? cfg.motion.lean * r.bank : 0),
     );
     pose(
       "head",

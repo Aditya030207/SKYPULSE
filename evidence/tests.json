@@ -1,5 +1,5 @@
 {
-  "passed": 93,
+  "passed": 107,
   "failed": 0,
   "tests": [
     {
@@ -372,6 +372,62 @@
     },
     {
       "name": "banks into a street corner without braking or spending vertical momentum",
+      "result": "passed"
+    },
+    {
+      "name": "pins both Verlet ends, whips on launch, drops slack and straightens under tension",
+      "result": "passed"
+    },
+    {
+      "name": "keeps passive line length through slack and transfers release speed into lift",
+      "result": "passed"
+    },
+    {
+      "name": "trades height for speed in a dive, then redirects it upward without a free boost",
+      "result": "passed"
+    },
+    {
+      "name": "preserves walking traction and applies slide friction and rebound by material",
+      "result": "passed"
+    },
+    {
+      "name": "sweeps up and over a 0.58 m lip without intersecting the wall",
+      "result": "passed"
+    },
+    {
+      "name": "sweeps up and over a 1.35 m lip without intersecting the wall",
+      "result": "passed"
+    },
+    {
+      "name": "rejects a mantle under an overhang",
+      "result": "passed"
+    },
+    {
+      "name": "accepts a late jump and buffers a jump just before touchdown",
+      "result": "passed"
+    },
+    {
+      "name": "arrests a vertical fall and lets the second jump cancel glide",
+      "result": "passed"
+    },
+    {
+      "name": "holds a heavy dive for exactly the configured ticks and recovers",
+      "result": "passed"
+    },
+    {
+      "name": "lets a fresh jump interrupt impact and clears landing state on travel",
+      "result": "passed"
+    },
+    {
+      "name": "never stops a regular landing or reduced-motion play",
+      "result": "passed"
+    },
+    {
+      "name": "sounds a single latch only on contact after cable flight",
+      "result": "passed"
+    },
+    {
+      "name": "fades city rumble at altitude and gates strain by load and speed",
       "result": "passed"
     }
   ]

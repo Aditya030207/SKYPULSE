@@ -55,7 +55,7 @@ try {
     const frame = () => view.draw(k, 1 / 60, 1);
     const advance = (count) => {
       for (let i = 0; i < count; i++) {
-        g.tick(k);
+        g.tick(k, settings.reduced);
         k.hit.clear();
         if (i % 2 === 1) frame();
       }
@@ -160,9 +160,29 @@ try {
     k.down.clear();
     k.down.add("jump");
     k.down.add("forward");
-    advance(65);
+    advance(64);
+    // Start a separate descent with enough altitude to unfold both wings.
+    g.travel(4);
+    g.r.ground = undefined;
+    g.r.p.y += 42;
+    g.r.prev.copy(g.r.p);
+    g.r.v.set(0, -10, -33);
+    window.probe.view.snap = true;
+    advance(40);
   });
   await snap("glide");
+  const gliding = await page.evaluate(() => {
+    const { g, view } = window.probe,
+      lines = view.scene.getObjectByName("Wind and sparks");
+    return {
+      open: g.r.glide,
+      vertices: lines.geometry.drawRange.count,
+      visible: lines.visible,
+    };
+  });
+  console.log(gliding);
+  assert.ok(gliding.open && gliding.visible && gliding.vertices > 12);
+
   await page.evaluate(() => {
     const { g, view, k, world, frame } = window.probe;
     k.down.clear();
@@ -171,12 +191,123 @@ try {
     frame();
   });
   await snap("street");
+  const wall = await page.evaluate(() => {
+    const { g, view, k, frame, advance } = window.probe;
+    g.travel(4, true);
+    g.r.p.set(0, 0, 110);
+    g.r.prev.copy(g.r.p);
+    view.snap = true;
+    frame();
+    k.down.add("right");
+    for (let i = 0; i < 211; i++) g.tick(k);
+    advance(24);
+    k.down.clear();
+    const dust = view.scene.children.filter(
+      (x) => x.name === "Contact dust" && x.visible,
+    ).length;
+    return { dust, wall: g.r.wall, surface: g.surface };
+  });
+  console.log(wall);
+  assert.ok(
+    wall.wall > 0 &&
+      (wall.surface === "concrete" ? wall.dust > 0 : wall.dust === 0),
+  );
+  await snap("wall");
+  const dive = await page.evaluate(() => {
+    const { g, view, k, frame, advance } = window.probe;
+    g.travel(4, true);
+    view.snap = true;
+    frame();
+    g.r.p.y = 2;
+    g.r.ground = undefined;
+    g.r.prev.copy(g.r.p);
+    g.r.v.set(0, -47, -18);
+    k.down.add("power");
+    k.down.add("forward");
+    advance(10);
+    const dust = view.scene.children.filter(
+      (x) => x.name === "Contact dust" && x.visible,
+    ).length;
+    return { dust, roll: g.roll, v: g.impact, surface: g.surface };
+  });
+  console.log(dive);
+  assert.ok(dive.dust > 0 && dive.roll > 0);
+  await snap("contact");
+  await page.evaluate(() => window.probe.advance(14));
+  await snap("roll");
+  await page.evaluate(() => window.probe.advance(16));
+  await snap("recover");
+  const skid = await page.evaluate(() => {
+    const { g, k, view, settings, advance, frame } = window.probe;
+    const lines = view.scene.getObjectByName("Wind and sparks");
+    const bridge = g.map.decks.find(
+      (d) => d.kind === "skyway" && d.surface === "metal",
+    );
+    g.travel(4);
+    g.r.p.copy(bridge.p);
+    g.r.p.y += 1;
+    g.r.ground = undefined;
+    g.r.prev.copy(g.r.p);
+    g.r.v.set(0, -42, -16);
+    view.snap = true;
+    frame();
+    advance(8);
+    const s = {
+      surface: g.surface,
+      slide: g.slide,
+      count: lines.geometry.drawRange.count,
+      visible: lines.visible,
+    };
+    settings.reduced = true;
+    frame();
+    s.hidden = !lines.visible;
+    settings.reduced = false;
+    k.down.clear();
+    g.travel(4);
+    frame();
+    s.reset = !lines.visible;
+    return s;
+  });
+  console.log(skid);
+  assert.ok(
+    skid.surface === "metal" &&
+      skid.slide &&
+      skid.visible &&
+      skid.count &&
+      skid.hidden &&
+      skid.reset,
+  );
+
   await page.evaluate(() => {
     const { g, view, world } = window.probe;
     g.r.physics.dispose();
     view.dispose();
     world.renderer.dispose();
   });
+  const audio = await page.evaluate(async () => {
+    const { TraversalAudio } = await import("/src/realm/acoustics.ts");
+    const render = async (speed, height, load, ambient, effects, cue) => {
+      const ctx = new OfflineAudioContext(2, 24000, 48000);
+      const bus = new TraversalAudio(ctx);
+      bus.update(speed, height, load, ambient, effects);
+      if (cue) bus.cue(cue, effects, 0, 2);
+      const data = (await ctx.startRendering()).getChannelData(0);
+      return Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length);
+    };
+    return {
+      street: await render(0, 0, 0, 1, 1),
+      dive: await render(60, 160, 0, 1, 1),
+      muted: await render(60, 160, 1, 0, 0),
+      taut: await render(40, 50, 1, 0, 1),
+      slack: await render(40, 50, 0, 0, 1),
+      fire: await render(0, 0, 0, 0, 1, "hook"),
+      latch: await render(0, 0, 0, 0, 1, "latch"),
+    };
+  });
+  console.log(audio);
+  assert.ok(audio.dive > audio.street && audio.street > 0);
+  assert.ok(audio.muted === 0 && audio.slack === 0 && audio.taut > 0);
+  assert.ok(audio.fire > 0 && audio.latch > 0);
   assert.deepEqual(errors, []);
   console.log("All render probes passed");
 } finally {
