@@ -56,6 +56,10 @@ The Guardian plants its feet before a sweep. Dash across the red arc and strike 
 
 Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. For a free swing, keep E held and release movement. Press forward to engage the reel again. Hold Space on the descent and look down to gain speed or up to trade speed for height. A fast Q dive into the ground ends in a shoulder roll. Reduced motion disables the brief impact pause, camera kick, rolls, speed optics and trails.
 
+### Runner motion
+
+Start in High Aurel and hold Shift while moving to stretch the stride. Turn while sprinting to bank, jump again in the air to flip, or jump from a wall for a sideways kick. A blade finisher can send a Guardian or Sentinel tumbling. Both pilots use [retargeted human movement](public/licenses/motion.txt). The existing loadouts, controls and level layouts are unchanged.
+
 ### Open World tuning
 
 Edit [REALISM_CONFIG](src/realism.ts) and reload the game. Rebuild the portable version with `npm run portable`. The same object controls both runners.
@@ -66,7 +70,10 @@ Edit [REALISM_CONFIG](src/realism.ts) and reload the game. Rebuild the portable 
 | `parkour`, `surfaces` | Jump windows, vault clearance, slide grip and bounce |
 | `reflection`, `atmosphere` | District probes, glass and wet roof finishes, fog and shafts |
 | `camera`, `optics` | FOV boost, roll and edge effects |
+| `animation` | 15 independent switches and gait, cloth, jump, strike and fall parameters |
 | `motion`, `particles`, `audio` | Landing dip and shake, impact ticks, trails, wind and grapple sounds |
+
+Use `animation.enabled[1]` through `animation.enabled[15]` in the order shown in the config. Index zero is unused. Set any entry to false to disable that layer. Rebuild capture samples only if editing the motion data. Run `node scripts/retarget.mjs /path/to/bvh-folder` with the six source files listed in the motion credits. [Run the pose comparisons](docs/TEST_PLAN.md#runner-animation) to review both pilots.
 
 Run `node scripts/realism.mjs` to check the renderer and audio in headless Chrome. Set `CHECKDIR` to save frames.
 

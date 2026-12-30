@@ -1,3 +1,5 @@
+import { machineFall } from "./fall";
+import { REALISM_CONFIG as cfg, on } from "../realism";
 import { strikes } from "../art/strikes";
 import { warning } from "../art/warnings";
 import { bestiary } from "./beasts";
@@ -14,7 +16,7 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
     const model = new Enemy(original.id, original.kind, original.base, 0, 0, 0);
     const actor = world.models.enemy(model);
     scene.add(actor.obj);
-    return { model, actor, i };
+    return { model, actor, i, fall: machineFall(actor.obj) };
   });
   const animals = bestiary(scene, g);
   const cues = Array.from({ length: 2 }, () => {
@@ -60,7 +62,7 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
       ? []
       : fight.enemies.filter((m) => m.phase === "alert");
     cues.forEach((cue, i) => cue.update(alerts[i]));
-    for (const { model, actor, i } of actors) {
+    for (const { model, actor, i, fall } of actors) {
       const enemy = fight.map.mobs[i];
       actor.obj.visible =
         !preview &&
@@ -70,6 +72,24 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
       // Render instances hold a proxy. Never write actor data into another district.
       Object.assign(model, enemy);
       actor.animate(r.time, r.chest, lens);
+      if (fall) {
+        const duration = enemy.kind === "Guardian" ? 1.18 : 0.64;
+        const age = r.time - enemy.bladeAt;
+        const active =
+          on(14) &&
+          on(15) &&
+          !world.settings.reduced &&
+          !enemy.hp &&
+          age >= 0 &&
+          age <= duration;
+        fall(
+          active
+            ? (Math.max(0, age - cfg.animation.impactDelay) * 1.18) / duration
+            : -1,
+          enemy.base.p.y,
+          enemy.radius * 0.62,
+        );
+      }
     }
     for (const [i, { mesh, fire }] of shots.entries()) {
       const b = fight.bolts[i];

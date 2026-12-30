@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "../realism";
 import { V, clamp } from "../game/movement";
 
 // Verlet guide in joint space. A guide is a chain of pinned, inextensible
@@ -20,8 +21,16 @@ export class Strand {
     this.points = Array.from({ length: count + 1 }, () => new V());
     this.previous = this.points.map((p) => p.clone());
   }
-  step(elapsed: number, wind: V, time: number, speed: number, reset: boolean) {
-    const h = 1 / 90;
+  step(
+    elapsed: number,
+    wind: V,
+    time: number,
+    speed: number,
+    reset: boolean,
+    physical = false,
+  ) {
+    const a = REALISM_CONFIG.animation;
+    const h = 1 / (physical ? a.clothHz : 90);
     if (reset || !this.initialized) {
       this.lag = 0;
       for (let i = 1; i <= this.count; i++) {
@@ -58,16 +67,23 @@ export class Strand {
         // Integrate angular inertia on each unit segment. A neighbouring
         // tangent transmits motion down the guide with a short delay.
         this.segment.copy(p);
-        const spring = this.hair ? 242 : 118;
+        const rootHz = this.hair ? a.hairRoot : a.scarfRoot,
+          tipHz = this.hair ? a.hairTip : a.scarfTip;
+        const omega = 2 * Math.PI * (rootHz + (tipHz - rootHz) * u);
+        const spring = physical ? omega * omega : this.hair ? 242 : 118;
+        const damping = this.hair ? a.hairDamping : a.scarfDamping;
         this.next
           .subVectors(this.segment, q)
-          .multiplyScalar(0.82)
+          .multiplyScalar(physical ? Math.exp(-2 * omega * h * damping) : 0.82)
           .add(this.segment)
-          .lerp(this.force.normalize(), h * h * spring * (1.25 - u * 0.57));
+          .lerp(
+            this.force.normalize(),
+            h * h * spring * (physical ? 1 : 1.25 - u * 0.57),
+          );
         q.copy(this.segment);
         if (i > 1) {
           this.tangent.subVectors(root, this.points[i - 2]).normalize();
-          this.next.lerp(this.tangent, 0.038);
+          if (!physical) this.next.lerp(this.tangent, 0.038);
         }
         this.next.z = Math.max(0.04, this.next.z);
         this.segment.copy(this.next).normalize();

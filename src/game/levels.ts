@@ -20,6 +20,7 @@ export class Enemy {
   released = Infinity;
   stagger = 0;
   falling = 0;
+  bladeAt = -Infinity;
   shield = 0;
   get enraged() {
     return this.kind === "Guardian" && this.hp <= this.max * 0.55;

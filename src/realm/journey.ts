@@ -1,4 +1,4 @@
-import { REALISM_CONFIG as cfg, type Surface } from "../realism";
+import { REALISM_CONFIG as cfg, on, type Surface } from "../realism";
 import { flyWing, drag, grip, rebound, Mantle } from "./traversal";
 import { Cable, carve, reel, sling, steerDive } from "./tether";
 import { customs, residentsPerWard } from "./customs";
@@ -79,6 +79,13 @@ export class Journey {
   roll = 0;
   stopTicks = 0;
   trip = 0;
+  jumpedAt = -Infinity;
+  landedAt = -Infinity;
+  kickedAt = -Infinity;
+  strikeAt = -Infinity;
+  hitAt = -Infinity;
+  takeoff = 0;
+  private apex = false;
   get compression() {
     if (!this.r.land || !M.landTime) return 0;
     return (
@@ -242,6 +249,7 @@ export class Journey {
       enemy.phase = "idle";
       enemy.clock = enemy.falling = enemy.stagger = 0;
       enemy.released = Infinity;
+      enemy.bladeAt = -Infinity;
       enemy.cool = 1.5;
       enemy.hits = enemy.flash = enemy.warning = 0;
     }
@@ -250,6 +258,13 @@ export class Journey {
     this.fight.slash = this.fight.shot = this.fight.hurt = 0;
     this.mantle.active = false;
     this.trip++;
+    this.jumpedAt =
+      this.landedAt =
+      this.kickedAt =
+      this.strikeAt =
+      this.hitAt =
+        -Infinity;
+    this.apex = false;
     this.roll = this.stopTicks = this.slide = this.impact = 0;
     this.cable.reset(this.r.chest);
     this.spawn = street ? d.ground : d.gate;
@@ -615,7 +630,11 @@ export class Journey {
     if (r.buffer > 0 && (r.coyote || r.wall || r.jump < 2)) {
       this.unhook(false);
       r.glide = false;
+      this.jumpedAt = r.time;
+      this.takeoff = p.y;
+      this.apex = !!r.coyote && !r.wall;
       if (r.wall) {
+        this.kickedAt = r.time;
         v.addScaledVector(this.wallNormal, 13);
         r.wall = 0;
       }
@@ -686,8 +705,28 @@ export class Journey {
         v.z += (wish.z * wanted - v.z) * a;
       }
     }
-    v.y -=
-      dt * (this.dive ? F.diveGravity : r.rope ? C.swingGravity : F.gravity);
+    if (
+      r.ground ||
+      r.rope ||
+      r.dash ||
+      r.glide ||
+      this.dive ||
+      r.wall ||
+      this.mantle.active
+    )
+      this.apex = false;
+    const a = cfg.animation;
+    const top = clamp(
+      (Math.abs(v.y) - a.hangLow) / (a.hangHigh - a.hangLow),
+      0,
+      1,
+    );
+    const gravity =
+      this.apex && on(7) && on(8)
+        ? F.gravity *
+          (a.apexGravity + (1 - a.apexGravity) * top * top * (3 - 2 * top))
+        : F.gravity;
+    v.y -= dt * (this.dive ? F.diveGravity : r.rope ? C.swingGravity : gravity);
     if (this.dive) {
       v.addScaledVector(dir, dt * F.diveThrust);
       drag(v, F.diveDrag);
@@ -827,6 +866,7 @@ export class Journey {
       this.unhook(false);
       if (falling < -M.lightImpact) {
         this.impact = -falling;
+        this.landedAt = r.time;
         r.land = M.landTime;
         if (this.dive && this.impact >= M.diveRollThreshold && !r.buffer) {
           this.roll = M.rollDuration;
@@ -858,7 +898,12 @@ export class Journey {
         load,
       );
     }
+    const previousSlash = this.fight.slash;
     this.fight.tick(k);
+    if (this.fight.slash > previousSlash) {
+      this.strikeAt = r.time;
+      this.hitAt = this.fight.freeze > 0 ? r.time : -Infinity;
+    }
     if (!r.ground || this.fight.slash || this.fight.shot || r.stun || r.hp <= 0)
       this.stopTicks = this.roll = 0;
     this.fight.freeze = 0;

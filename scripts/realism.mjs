@@ -278,6 +278,48 @@ try {
       skid.reset,
   );
 
+  const killed = await page.evaluate(() => {
+    const { g, k, view, advance, frame } = window.probe;
+    g.travel(4, true);
+    view.snap = true;
+    const m = g.fight.map.mobs[5];
+    g.r.p.copy(m.p);
+    g.r.p.y = 0;
+    g.r.p.z += 4;
+    g.r.prev.copy(g.r.p);
+    m.hp = 1;
+    frame();
+    k.hit.add("blade");
+    advance(4);
+    return { hp: m.hp, at: m.bladeAt, confirmed: g.hitAt };
+  });
+  console.log(killed);
+  assert.ok(
+    killed.hp === 0 &&
+      Number.isFinite(killed.at) &&
+      killed.confirmed === killed.at,
+  );
+  await page.evaluate(() => window.probe.advance(10));
+  await snap("strike");
+  await page.evaluate(() => window.probe.advance(30));
+  await snap("throw");
+  await page.evaluate(() => window.probe.advance(46));
+  await snap("impact");
+  await page.evaluate(() => {
+    const { g, k, view, advance } = window.probe;
+    g.travel(4, true);
+    view.snap = true;
+    k.down.add("forward");
+    k.down.add("sprint");
+    advance(55);
+  });
+  await snap("sprint");
+  await page.evaluate(() => {
+    const { k, advance } = window.probe;
+    k.hit.add("jump");
+    advance(29);
+  });
+  await snap("leap");
   await page.evaluate(() => {
     const { g, view, world } = window.probe;
     g.r.physics.dispose();

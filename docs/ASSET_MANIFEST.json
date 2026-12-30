@@ -3,7 +3,7 @@
   "pipeline": {
     "cost": "No Meshy credits or purchases used",
     "geometry": "Two articulated hero GLBs, indexed UV meshes with rigid joint transforms. Environment meshes generated per route. Target 500k visible triangles and under 500 calls. Distance culling instead of separate GLB LODs.",
-    "animation": "Runtime joint blending, shader time and moving transforms. No external clip loader.",
+    "animation": "Retargeted CMU samples, procedural contacts, pose blending and constrained dynamics. See public/licenses/motion.txt.",
     "delivery": "Three GLBs, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript."
   },
   "openWorld": {
@@ -17,6 +17,9 @@
     "runtime": [
       "src/realm",
       "src/realism.ts",
+      "src/realm/performance.ts",
+      "src/realm/captures.ts",
+      "src/realm/fall.ts",
       "src/art/wind.ts",
       "src/art/strand.ts",
       "src/art/hair.ts",
@@ -188,7 +191,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -202,7 +205,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -216,7 +219,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -230,7 +233,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -244,7 +247,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -258,7 +261,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -272,7 +275,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -286,7 +289,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -300,7 +303,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -314,7 +317,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -328,7 +331,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -342,7 +345,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -356,7 +359,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -370,7 +373,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -384,7 +387,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -398,7 +401,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 16861,
+      "bytesInSharedFile": 16933,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -412,7 +415,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -426,7 +429,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 16861,
+      "bytesInSharedFile": 16933,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -440,7 +443,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -454,7 +457,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -468,7 +471,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -482,7 +485,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"
@@ -496,7 +499,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -510,7 +513,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -524,7 +527,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 14825,
+      "bytesInSharedFile": 15297,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"

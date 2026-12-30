@@ -1,5 +1,5 @@
 {
-  "passed": 107,
+  "passed": 113,
   "failed": 0,
   "tests": [
     {
@@ -428,6 +428,30 @@
     },
     {
       "name": "fades city rumble at altitude and gates strain by load and speed",
+      "result": "passed"
+    },
+    {
+      "name": "increases stride length while shortening the support phase",
+      "result": "passed"
+    },
+    {
+      "name": "retains original run timing with stride warping off",
+      "result": "passed"
+    },
+    {
+      "name": "filters cloth at fixed substeps and preserves the length of every section",
+      "result": "passed"
+    },
+    {
+      "name": "keeps apex assistance independent from display settings and leaves takeoff immediate",
+      "result": "passed"
+    },
+    {
+      "name": "removes net translation and torque, including after clamping",
+      "result": "passed"
+    },
+    {
+      "name": "drops a 23 point rig without tunnelling or frame-rate dependence",
       "result": "passed"
     }
   ]

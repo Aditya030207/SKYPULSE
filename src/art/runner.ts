@@ -1,4 +1,5 @@
-import { REALISM_CONFIG as cfg } from "../realism";
+import { performanceLayer } from "../realm/performance";
+import { REALISM_CONFIG as cfg, on } from "../realism";
 import { scatter, cornea, expression } from "./skin";
 import { skins } from "../realm/loadout";
 import { handGear } from "../realm/effects";
@@ -146,10 +147,13 @@ export async function character(male = false, sky?: T.Texture) {
   core.position.set(0, 0.326, 0.202);
   joints.chest.add(core);
   const wind = streamers(joints, male);
+  const motion = performanceLayer(scene, joints);
   const equipment = handGear(joints.foreR);
   let spread = 0;
   let previous: Game | Journey | undefined;
+  let secondary: (() => void) | undefined;
   function update(g: Game | Journey, t: number, alpha: number) {
+    motion.base();
     const { r, fight } = g,
       time = r.time,
       air = !r.ground,
@@ -272,7 +276,11 @@ export async function character(male = false, sky?: T.Texture) {
     );
     pose("goggles", air || shooting || attack >= 0 ? 0 : 0.88);
     joints.goggles.visible = joints.goggles.rotation.x < 0.69;
-    wind(r, t, cloth, skin.light, reset);
+    secondary =
+      realm && on(4)
+        ? () => wind(r, t, cloth, skin.light, reset, true)
+        : undefined;
+    if (!secondary) wind(r, t, cloth, skin.light, reset, false);
     for (const s of [-1, 1]) {
       const k = s === 1 ? "R" : "L",
         cycle = s * swing;
@@ -424,5 +432,12 @@ export async function character(male = false, sky?: T.Texture) {
       joints.blade.visible = false;
     }
   }
-  return { scene, update, joints };
+  return {
+    scene,
+    update,
+    joints,
+    perform: (g: Journey, t: number, reduced: boolean) =>
+      motion.perform(g, t, reduced, secondary),
+    previewWind: () => secondary?.(),
+  };
 }

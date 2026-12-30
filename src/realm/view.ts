@@ -149,6 +149,7 @@ export class RealmView {
     h.update(g, delta, alpha);
     h.joints.blade.visible = g.fight.slash > 0;
     if (preview) {
+      h.previewWind();
       this.portrait.render(
         world.renderer,
         h,
@@ -282,6 +283,7 @@ export class RealmView {
       );
       j["fore" + free].rotation.x = 0.44 + 0.28 * rise;
     }
+    h.perform(g, delta, world.settings.reduced);
     this.sky(g, t, h.joints, world.settings.reduced || preview);
 
     this.city.update(t, p);

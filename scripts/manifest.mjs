@@ -126,7 +126,7 @@ fs.writeFileSync(
         geometry:
           "Two articulated hero GLBs, indexed UV meshes with rigid joint transforms. Environment meshes generated per route. Target 500k visible triangles and under 500 calls. Distance culling instead of separate GLB LODs.",
         animation:
-          "Runtime joint blending, shader time and moving transforms. No external clip loader.",
+          "Retargeted CMU samples, procedural contacts, pose blending and constrained dynamics. See public/licenses/motion.txt.",
         delivery:
           "Three GLBs, two JPEGs, nine MP3s, WOFF2 fonts and bundled TypeScript.",
       },
@@ -138,6 +138,9 @@ fs.writeFileSync(
         runtime: [
           "src/realm",
           "src/realism.ts",
+          "src/realm/performance.ts",
+          "src/realm/captures.ts",
+          "src/realm/fall.ts",
           "src/art/wind.ts",
           "src/art/strand.ts",
           "src/art/hair.ts",

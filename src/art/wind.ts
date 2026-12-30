@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import { groom } from "./hair";
 import { Strand } from "./strand";
 import * as T from "three";
@@ -28,6 +29,8 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     lamp.position.set(0, -0.277, 0.147);
     return lamp;
   });
+  const velocity = new V(),
+    acceleration = new V();
   function ribbon(hair: boolean) {
     const cloth = new T.MeshStandardMaterial({
       vertexColors: true,
@@ -99,6 +102,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     mesh.frustumCulled = false;
     const parent = hair ? joints.tail : joints.scarf;
     parent.add(mesh);
+    if (!hair) joints.fabric = mesh;
     // Each cloth tail has a centre warp and two independent selvedges.
     const guides = Array.from(
       { length: hair ? 13 : 6 },
@@ -123,6 +127,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       turn: number,
       color: number,
       reset: boolean,
+      physical: boolean,
     ) => {
       if (!hair) cloth.color.set(color);
       const speed = clamp(r.v.length() / 22, 0, 1),
@@ -135,13 +140,33 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
         -0.94 + speed * 0.9 - clamp(r.v.y * 0.029, -0.97, 0.42),
         (hair ? 0.56 : 0.66) + speed,
       );
+      if (physical) {
+        const a = cfg.animation;
+        if (!hair) {
+          wind.set(-r.v.x, -r.v.y, -r.v.z).multiplyScalar(a.windDrag);
+          wind.y -= a.clothGravity;
+          wind.normalize().applyAxisAngle(new V(0, 1, 0), r.facing);
+        }
+        wind.addScaledVector(acceleration, -1 / a.accelerationLimit);
+      }
       // Compensate for pitch of a leaning chest. Keep the fabric behind it.
-      wind.applyAxisAngle(
-        new V(1, 0, 0),
-        -joints.hips.rotation.x -
-          joints.chest.rotation.x -
-          (hair ? joints.head.rotation.x : 0),
-      );
+      if (physical) {
+        const facing = new T.Quaternion().setFromAxisAngle(
+          new V(0, 1, 0),
+          -r.facing,
+        );
+        wind
+          .applyQuaternion(facing)
+          .applyQuaternion(
+            parent.getWorldQuaternion(new T.Quaternion()).invert(),
+          );
+      } else
+        wind.applyAxisAngle(
+          new V(1, 0, 0),
+          -joints.hips.rotation.x -
+            joints.chest.rotation.x -
+            (hair ? joints.head.rotation.x : 0),
+        );
       if (hair) wind.y -= (1 - speed) * (male ? 0.82 : 0.24);
       wind.z = Math.max(0.24, wind.z);
       for (let i = 0; i < guides.length; i++) {
@@ -150,7 +175,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
           air.x -= 0.23 + (i % 2) * 0.29;
           air.y -= (i % 2) * 0.18;
         }
-        guides[i].step(t, air, time, speed, reset);
+        guides[i].step(t, air, time, speed, reset, physical);
       }
       for (let j = 0; j < strips; j++) {
         const { radius, length, phase, angle, fan, base } = params[j];
@@ -218,7 +243,14 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     color: number,
     light: number,
     reset: boolean,
+    physical = false,
   ) => {
+    acceleration
+      .subVectors(r.v, velocity)
+      .multiplyScalar(reset || !t ? 0 : 1 / t)
+      .clampLength(0, cfg.animation.accelerationLimit)
+      .applyAxisAngle(new V(0, 1, 0), r.facing);
+    velocity.copy(r.v);
     knot.material.color.set(color);
     const diff = r.facing - last;
     last = r.facing;
@@ -231,7 +263,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       b.scale.setScalar((r.ground ? 0.18 : 0.35) + 0.04 * sin(r.time * 21));
     });
     scalp(r.time, turn, clamp(r.v.length() / 27, 0, 1));
-    cloth(r, t, turn, color, reset);
-    locks(r, t, turn, color, reset);
+    cloth(r, t, turn, color, reset, physical);
+    locks(r, t, turn, color, reset, physical);
   };
 }

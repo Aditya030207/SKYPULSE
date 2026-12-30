@@ -358,6 +358,7 @@ export class Combat {
             ),
             this.combo === 2,
           );
+          if (this.profile && !m.hp) m.bladeAt = r.time;
           this.freeze = 0.042;
         }
       }

@@ -93,7 +93,8 @@ export class Mantle {
   elapsed = 0;
   private from = new V();
   private top = new V();
-  private inward = new V();
+  readonly inward = new V();
+  lip = 0;
   private target = new V();
   private rise = 0;
   active = false;
@@ -103,6 +104,7 @@ export class Mantle {
   begin(r: Runner, wall: Deck, normal: V) {
     const gap = wall.p.y - r.p.y;
     if (gap <= 0 || gap > P.maxMantle || wall.kind === "wall") return false;
+    this.lip = wall.p.y;
     this.from.copy(r.p);
     this.inward.copy(normal).negate().setY(0).normalize();
     this.top.copy(r.p).setY(wall.p.y + P.clearLip);

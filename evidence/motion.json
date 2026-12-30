@@ -1,0 +1,156 @@
+{
+  "fps": 60,
+  "units": "metres and degrees",
+  "delta": "maximum inter-frame movement in world space",
+  "relative": "maximum inter-frame movement relative to the runner",
+  "slip": "maximum stance drift at ball of shoe",
+  "sheetsCompared": 15,
+  "lyra": {
+    "gait": {
+      "low": 0.86,
+      "high": 0.9181,
+      "delta": 0.169,
+      "relative": 0.0926,
+      "slip": 0.0016,
+      "stance": 36,
+      "tilt": 10.1325,
+      "bend": 0,
+      "under": 0,
+      "twist": 24.7124
+    },
+    "sprint": {
+      "low": 0.86,
+      "high": 0.9183,
+      "delta": 0.3004,
+      "relative": 0.1629,
+      "slip": 0.0021,
+      "stance": 24,
+      "tilt": 56.6678,
+      "bend": 0.0024,
+      "under": -0.0001,
+      "twist": 14.6226
+    },
+    "bend": {
+      "low": 0.86,
+      "high": 0.9181,
+      "delta": 0.1688,
+      "relative": 0.0927,
+      "slip": 0.0249,
+      "stance": 36,
+      "tilt": 17.7661,
+      "bend": 0.2436,
+      "under": -0.0002,
+      "twist": 25.4937
+    },
+    "guard": {
+      "low": 0.8303,
+      "high": 0.86,
+      "delta": 0.1186,
+      "relative": 0.1186,
+      "slip": 0,
+      "stance": 0,
+      "tilt": 22.9711,
+      "bend": 0.0196,
+      "under": -0.0003,
+      "twist": 39.0088
+    },
+    "landing": {
+      "low": 0.6,
+      "high": 0.9227,
+      "delta": 0.1974,
+      "relative": 0.1204,
+      "slip": 0.0016,
+      "stance": 36,
+      "tilt": 36.4726,
+      "bend": 0,
+      "under": 0,
+      "twist": 24.7102
+    },
+    "wall": {
+      "low": 0.8443,
+      "high": 0.86,
+      "delta": 0.3553,
+      "relative": 0.294,
+      "slip": 0.0069,
+      "stance": 33,
+      "tilt": 52.7089,
+      "bend": 0.3721,
+      "under": 0,
+      "twist": 16.969
+    }
+  },
+  "cael": {
+    "gait": {
+      "low": 0.86,
+      "high": 0.9181,
+      "delta": 0.1692,
+      "relative": 0.0928,
+      "slip": 0.0039,
+      "stance": 36,
+      "tilt": 10.1325,
+      "bend": 0,
+      "under": -0.0001,
+      "twist": 24.1483
+    },
+    "sprint": {
+      "low": 0.86,
+      "high": 0.9183,
+      "delta": 0.3006,
+      "relative": 0.1631,
+      "slip": 0.0052,
+      "stance": 24,
+      "tilt": 56.6677,
+      "bend": 0.0024,
+      "under": -0.0003,
+      "twist": 14.2747
+    },
+    "bend": {
+      "low": 0.86,
+      "high": 0.9181,
+      "delta": 0.1689,
+      "relative": 0.0929,
+      "slip": 0.0249,
+      "stance": 36,
+      "tilt": 17.7611,
+      "bend": 0.2436,
+      "under": -0.0005,
+      "twist": 24.9043
+    },
+    "guard": {
+      "low": 0.8303,
+      "high": 0.86,
+      "delta": 0.1359,
+      "relative": 0.1359,
+      "slip": 0,
+      "stance": 0,
+      "tilt": 22.9711,
+      "bend": 0.0196,
+      "under": -0.0008,
+      "twist": 38.2705
+    },
+    "landing": {
+      "low": 0.6,
+      "high": 0.9227,
+      "delta": 0.1975,
+      "relative": 0.1204,
+      "slip": 0.0039,
+      "stance": 36,
+      "tilt": 36.4747,
+      "bend": 0,
+      "under": -0.0001,
+      "twist": 24.1461
+    },
+    "wall": {
+      "low": 0.8443,
+      "high": 0.86,
+      "delta": 0.3562,
+      "relative": 0.295,
+      "slip": 0.0173,
+      "stance": 33,
+      "tilt": 52.7143,
+      "bend": 0.3721,
+      "under": 0,
+      "twist": 16.555
+    }
+  }
+}

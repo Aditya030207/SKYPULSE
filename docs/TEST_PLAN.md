@@ -2,7 +2,7 @@
 Use Vitest for deterministic trajectories, jump windows, grapple, energy, blocking, deck travel, damage and progress. Repeat campaign via simulated inputs. Use Playwright against preview for cold start, control events, pause, resume, settings, save/load, failure requests and screenshots. Review lighting, aim, player read and frame pacing. Manually stress interrupted lock, resize, muted sound, checkpoint retries, repeated region loads, trial records and ending. Record coverage and gaps separately.
 
 ## Recorded results
-107 Vitest checks pass. Three checks cover pedestrians crossing the camera, vertical separation and per-resident expressions. Five playtest regressions check early terminal input, expiration of that input, braking only over a landing, close-range target selection while strafing and camera recovery after a fall. New tests cover the 20 layouts, a complete input replay, legacy save positions, terminal persistence, walking and braking, flight control and drone reaction windows. Jolt regressions cover high-speed wall slides, underside impacts, moving lift raycasts and repeated physics world disposal. The patrol ship test checks both boarding lanes for continuous contact and less than 5 mm of drift over 700 steps. Coverage includes identical swing trajectories under 30/60/120 Hz display grouping, occlusion, rapid latch spam, moving decks on both axes, camera transforms at large coordinates and steep pitch, projectiles, shields, cooldowns, powers, save rejection and migration, upgrade accounting, checkpoint recovery, all 20 levels, trial and record retention, boarding-lane stability and boss phase restoration.
+113 Vitest checks pass. Three checks cover pedestrians crossing the camera, vertical separation and per-resident expressions. Five playtest regressions check early terminal input, expiration of that input, braking only over a landing, close-range target selection while strafing and camera recovery after a fall. New tests cover the 20 layouts, a complete input replay, legacy save positions, terminal persistence, walking and braking, flight control and drone reaction windows. Jolt regressions cover high-speed wall slides, underside impacts, moving lift raycasts and repeated physics world disposal. The patrol ship test checks both boarding lanes for continuous contact and less than 5 mm of drift over 700 steps. Coverage includes identical swing trajectories under 30/60/120 Hz display grouping, occlusion, rapid latch spam, moving decks on both axes, camera transforms at large coordinates and steep pitch, projectiles, shields, cooldowns, powers, save rejection and migration, upgrade accounting, checkpoint recovery, all 20 levels, trial and record retention, boarding-lane stability and boss phase restoration.
 
 In an earlier interactive Chrome run, the agent chose keyboard and mouse inputs between rendered frames with a paused clock. This covered the first relay, grappling, strafing against the Guardian, checkpoint recovery, gliding and the opening sluice in Ribbon Falls.
 
@@ -49,3 +49,19 @@ A [locked sidestep in the Stormbelt](../evidence/38-sidestep.jpg) previously lef
 The 14 cases in `tests/realism.test.ts` cover Verlet slack and tension, passive release, lift and drag, ground material response, clear and blocked mantles, jump timing, vertical braking, impact ticks, interruption, reduced motion and audio events.
 
 `node scripts/realism.mjs` creates a separate page and places the runner in controlled dives, glides and landings. It checks the quality presets, fog at two heights, cached reflection textures, FOV, reduced motion, rope load, wing trails, wall dust, concrete landing and a metal slide. OfflineAudioContext renders wind, urban rumble, cable strain and latch cues into memory for signal checks. These fixtures are separate from the input-only campaign and Open World runs.
+
+## Runner animation
+
+Run the following commands sequentially from the repository root. Each launches a separate headless browser with sound and pointer capture disabled.
+
+```sh
+CHECKDIR=/tmp/sky-original node scripts/motion.mjs on=none
+CHECKDIR=/tmp/sky-lyra node scripts/motion.mjs
+CHECKDIR=/tmp/sky-cael node scripts/motion.mjs cael
+```
+
+The fixture renders one second per sheet, ten frames across and six rows down. The trajectory inputs are controlled samples for the existing pilot rig. The harness checks joint positions and stance travel, while `scripts/realism.mjs` covers the in-game camera, the full dive roll with hand contact and a lethal blade strike against the actual Guardian model. The synthetic hands and blow sheets isolate the runner and omit the view's roll and enemy layers.
+
+The original 15 Lyra sheets matched the disabled build byte for byte. At 4.71 m/s the highest sampled joint movement relative to the runner was under 10 cm per frame. World-space swing foot travel reached 17 cm per frame. The tests distinguish motion across the scene from motion relative to the root. The [sample results](../evidence/motion.json) report both. These checks use a fixed 60 Hz sample clock and do not guarantee display frame rates.
+
+The existing rigs have rigid gloves. The solver can plant wrists but cannot articulate fingers. The body solver is visual and runs on the defeated Guardian or Sentinel's horizontal deck. It has joint and floor constraints and does not simulate contact with other characters or railings. The campaign keeps its own traversal rules.
