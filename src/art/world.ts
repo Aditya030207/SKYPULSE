@@ -348,7 +348,8 @@ export class World {
       );
       this.add(obj, m.p, (t) => {
         obj.visible = m.active && (m.hp > 0 || m.falling > 0) && g.trial < 0;
-        if (obj.visible) animate(t, r.chest, this.camera.position);
+        if (obj.visible)
+          animate(t, r.chest, this.camera.position, this.settings.reduced);
       });
     }
     // Jet ribbons follow the actual boot sockets across the past few frames.

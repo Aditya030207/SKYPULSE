@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "../realism";
 import {
   type Profile,
   health,
@@ -221,7 +222,7 @@ export class Combat {
     }
     return enemy;
   }
-  hit(m: Enemy, n: number, force = false) {
+  hit(m: Enemy, n: number, force = false, incoming?: V) {
     if (m.hp <= 0 || !m.active || m.shield) return;
     const plated = m.kind === "Guardian" && !m.enraged;
     const { r } = this;
@@ -235,16 +236,36 @@ export class Combat {
       n *= r.speed >= 7 || !r.ground ? 1.3 : 0.52;
     if (m.phase === "recover") n *= 1 + recoveryBonus(this.profile) / 100;
     m.hp = Math.max(0, m.hp - Math.round(n * (r.over ? 1.65 : 1)));
+    // Keep the actual incoming trajectory when the shooter has already
+    // moved. This impulse only feeds articulation, never the hit volume.
+    const cfg = REALISM_CONFIG.actors.impact;
+    m.impactAge = 0;
+    if (incoming) m.impact.copy(incoming);
+    else m.impact.subVectors(m.p, r.chest);
+    if (!m.impact.lengthSq()) m.impact.z = -1;
+    m.impact.setLength(
+      force || (plated && m.enraged)
+        ? cfg.heavy
+        : cfg.base + cfg.damage * Math.min(1, n / m.max),
+    );
     m.flash = 0.12;
     this.confirm = m.hp ? 0.11 : 0.2;
-    if (plated && m.enraged && m.hp) {
+    const breakArmor = plated && m.enraged && m.hp > 0;
+    const knockback = force && !["Siphon", "Core", "Engine"].includes(m.kind);
+    if ((breakArmor || knockback) && !m.stagger) {
+      m.interrupted = {
+        age: 0,
+        time: m.phase === "alert" ? -m.clock : m.released,
+      };
+    }
+    if (breakArmor) {
       m.phase = "recover";
       m.clock = m.stagger = 0.68;
       m.cool = 0.76;
       m.released = Infinity;
       r.fx("break", m.p);
     }
-    if (force && !["Siphon", "Core", "Engine"].includes(m.kind)) {
+    if (knockback) {
       m.phase = "recover";
       m.clock = m.stagger = 1.25;
       m.released = Infinity;
@@ -304,11 +325,14 @@ export class Combat {
   }
   tick(k: Keys) {
     for (const m of this.map.mobs) {
+      m.impactAge += dt;
+      if (
+        m.interrupted &&
+        (m.interrupted.age += dt) >= REALISM_CONFIG.actors.impact.interrupt
+      )
+        m.interrupted = undefined;
       if (m.falling > 0)
-        m.falling = Math.max(
-          0,
-          m.falling - dt / (m.kind === "Guardian" ? 1.18 : 0.64),
-        );
+        m.falling = Math.max(0, m.falling - dt / m.fallDuration);
       if (!m.active || !m.hp) continue;
       m.released += dt;
       m.stagger = Math.max(0, m.stagger - dt);
@@ -358,7 +382,7 @@ export class Combat {
             ),
             this.combo === 2,
           );
-          if (this.profile && !m.hp) m.bladeAt = r.time;
+          if (!m.hp) m.bladeAt = r.time;
           this.freeze = 0.042;
         }
       }
@@ -426,7 +450,7 @@ export class Combat {
       } else
         for (const m of this.enemies)
           if (m.p.distanceTo(b.p) < m.radius + 0.38) {
-            this.hit(m, b.damage);
+            this.hit(m, b.damage, false, b.v);
             b.time = 0;
             break;
           }

@@ -248,7 +248,9 @@ export class Journey {
       enemy.vel.setScalar(0);
       enemy.phase = "idle";
       enemy.clock = enemy.falling = enemy.stagger = 0;
-      enemy.released = Infinity;
+      enemy.impactAge = enemy.released = Infinity;
+      enemy.impact.setScalar(0);
+      enemy.interrupted = undefined;
       enemy.bladeAt = -Infinity;
       enemy.cool = 1.5;
       enemy.hits = enemy.flash = enemy.warning = 0;
@@ -339,13 +341,16 @@ export class Journey {
             n.pause += dt;
             n.rotation = Math.atan2(x, z);
             n.stride = null;
-          } else n.pause -= 1.7 * dt;
+          } else n.pause -= cfg.actors.crowd.fleePace * dt;
         }
       }
       const dist = n.p.distanceTo(p);
       n.greeting = dist < 5.2 && (n.stride === null || this.speaking === n);
       if (n.greeting) n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
-      if (dist < 92) this.active.push(n);
+      if (dist < 92) {
+        n.motion.update(n, this.cityTime, this.fight);
+        this.active.push(n);
+      }
       if (dist < 4.6 && (!this.nearby || dist < this.nearby.p.distanceTo(p)))
         this.nearby = n;
     }

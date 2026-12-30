@@ -101,15 +101,22 @@ export class Fall {
   private delta = new V();
   private targetCenter = new V();
   private elapsed = 0;
-  private v = this.p.map((_, i) => {
-    const angle = MathUtils.degToRad(A.throwAngle),
-      speed = A.staggerThrow * impulse[i];
-    return new V(
-      -speed * Math.sin(angle),
-      A.staggerLift,
-      -speed * Math.cos(angle),
+  private v: V[];
+  constructor(localImpact?: V) {
+    // Keep the authored blade throw. Ranged attacks use a shorter impulse
+    // in the actual bolt direction, transformed into the rig's frame.
+    const angle = MathUtils.degToRad(A.throwAngle);
+    const dir = new V(-Math.sin(angle), 0, -Math.cos(angle));
+    const strength = localImpact ? REALISM_CONFIG.actors.impact.rangedThrow : 1;
+    if (localImpact && Math.hypot(localImpact.x, localImpact.z) > 1e-6)
+      dir.set(localImpact.x, 0, localImpact.z).normalize();
+    this.v = impulse.map((scale) =>
+      dir
+        .clone()
+        .multiplyScalar(A.staggerThrow * scale * strength)
+        .setY(A.staggerLift * strength),
     );
-  });
+  }
   private muscles() {
     const u = Math.min(1, this.elapsed / A.firmTime);
     const f = Math.min(collapse.length - 1, this.elapsed * 40),
@@ -229,15 +236,17 @@ export function machineFall(root: import("three").Object3D) {
     point = new V();
   let body: Fall | undefined,
     last = -1;
-  return (age: number, deck: number, scale: number) => {
+  return (age: number, deck: number, scale: number, incoming?: V) => {
     if (age < 0) {
       body = undefined;
       last = -1;
       return;
     }
     if (!body || age < last) {
-      body = new Fall();
       base.copy(root.quaternion);
+      body = new Fall(
+        incoming?.clone().applyQuaternion(inverse.copy(base).invert()),
+      );
     }
     body.advance(age);
     last = age;
@@ -252,7 +261,7 @@ export function machineFall(root: import("three").Object3D) {
     root.quaternion.copy(base).multiply(rot);
     inverse.copy(rot).invert();
     torso.rotation.set(0, 0, 0);
-    torso.position.y = 0;
+    torso.position.setScalar(0);
     for (let k = 0; k < parts.length; k++) {
       const arm = k % 2 === 0,
         index = [5, 10, 14, 19][k];

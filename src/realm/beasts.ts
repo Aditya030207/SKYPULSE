@@ -2,12 +2,25 @@ import * as T from "three";
 import type { Journey } from "./journey";
 import { V } from "../game/movement";
 import { Kit, gold, ivory, glow, TAU, halo } from "../art/mesh";
-import { attackPose, lensScale, type AttackPose } from "../art/attackPose";
+import { attackPose, passVisibility, type AttackPose } from "../art/attackPose";
+import { slashTrail } from "../art/strikes";
+import type { Enemy } from "../game/levels";
+import { ActorTravel, contact, recoil } from "../art/actorMotion";
+import { REALISM_CONFIG } from "../realism";
 import { customs } from "./customs";
 
+const { travel: B, impact: I, strike: S } = REALISM_CONFIG.actors;
+const up = new V(0, 1, 0);
+function span(mesh: T.Mesh, a: V, b: V, d: V) {
+  mesh.position.copy(a);
+  d.subVectors(b, a);
+  mesh.scale.y = d.length();
+  mesh.quaternion.setFromUnitVectors(up, d.normalize());
+}
 function sculpture(id: number) {
   const { trim, roof } = customs[id];
   const dark = 0x211c36,
+    skull = new Kit(),
     b = new Kit(),
     fin = new Kit(),
     tail = new Kit();
@@ -119,28 +132,28 @@ function sculpture(id: number) {
       fin.tri(new V(0, 0, 0.49), elbow, new V(0, 0, -0.84), trim);
     }
   }
+  const y = id === 3 ? 0.81 : id === 0 ? 0.01 : 0.36;
   if (id !== 8) {
-    const y = id === 3 ? 0.81 : id === 0 ? 0.01 : 0.36;
-    b.rock(id === 4 ? ivory : roof, 0, y, 0.97, 0.62, 0.52, 0.68, 1);
-    b.rock(id === 4 ? gold : dark, 0, y - 0.13, 1.43, 0.39, 0.22, 0.4, 1);
+    skull.rock(id === 4 ? ivory : roof, 0, y, 0.97, 0.62, 0.52, 0.68, 1);
+    skull.rock(id === 4 ? gold : dark, 0, y - 0.13, 1.43, 0.39, 0.22, 0.4, 1);
     if (id === 4)
-      b.beam(gold, new V(0, y, 1.52), new V(0, y - 0.32, 1.98), 0.25, 0.04);
+      skull.beam(gold, new V(0, y, 1.52), new V(0, y - 0.32, 1.98), 0.25, 0.04);
     for (const s of [-1, 1]) {
-      b.beam(
+      skull.beam(
         ivory,
         new V(s * 0.228, y - 0.11, 1.64),
         new V(s * 0.238, y - 0.49, 1.65),
         0.084,
         0.02,
       );
-      b.beam(
+      skull.beam(
         id === 7 ? trim : gold,
         new V(s * 0.14, y + 0.23, 1.54),
         new V(s * 0.67, y + 0.46, 1.08),
         0.127,
         0.14,
       );
-      b.rock(trim, 0.313 * s, y + 0.084, 1.49, 0.161, 0.093, 0.098, 1);
+      skull.rock(trim, 0.313 * s, y + 0.084, 1.49, 0.161, 0.093, 0.098, 1);
       if ([1, 3, 4, 6, 7].includes(id)) {
         const antler = id === 3;
         const last = new V(
@@ -148,7 +161,7 @@ function sculpture(id: number) {
           y + (antler ? 1.65 : 0.94),
           0.21,
         );
-        b.beam(
+        skull.beam(
           id === 6 ? trim : gold,
           new V(s * 0.32, y + 0.21, 0.81),
           last,
@@ -157,7 +170,7 @@ function sculpture(id: number) {
         );
         if (antler)
           for (let j = 0; j < 3; j++)
-            b.beam(
+            skull.beam(
               ivory,
               new V(s * (0.6 + 0.22 * j), y + 0.62 + 0.32 * j, 0.61 - 0.11 * j),
               new V(s * (0.54 + 0.19 * j), y + 1.33 + 0.3 * j, 0.85 - 0.01 * j),
@@ -181,42 +194,85 @@ function sculpture(id: number) {
   const body = b.mesh(),
     root = new T.Group();
   root.add(body);
+  const antlers = id === 3 ? slashTrail() : undefined;
+  if (antlers) root.add(antlers.pivot);
+  const neck = new T.Group(),
+    jaw = new T.Group();
+  if (id !== 8) {
+    const head = skull.mesh();
+    neck.position.set(0, y, 0.65);
+    head.position.copy(neck.position).negate();
+    const mandible = new Kit();
+    mandible.rock(dark, 0, 0, 0.38, 0.32, 0.1, 0.39, 1);
+    mandible.rock(roof, 0, -0.035, 0.51, 0.25, 0.093, 0.29);
+    jaw.add(mandible.mesh());
+    jaw.position.set(0, -0.31, 0.95 - 0.65);
+    neck.add(head, jaw);
+    body.add(neck);
+  }
   const wings: T.Mesh[] = [],
-    legs: T.Mesh[] = [];
+    legs: {
+      thigh: T.Mesh;
+      shin: T.Mesh;
+      paw: T.Mesh;
+      side: number;
+      z: number;
+      offset: number;
+    }[] = [];
   if (fin.xyz.length) {
     const wing = fin.mesh();
     for (const s of [-1, 1]) {
       const part = s === 1 ? wing : wing.clone();
       part.position.x = s * 0.32;
       part.scale.x = s;
-      root.add(part);
+      body.add(part);
       wings.push(part);
     }
   }
   if (legged) {
-    const part = new Kit();
-    const knee = new V(0.43, -0.39, 0.25),
-      foot = new V(0.43, -1.03, -0.15);
-    part.beam(roof, new V(), knee, 0.29, 0.65);
-    part.beam(dark, knee, foot, 0.17, 0.61);
-    part.rock(gold, knee.x, knee.y, knee.z, 0.18, 0.18, 0.2);
-    part.rock(roof, foot.x, foot.y, foot.z + 0.09, 0.18, 0.14, 0.32, 1);
-    const mesh = part.mesh();
-    for (const s of [-1, 1])
-      for (const z of id === 2 ? [-0.8, 0, 0.8] : [-0.77, 0.65]) {
-        const leg = mesh.clone();
-        leg.scale.x = s;
-        leg.position.set(0.46 * s, 0, z);
-        root.add(leg);
-        legs.push(leg);
+    const a = new Kit(),
+      b = new Kit(),
+      shoe = new Kit();
+    a.beam(roof, new V(), up, 0.29, 0.65);
+    b.beam(dark, new V(), up, 0.17, 0.61);
+    b.rock(gold, 0, 0, 0, 0.18, 0.23, 0.2);
+    shoe.rock(roof, 0, 0, 0.09, 0.18, 0.14, 0.32, 1);
+    const upper = a.mesh(),
+      lower = b.mesh(),
+      foot = shoe.mesh();
+    const pairs = id === 2 ? [-0.8, 0, 0.8] : [-0.77, 0.65];
+    for (const side of [-1, 1])
+      for (const [i, z] of pairs.entries()) {
+        const thigh = upper.clone(),
+          shin = lower.clone(),
+          paw = foot.clone();
+        root.add(thigh, shin, paw);
+        // Diagonal pairs on quadrupeds, alternating tripods on scarabs.
+        legs.push({
+          thigh,
+          shin,
+          paw,
+          side,
+          z,
+          offset: ((i + (side > 0 ? 1 : 0)) % 2) / 2,
+        });
       }
   }
+  const hip = new V(),
+    knee = new V(),
+    ankle = new V(),
+    d = new V(),
+    pole = new V();
   const fan = tail.mesh();
   fan.position.set(0, serpent ? -1.09 : 0, id === 8 ? 0 : -0.91);
-  root.add(fan);
+  body.add(fan);
   const flare = glow(trim, 1);
   flare.position.set(0, id === 3 ? 0.88 : 0.49, id === 8 ? 0.84 : 1.53);
-  root.add(flare);
+  if (id === 8) body.add(flare);
+  else {
+    flare.position.sub(neck.position);
+    neck.add(flare);
+  }
   const shadow = new T.Mesh(
     new T.PlaneGeometry(5, 4),
     new T.MeshBasicMaterial({
@@ -230,30 +286,107 @@ function sculpture(id: number) {
   return {
     root,
     shadow,
-    animate(t: number, a: AttackPose, hit: boolean, stride: number) {
-      const phase = t * 5;
-      wings.forEach(
-        (w, i) =>
-          (w.rotation.z =
-            (i ? 1 : -1) *
-            (0.17 +
-              Math.sin(phase) * 0.48 * (1 - a.dive) +
-              a.wind * 0.96 -
-              0.82 * a.dive -
-              a.down)),
+    animate(t: number, a: AttackPose, enemy: Enemy, travel: ActorTravel) {
+      const hit = enemy.hp > 0 && enemy.flash > 0;
+      const phase = t * B.wingRate + enemy.start.x + id;
+      const airborne = enemy.start.y > 1.5;
+      const reaction = recoil(enemy, root.rotation.y);
+      const speed = Math.min(1, travel.speed / B.beastSpeed);
+      const jump =
+        enemy.phase === "charge" && !airborne
+          ? Math.sin(
+              (Math.PI * enemy.released) /
+                Math.max(0.001, enemy.clock + enemy.released),
+            )
+          : 0;
+      const bank = travel.bank * (airborne ? 1 : 0.25) * (1 - a.charge);
+      const impact = I.push * reaction.forward;
+      // The wings, jaw, crest and tail inherit the chest's recoil. Ground
+      // feet stay in the root frame instead of following the chest down.
+      body.position.set(
+        I.push * reaction.side,
+        -B.pounceSink * (a.wind + a.slump) +
+          B.bound * jump +
+          I.push * reaction.vertical,
+        impact + B.viperCoil * (a.reach - a.wind) * (serpent ? 1 : 0.5),
       );
-      legs.forEach(
-        (l, i) =>
-          (l.rotation.x = Math.sin(phase + i * Math.PI) * 0.49 * stride),
+      body.rotation.set(
+        -B.pouncePitch * a.wind +
+          0.32 * a.reach +
+          0.24 * a.dive +
+          I.pitch * reaction.forward +
+          0.89 * a.down,
+        serpent ? Math.sin(phase * 0.5) * B.viperCoil * (1 - a.charge) : 0,
+        bank - I.roll * reaction.side,
       );
-      fan.rotation.y = id === 8 ? t * 0.8 : Math.sin(phase * 0.6) * 0.41;
-      body.rotation.x =
-        -0.41 * a.wind +
-        0.32 * a.reach +
-        0.24 * a.dive -
-        a.flinch +
-        0.89 * a.down;
-      body.position.y = -0.27 * a.wind - 0.27 * a.stagger;
+      neck.rotation.set(
+        -body.rotation.x * B.tailLag +
+          I.pitch * reaction.echo -
+          S.recoil * a.kick,
+        -body.rotation.y,
+        -body.rotation.z * B.tailLag,
+      );
+      if (antlers) {
+        const sweep = enemy.attack === "sweep";
+        antlers.update(a.sweep, sweep ? a.trail : 0, a.side, 1);
+        if (sweep) {
+          body.rotation.y += a.side * S.brace * a.swing * (1 - 2 * a.cut.hips);
+          neck.rotation.y +=
+            a.side * S.antlers * a.swing * (1 - 2 * a.cut.hand);
+          neck.rotation.x += S.slamPitch * a.wind - B.pouncePitch * a.reach;
+        }
+      }
+      jaw.rotation.x =
+        B.jaw * (a.wind + a.dive + a.trail) + I.pitch * reaction.echo;
+      wings.forEach((w, i) => {
+        const side = i ? 1 : -1;
+        w.rotation.z =
+          side *
+            (serpent
+              ? B.viperCoil * a.wind
+              : 0.17 +
+                Math.sin(phase) * B.wingStroke * (1 - a.dive) +
+                a.wind * B.downbeat -
+                B.downbeat * a.dive -
+                a.down +
+                reaction.echo * I.roll) -
+          bank * B.bankWing;
+        w.rotation.y = side * (B.tailLag * a.dive + S.recoil * a.kick);
+      });
+      for (const { thigh, shin, paw, side, z, offset } of legs) {
+        const f = contact(travel.distance, B.beastCycle, offset);
+        const walk = airborne ? 0 : speed * (1 - a.dive) * (1 - a.slump);
+        hip
+          .set(0.46 * side, 0, z)
+          .applyQuaternion(body.quaternion)
+          .add(body.position);
+        const extend = airborne ? a.dive : jump;
+        ankle.set(
+          0.89 * side + travel.x * f.offset * walk,
+          -1.06 +
+            B.beastLift * f.lift * walk +
+            B.bound * jump +
+            (airborne ? B.tuck * (1 - a.dive) * 0.5 : 0),
+          z -
+            0.15 +
+            travel.z * f.offset * walk +
+            Math.sign(z) * B.tuck * extend,
+        );
+        d.subVectors(ankle, hip);
+        const bend = Math.sqrt(Math.max(0, B.knee ** 2 - 0.25 * d.lengthSq()));
+        d.normalize();
+        pole.set(side * 0.32, 0, z > 0 ? 1 : -1);
+        pole.addScaledVector(d, -pole.dot(d)).normalize();
+        knee.lerpVectors(hip, ankle, 0.5).addScaledVector(pole, bend);
+        span(thigh, hip, knee, d);
+        span(shin, knee, ankle, d);
+        paw.position.copy(ankle);
+        paw.rotation.x = B.pouncePitch * (walk * f.lift - extend);
+      }
+      fan.rotation.y =
+        id === 8 ? t * 0.8 : Math.sin(phase * 0.6) * 0.41 + bank * B.tailLag;
+      fan.rotation.x = -B.tailLag * body.rotation.x + I.roll * reaction.echo;
+      if (id === 8) fan.scale.y = 1 + B.downbeat * (a.wind - a.kick);
       flare.scale.setScalar(
         (hit ? 3.4 : 0.54 + a.charge * 1.97 + 2.8 * a.trail) * (1 - a.down),
       );
@@ -266,12 +399,34 @@ export function bestiary(scene: T.Scene, g: Journey) {
   const actors = g.mobs.flatMap((group, id) =>
     group.slice(6).map((enemy) => {
       const model = sculpture(id);
+      const materials = new Set<T.Material>();
+      model.root.traverse((child) => {
+        if (
+          (child instanceof T.Mesh &&
+            child.material instanceof T.MeshStandardMaterial) ||
+          child instanceof T.Sprite
+        ) {
+          for (const mat of [child.material].flat()) {
+            mat.transparent = true;
+            mat.forceSinglePass = true;
+            materials.add(mat);
+          }
+        }
+      });
       scene.add(model.root, model.shadow);
-      return { id, model, enemy };
+      return {
+        id,
+        model,
+        enemy,
+        materials,
+        travel: new ActorTravel(),
+        last: -Infinity,
+      };
     }),
   );
   return (t: number, lens: V) => {
-    for (const { id, model, enemy: e } of actors) {
+    for (const actor of actors) {
+      const { id, model, enemy: e, travel } = actor;
       const { root, shadow } = model;
       shadow.visible = root.visible =
         id === g.last &&
@@ -280,34 +435,52 @@ export function bestiary(scene: T.Scene, g: Journey) {
       if (!root.visible) continue;
       const pose = attackPose(e);
       root.position.copy(e.p).y -= pose.down * 0.82;
-      root.scale.setScalar(pose.scale * lensScale(e, lens, g.r.chest));
+      const opacity = passVisibility(e, lens, g.r.chest);
+      root.scale.setScalar(pose.scale);
+      root.visible = opacity > 0;
+      for (const material of actor.materials) {
+        material.opacity = opacity;
+        if (material instanceof T.MeshStandardMaterial)
+          material.depthWrite = opacity === 1;
+      }
       shadow.scale.setScalar(pose.scale);
+      const elapsed = g.r.time - actor.last;
+      actor.last = g.r.time;
+      root.rotation.order = "YXZ";
       root.rotation.z = pose.down * 1.43;
-      root.rotation.x =
+      const aim =
         e.phase === "charge"
-          ? -Math.asin(e.vel.clone().normalize().y) * pose.dive
+          ? -Math.asin(
+              T.MathUtils.clamp(
+                e.vel.y / Math.max(0.001, e.vel.length()),
+                -1,
+                1,
+              ),
+            )
           : 0;
+      const blend = 1 - Math.exp(-Math.max(0, elapsed) * B.turn);
+      root.rotation.x = T.MathUtils.lerp(root.rotation.x, aim, blend);
       shadow.position.set(e.p.x, 0.052, e.p.z);
-      const to = e.phase === "alert" ? e.mark : g.r.p;
+      const to =
+        e.phase === "alert" || (e.released < 0.18 && e.attack !== "dive")
+          ? e.mark
+          : g.r.p;
       const yaw =
         e.phase === "charge"
           ? Math.atan2(e.vel.x, e.vel.z)
           : Math.atan2(to.x - e.p.x, to.z - e.p.z);
       const offset = yaw - root.rotation.y;
-      root.rotation.y +=
-        Math.atan2(Math.sin(offset), Math.cos(offset)) *
-        (1 - pose.down) *
-        (e.phase === "recover" ? 1 - pose.dive : 1);
-      model.animate(
-        t,
-        pose,
-        e.flash > 0,
-        e.phase === "charge"
-          ? 1
-          : e.phase === "ready"
-            ? Math.min(1, e.steering.length() / 4)
-            : 0,
-      );
+      if (elapsed > B.reset || elapsed < 0) {
+        root.rotation.y = yaw;
+        root.rotation.x = aim;
+      } else
+        root.rotation.y +=
+          Math.atan2(Math.sin(offset), Math.cos(offset)) *
+          blend *
+          (1 - pose.down) *
+          (e.phase === "recover" ? 1 - pose.dive : 1);
+      travel.sample(e, g.r.time, root.rotation.y);
+      model.animate(t, pose, e, travel);
     }
   };
 }

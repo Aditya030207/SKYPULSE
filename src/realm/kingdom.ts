@@ -1,3 +1,4 @@
+import { CitizenMotion } from "./gait";
 import { customs, residentsPerWard } from "./customs";
 import { deck, V, type Deck } from "../game/movement";
 export const span = 540,
@@ -259,6 +260,7 @@ export function buildKingdom() {
 }
 export type Kingdom = ReturnType<typeof buildKingdom>;
 export type Citizen = {
+  motion: CitizenMotion;
   p: V;
   rotation: number;
   stride: number | null;
@@ -291,6 +293,7 @@ export function crowd() {
     return {
       p: new V(),
       rotation: 0,
+      motion: new CitizenMotion(),
       stride: null,
       id,
       pause: 0,

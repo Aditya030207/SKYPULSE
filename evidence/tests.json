@@ -1,5 +1,5 @@
 {
-  "passed": 113,
+  "passed": 124,
   "failed": 0,
   "tests": [
     {
@@ -452,6 +452,50 @@
     },
     {
       "name": "drops a 23 point rig without tunnelling or frame-rate dependence",
+      "result": "passed"
+    },
+    {
+      "name": "retains a planted sole and connected knee when a walker ducks or stops",
+      "result": "passed"
+    },
+    {
+      "name": "residents turn on the short arc, brace at nearby blows, then relax after a kill",
+      "result": "passed"
+    },
+    {
+      "name": "keeps remote pedestrians calm and freezes their pose under a paused clock",
+      "result": "passed"
+    },
+    {
+      "name": "measures the same local stride at 30, 60 and 120 Hz and ignores a moving support",
+      "result": "passed"
+    },
+    {
+      "name": "alternates support between diagonals or tripods without slipping",
+      "result": "passed"
+    },
+    {
+      "name": "leads a sweep with the shoulders and follows with the gauntlet",
+      "result": "passed"
+    },
+    {
+      "name": "stagger carries the interrupted pose into recoil but cancels the damage trail immediately",
+      "result": "passed"
+    },
+    {
+      "name": "uses actual bolt travel even when the shooter has crossed to the other side",
+      "result": "passed"
+    },
+    {
+      "name": "leaves shielded targets still and lets heavier hits displace the rig further",
+      "result": "passed"
+    },
+    {
+      "name": "preserves the approach but clears the camera when the head of a pouncing beast passes",
+      "result": "passed"
+    },
+    {
+      "name": "directs the shorter ranged collapse toward the incoming bolt's travel",
       "result": "passed"
     }
   ]

@@ -1,6 +1,8 @@
 import * as T from "three";
 import { Kit, navy, gold, ivory, iron, red, TAU, glow, cyan } from "./mesh";
 import { V } from "../game/movement";
+import { REALISM_CONFIG } from "../realism";
+import { impulse, recoil } from "./actorMotion";
 import { attackPose } from "./attackPose";
 import type { Game } from "../game/game";
 function segment(index: number) {
@@ -36,7 +38,10 @@ export function leviathan(game: Game) {
     face = new T.Group(),
     k = new Kit(),
     e = new Kit(),
-    fins: T.Group[] = [];
+    fins: T.Group[] = [],
+    jaws: T.Group[] = [];
+  const { impact: I, strike: S, travel: B } = REALISM_CONFIG.actors;
+  let last = -Infinity;
   const turbines: Array<{
     root: T.Group;
     energy: T.Object3D;
@@ -74,8 +79,10 @@ export function leviathan(game: Game) {
       1.09,
       0.06,
     );
+    const hinge = new T.Group(),
+      plates = new Kit();
     for (let j = 0; j < 5; j++) {
-      k.beam(
+      plates.beam(
         j % 2 ? iron : ivory,
         new V(s * (3.3 + j * 0.39), -0.2, 3 - j * 0.6),
         new V(s * (3.1 + j * 0.86), -3.8, 5 - j * 1.58),
@@ -122,9 +129,15 @@ export function leviathan(game: Game) {
     for (let j = 0; j < 3; j++) {
       const a = new V(s * (2.4 + j * 0.53), -0.96, 3.9 - j * 0.62),
         b = new V(s * (7.6 + j * 1.23), -3.5 - j, -0.45);
-      k.beam(j === 0 ? gold : ivory, a, b, 0.27, 0.32);
-      k.beam(gold, b, new V(b.x + s * 3, b.y + 0.86, -5.1), 0.1, 0.018);
+      plates.beam(j === 0 ? gold : ivory, a, b, 0.27, 0.32);
+      plates.beam(gold, b, new V(b.x + s * 3, b.y + 0.86, -5.1), 0.1, 0.018);
     }
+    const cheek = plates.mesh();
+    hinge.position.set(3 * s, -0.35, 2);
+    cheek.position.copy(hinge.position).negate();
+    hinge.add(cheek);
+    jaws.push(hinge);
+    face.add(hinge);
     const flap = new T.Group(),
       w = new Kit(),
       trim = new Kit();
@@ -208,9 +221,26 @@ export function leviathan(game: Game) {
       const reveal = smooth(open, 0.04, 0.99);
       const pulse = phase === 3 ? 1 - smooth(age, 0, 0.97) : 0;
       const a = attackPose(core);
+      const elapsed = Math.max(0, Math.min(B.reset, t - last));
+      last = t;
+      const hit = recoil(core, 0),
+        left = attackPose(ports[0]),
+        right = attackPose(ports[1]);
+      const tilt =
+        left.flinch - right.flinch + S.faceRoll * (left.wind - right.wind);
+      const rock =
+        phase === 3
+          ? 0
+          : S.facePitch * (a.wind - a.kick) + hit.forward * S.facePitch;
+      // Rotate around the target rather than displacing the vulnerable core.
       face.position.copy(boss);
       // Pitch the head back on rupture, then roll and take the entire tail down.
-      face.rotation.set(fold * 0.82 - pulse * 0.27, 0, collapse * 2.4);
+      face.rotation.set(
+        fold * 0.82 - pulse * 0.27 + rock,
+        hit.side * S.faceRoll,
+        collapse * 2.4 + tilt * S.finSnap - hit.side * S.faceRoll,
+      );
+      face.position.y += 4.7 * Math.sin(rock);
       root.position.set(-7 * collapse, -42 * collapse, -6 * fold);
       burst.visible = shock.visible = pulse > 0;
       burst.scale.setScalar(1 + 15 * (1 - pulse));
@@ -226,7 +256,9 @@ export function leviathan(game: Game) {
         panel.rotation.y = -reveal * 1.35;
       }
       light.visible = phase >= 2;
-      light.material.color.set(phase === 3 ? 0xffc65c : red);
+      light.material.color.set(
+        phase === 3 ? 0xffc65c : core.flash ? ivory : red,
+      );
       light.scale.setScalar(
         phase === 3 ? 23 * pulse : reveal * (5.6 + 5 * a.charge + 7 * a.trail),
       );
@@ -234,13 +266,29 @@ export function leviathan(game: Game) {
         const port = ports[i],
           sign = i ? 1 : -1,
           rotor = turbines[i],
-          spin = attackPose(port);
+          spin = i ? right : left;
         const power = phase === 2 ? a.charge : spin.charge;
         rotor.energy.visible = !!port.hp;
-        rotor.root.rotation.z =
-          sign * (port.hp ? t * 1.79 + 0.52 * spin.wind : port.falling * 1.14);
+        // Integrate spin instead of multiplying world time by charge.
+        // When a port breaks, let its rotor coast down from the last angle.
+        rotor.root.rotation.z +=
+          sign *
+          elapsed *
+          (port.hp
+            ? S.turbineRate + S.turbineBoost * spin.charge
+            : S.turbineRate * port.falling);
+        const recoil = spin.flinch + spin.kick * S.recoil;
+        jaws[i].rotation.set(
+          -S.recoil * power + I.pitch * hit.echo,
+          0,
+          sign * (S.finSnap * power - recoil - S.recoil * a.kick),
+        );
+        rotor.root.rotation.x = -spin.flinch;
+
         rotor.root.position.z =
-          0.46 * spin.wind - 0.54 * spin.kick - (port.hp ? 0 : 0.6);
+          0.46 * spin.wind -
+          S.portRetreat * (spin.kick + spin.flinch) -
+          (port.hp ? 0 : S.portRetreat * (1 - port.falling));
         rotor.flash.visible = !!port.falling;
         rotor.flash.scale.setScalar(port.falling * 10);
         fins[i].rotation.z =
@@ -248,29 +296,40 @@ export function leviathan(game: Game) {
           ((1 - fold) *
             (0.24 * Math.sin(t * (phase === 2 ? 3.9 : 2.4)) +
               0.08 +
-              0.32 * power +
+              0.32 * power -
+              S.finSnap * (hit.echo + recoil) +
               0.31 * Math.sin(open * Math.PI)) -
             fold * 1.41);
         fins[i].rotation.y =
           sign * (fold * 0.8 + spin.kick * 0.23 + a.kick * 0.28);
       }
-      let last = boss;
+      let previous = face.position;
       tail.forEach((o, i) => {
         const d = i + 1,
           a = d * 0.245 + t * 0.84;
+        // Pressure travels from jaw to tail, delayed per segment. Animate
+        // from combat times so a held frame cannot advance this wave.
+        const delay = S.tailDelay * d;
+        const ripple =
+          impulse(core.impactAge - delay) * core.impact.length() +
+          (phase === 2 ? impulse(core.released - delay) : 0);
+        const lateral =
+          impulse(ports[0].impactAge - delay) -
+          impulse(ports[1].impactAge - delay);
+        const amount = S.tailWave * (1 - fold) * (1 - i / tail.length);
         const target = boss
           .clone()
           .add(
             new V(
-              (Math.sin(a) - Math.sin(t * 0.84)) * 12,
-              Math.sin(d * 0.39 + t * 2) * d * 0.41 + 2,
+              (Math.sin(a) - Math.sin(t * 0.84)) * 12 + lateral * amount,
+              Math.sin(d * 0.39 + t * 2) * d * 0.41 + 2 + ripple * amount,
               d * (-3.7 + d * 0.093),
             ),
           );
         o.position.copy(target);
-        o.lookAt(last);
+        o.lookAt(previous);
         o.scale.setScalar(1.48 - i * 0.062);
-        last = target;
+        previous = target;
       });
     },
   };

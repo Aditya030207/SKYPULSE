@@ -140,6 +140,11 @@ fs.writeFileSync(
           "src/realism.ts",
           "src/realm/performance.ts",
           "src/realm/captures.ts",
+          "src/realm/gait.ts",
+          "src/realm/citizens.ts",
+          "src/realm/beasts.ts",
+          "src/art/actorMotion.ts",
+          "src/art/attackPose.ts",
           "src/realm/fall.ts",
           "src/art/wind.ts",
           "src/art/strand.ts",
@@ -149,7 +154,11 @@ fs.writeFileSync(
         ],
         provenance:
           "Original costumes, rigs and environment. Head surfaces and skin textures adapted from CC0 MakeHuman assets (see public/licenses/makehuman.txt).",
-        coverage: ["scripts/realm.mjs", "scripts/districts.mjs"],
+        coverage: [
+          "scripts/realm.mjs",
+          "scripts/districts.mjs",
+          "scripts/actors.mjs",
+        ],
       },
       sceneryAndMachines: {
         source: "assets-source/utopia.py",

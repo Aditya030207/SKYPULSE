@@ -20,6 +20,9 @@ export class Enemy {
   released = Infinity;
   stagger = 0;
   falling = 0;
+  interrupted: { age: number; time: number } | undefined;
+  impactAge = Infinity;
+  impact = new V();
   bladeAt = -Infinity;
   shield = 0;
   get enraged() {
@@ -51,6 +54,9 @@ export class Enemy {
     this.start.set(x, y, z);
     this.p.copy(base.p).add(this.start);
     this.cool = 0.22 + Math.abs(x) * 0.035;
+  }
+  get fallDuration() {
+    return this.kind === "Guardian" ? 1.18 : 0.64;
   }
   get radius() {
     return types[this.kind][3];

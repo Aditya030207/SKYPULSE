@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "../realism";
 import { customs, residentsPerWard } from "./customs";
 import * as T from "three";
 import { V } from "../game/movement";
@@ -10,6 +11,7 @@ import { Kit, halo } from "../art/mesh";
 // Independent coat, head, arms and boots. All residents sharing a uniform
 // animate in a single batch for each moving part.
 export function cast(scene: T.Scene, heads: T.Object3D[]) {
+  const C = REALISM_CONFIG.actors.crowd;
   const faces = heads.map((head) => portraitBatch(scene, head));
   const skinTones = [
     0xc7855f, 0xfff7e4, 0xdaa580, 0x996441, 0xecc9a1, 0xc89374, 0xffdfbc,
@@ -457,7 +459,7 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
       const model = variant % 2;
       const size = 0.927 + 0.021 * ((n.id * 7) % 8);
       root
-        .makeRotationY(n.rotation)
+        .makeRotationY(n.motion.yaw)
         .scale(scale.setScalar(size))
         .setPosition(n.p);
       contacts.setMatrixAt(
@@ -468,23 +470,31 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
       );
       const index = n.id % residentsPerWard;
       const selling = index >= 84 && index < 94 && !n.greeting;
-      const pause = n.stride === null ? 1 : 0;
+      const { moving, distance, look, brace, wave: greeting } = n.motion;
+      const pause = 1 - moving;
       const shift = pause * 0.032 * Math.sin(time * 1.64 + n.id);
-      const offer = selling ? Math.max(0, Math.sin(time * 1.6 + n.id)) ** 2 : 0;
-      const left = footstep(n.stride, -1, size),
-        right = footstep(n.stride, 1, size);
-      const step = left.z / 0.27;
+      const offer = selling
+        ? (1 - brace) * Math.max(0, Math.sin(time * 1.6 + n.id)) ** 2
+        : 0;
+      const left = footstep(distance, -1, size, moving, brace),
+        right = footstep(distance, 1, size, moving, brace);
+      const step = left.z / (C.stepCycle / 4);
+      const turn = (right.twist - left.twist) / 2 + shift * 2;
       torso
         .copy(root)
         .multiply(
           temp
             .makeRotationFromEuler(
-              angle.set(-offer * 0.038, 0.112 * step + shift * 2, -shift * 0.8),
+              angle.set(
+                -offer * 0.038 - C.bracePitch * brace,
+                turn,
+                -shift * 0.8,
+              ),
             )
             .setPosition(
               0.014 * step + shift,
               left.hip - 0.806 + 0.003 * Math.sin(time * 2 + n.id),
-              0,
+              0.806 * Math.sin(C.bracePitch * brace),
             ),
         );
       const width = 0.87 + 0.032 * (variant % 6);
@@ -508,7 +518,7 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
               (n.greeting
                 ? -0.08 + 0.075 * Math.sin(gaze * 3.4)
                 : -offer * 0.24),
-            glance - 0.112 * step,
+            glance - turn + look,
             0.031 * Math.cos(gaze),
           ),
         ),
@@ -519,7 +529,11 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
       if (camera.distanceToSquared(n.p) < 121) {
         const { obj: f, feeling } = faces[model];
         const { blink, smile } = expressionAt(n.id, time, n.greeting);
-        feeling.setXY(f.count, blink, smile);
+        feeling.setXY(
+          f.count,
+          Math.max(blink, brace ** 3),
+          smile * (1 - brace),
+        );
         f.setColorAt(f.count, tint.set(skinTones[variant % skinTones.length]));
         f.setMatrixAt(f.count++, neck);
       } else distant.setMatrixAt(distant.count++, brow);
@@ -535,9 +549,8 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
         ),
       );
       stole.setMatrixAt(stole.count++, torso);
-      const wave = n.greeting
-        ? Math.max(0, Math.sin(time * 1.15 + n.id)) ** 2
-        : 0;
+      const wave =
+        greeting * (1 - brace) * Math.max(0, Math.sin(time * 1.15 + n.id)) ** 2;
       for (const side of [-1, 1]) {
         const show = side === 1 ? offer : 0.32 * offer;
         const greet = side > 0 ? wave : 0,
@@ -546,8 +559,8 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
           temp
             .makeRotationFromEuler(
               angle.set(
-                f.z * 1.37 -
-                  0.16 +
+                f.arm +
+                  C.shieldArm * brace +
                   greet * 1.06 +
                   show * 0.57 +
                   0.038 * Math.sin(gaze * 2 + side),
@@ -563,13 +576,14 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
           temp
             .makeRotationFromEuler(
               angle.set(
-                0.312 +
-                  0.21 * step * step +
+                f.elbow +
+                  C.shieldElbow * brace +
                   show * 0.99 +
                   greet * 0.89 +
                   0.079 * Math.cos(gaze * 1.1 + side),
                 0,
-                greet * (0.37 + 0.32 * Math.sin(time * 10)),
+                greet * (0.37 + 0.32 * Math.sin(time * C.waveRate)) -
+                  side * brace * C.lookAhead,
               ),
             )
             .setPosition(0, -0.243, 0),
@@ -582,7 +596,9 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
         m.multiply(temp.makeRotationX(f.bend).setPosition(0, -thighLength, 0));
         shin.setMatrixAt(shin.count++, m);
         m.copy(root).multiply(
-          temp.makeTranslation(0.094 * side, 0.075 + f.lift, f.z),
+          temp
+            .makeRotationX(f.toe)
+            .setPosition(0.094 * side, 0.075 + f.lift, f.z),
         );
         foot.setMatrixAt(foot.count++, m);
       }

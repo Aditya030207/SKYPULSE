@@ -39,7 +39,9 @@ Lines show the paths of shots and charges. A semicircle marks a sweep and a full
 
 The Guardian plants its feet before a sweep. Dash across the red arc and strike as its fist passes. At 55% health its armor breaks. When both fists rise, wait for **Jump** and clear the expanding ring. Attack while the Guardian is crouched.
 
-![The Guardian winds up for a sweep in High Aurel](evidence/35-guardian.jpg)
+A single raised gauntlet leads a shot. Watch the Guardian’s shoulders twist before a sweep. Stag antlers move across the same warning arc. The Hound lowers its chest before pouncing. Bystanders duck near attacks and resume their routes when the danger passes. They take no damage.
+
+![The Guardian sweeps across the plaza in High Aurel](evidence/46-sweep.jpg)
 
 ### Open World controls
 
@@ -70,10 +72,11 @@ Edit [REALISM_CONFIG](src/realism.ts) and reload the game. Rebuild the portable 
 | `parkour`, `surfaces` | Jump windows, vault clearance, slide grip and bounce |
 | `reflection`, `atmosphere` | District probes, glass and wet roof finishes, fog and shafts |
 | `camera`, `optics` | FOV boost, roll and edge effects |
+| `actors` | Crowd stride and reactions, heavy and creature movement, strike timing, impact and recovery poses |
 | `animation` | 15 independent switches and gait, cloth, jump, strike and fall parameters |
 | `motion`, `particles`, `audio` | Landing dip and shake, impact ticks, trails, wind and grapple sounds |
 
-Use `animation.enabled[1]` through `animation.enabled[15]` in the order shown in the config. Index zero is unused. Set any entry to false to disable that layer. Rebuild capture samples only if editing the motion data. Run `node scripts/retarget.mjs /path/to/bvh-folder` with the six source files listed in the motion credits. [Run the pose comparisons](docs/TEST_PLAN.md#runner-animation) to review both pilots.
+Use `animation.enabled[1]` through `animation.enabled[15]` in the order shown in the config. Index zero is unused. Set any entry to false to disable that layer. Rebuild capture samples only if editing the motion data. Run `node scripts/retarget.mjs /path/to/bvh-folder` with the eight source files listed in the motion credits. [Run the pose comparisons](docs/TEST_PLAN.md#runner-animation) to review both pilots.
 
 Run `node scripts/realism.mjs` to check the renderer and audio in headless Chrome. Set `CHECKDIR` to save frames.
 

@@ -2,9 +2,12 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { V, clamp } from "../game/movement";
 import type { Enemy } from "../game/levels";
-import { glow, Kit, gold, cyan, ivory, navy } from "./mesh";
+import { halo, glow, Kit, gold, cyan, ivory, navy } from "./mesh";
 import { attackPose, lensScale } from "./attackPose";
 import { slashTrail } from "./strikes";
+import { machineFall } from "../realm/fall";
+import { REALISM_CONFIG, on } from "../realism";
+import { ActorTravel, contact, recoil } from "./actorMotion";
 import { machine } from "./machines";
 
 export async function atlas() {
@@ -34,6 +37,7 @@ export async function atlas() {
     return root;
   }
   function enemy(m: Enemy) {
+    const { travel: B, impact: I, strike: S } = REALISM_CONFIG.actors;
     const heavy = m.kind === "Guardian" || m.kind === "Sentinel",
       drone = m.kind === "Drone";
     const model =
@@ -96,6 +100,23 @@ export async function atlas() {
         if (!child.name.startsWith("Greave")) torso.add(child);
       obj.add(torso, cut.pivot);
     }
+    let footprint: T.Mesh | undefined;
+    // Ground the stance even on the no-shadow graphics preset.
+    if (heavy) {
+      footprint = new T.Mesh(
+        new T.PlaneGeometry(3.4, 2.7),
+        new T.MeshBasicMaterial({
+          map: halo,
+          transparent: true,
+          depthWrite: false,
+          color: 0x24152c,
+          opacity: B.footprintOpacity,
+        }),
+      );
+      footprint.rotation.x = -Math.PI / 2;
+      footprint.position.y = -1.59;
+      obj.add(footprint);
+    }
     const petals =
       m.kind === "Warden"
         ? Array.from({ length: 6 }, (_, i) => {
@@ -122,22 +143,28 @@ export async function atlas() {
             return shard;
           })
         : [];
-    let stride = 0,
-      rotor = 0,
+    const travel = new ActorTravel(),
+      front = new V();
+    let rotor = 0,
       last = 0;
     const aim = new V(),
       facing = new T.Quaternion();
-    function animate(t: number, target: V, lens: V) {
+    const fall = heavy ? machineFall(obj) : undefined;
+    function animate(t: number, target: V, lens: V, reduced = false) {
       const dt = clamp(t - last, 0, 0.08);
-      const snap = !last || t - last > 0.25 || last > t;
+      const snap =
+        !last ||
+        t - last > B.reset ||
+        last > t ||
+        obj.position.distanceToSquared(m.p) > 100;
       last = t;
       const a = attackPose(m),
-        { wind, reach, kick, dive, down, stagger, flinch } = a;
+        { wind, reach, kick, dive, down, slump: stagger } = a;
       const alert = m.phase === "alert",
         rushing = m.phase === "charge";
-      const speed = m.phase === "ready" ? m.steering.length() : 0;
-      stride += dt * speed * 2.35;
+
       rotor += dt * (31 + 29 * a.charge) * (1 - down);
+      if (footprint) footprint.visible = m.hp > 0;
       obj.position.copy(m.p);
       const boss = m.kind === "Core" || m.kind === "Siphon";
       const scale = m.radius * (heavy ? 0.62 : 0.86);
@@ -153,11 +180,7 @@ export async function atlas() {
         aim.copy(m.mark);
       else aim.copy(target);
       if (heavy) {
-        obj.position.y =
-          m.base.p.y +
-          1.64 * scale +
-          Math.abs(Math.sin(stride)) * 0.062 -
-          0.91 * down;
+        obj.position.y = m.base.p.y + 1.651 * scale - 0.91 * down;
         aim.y = obj.position.y;
       } else if (boss) {
         aim.copy(m.p);
@@ -165,79 +188,132 @@ export async function atlas() {
         obj.scale.multiplyScalar(1 - m.shield / 0.9);
       }
       obj.lookAt(aim);
-      if (snap || (m.hp && (rushing || alert))) facing.copy(obj.quaternion);
-      else if (m.hp) facing.slerp(obj.quaternion, 1 - Math.exp(-dt * 11));
+      if (snap || (m.hp && (rushing || (alert && m.clock < 0.18))))
+        facing.copy(obj.quaternion);
+      else if (m.hp) facing.slerp(obj.quaternion, 1 - Math.exp(-dt * B.turn));
       obj.quaternion.copy(facing);
       const slam = m.attack === "slam",
         sweep = m.attack === "sweep";
+      front.set(0, 0, 1).applyQuaternion(facing);
+      const yaw = Math.atan2(front.x, front.z),
+        hit = recoil(m, yaw);
+      travel.sample(m, t, yaw);
+      // The foot cycle uses measured travel, including backing and strafing.
+      const stride = travel.distance / scale,
+        walk =
+          clamp(travel.speed / B.heavySpeed, 0, 1) * (1 - stagger) * (1 - down),
+        shift =
+          Math.sin((stride / B.heavyCycle) * Math.PI * 2) * B.heavyShift * walk;
+      const { hips, shoulders, hand } = a.cut;
+      const brace = a.swing * (slam || sweep ? S.brace : 0);
       if (heavy) {
         const twist = sweep
-          ? a.side * (wind * 0.74 + reach * (0.41 - 1.21 * a.sweep))
-          : 0;
+          ? a.side * S.sweepTurn * a.swing * (1 - hips - shoulders)
+          : shift + (slam ? 0 : a.side * wind * brace);
+        const drive = slam ? reach : 0;
         torso.rotation.set(
-          (slam ? -0.38 * wind + 0.75 * reach : -0.11 * wind + 0.22 * reach) -
-            flinch -
+          (slam
+            ? -0.38 * wind + S.slamPitch * drive
+            : -0.11 * wind + 0.22 * reach) +
+            I.pitch * hit.forward -
+            S.recoil * kick * (slam || sweep ? 0 : 1) -
             0.36 * stagger +
             down * 1.19,
-          twist,
-          0.14 * twist - 0.22 * stagger - 0.33 * down,
+          twist - hit.side * I.roll,
+          0.14 * twist -
+            I.roll * hit.side -
+            0.22 * stagger -
+            0.33 * down -
+            shift,
         );
-        torso.position.y =
-          -(slam ? 0.46 * reach : 0.08 * wind) - 0.24 * stagger;
+        torso.position.set(
+          shift + hit.side * I.push,
+          -S.slamDrop * drive -
+            0.08 * wind -
+            I.staggerDrop * stagger +
+            hit.vertical * I.push +
+            Math.abs(shift),
+          hit.forward * I.push + brace * (hips - hand) + S.brace * reach,
+        );
         cut?.update(a.sweep, sweep ? a.trail : 0, a.side, scale);
       } else if (m.kind !== "Engine") {
         obj.rotateZ(
           (m.kind === "Warden"
             ? t * 1.32 + 0.86 * wind
-            : clamp(m.steering.x * 0.041, -0.35, 0.35) * (1 - a.charge)) +
+            : travel.bank * (1 - a.charge)) +
             (drone ? 0.21 * a.side * wind : 0) +
+            -hit.side * I.roll +
             0.35 * stagger +
             down * 2.6,
         );
         if (!boss) {
-          obj.translateZ(-0.43 * wind - 0.56 * kick - flinch);
+          obj.translateZ(-0.43 * wind - 0.56 * kick + hit.forward * I.push);
+          obj.translateX(hit.side * I.push);
+          obj.translateY(hit.vertical * I.push);
           obj.rotateX(
-            -0.29 * wind + 0.21 * reach - 0.37 * kick - flinch + 0.74 * down,
+            -0.29 * wind +
+              0.21 * reach -
+              S.recoil * kick +
+              I.pitch * hit.forward +
+              0.74 * down,
           );
           obj.position.y -= down * down * 1.74;
         }
         for (const p of petals) {
           p.position.set(1.2 + 0.78 * wind + 0.26 * reach, 0, 0.26 + kick);
-          p.rotation.y = 0.72 * wind - 0.91 * reach;
+          p.rotation.y = 0.72 * wind - 0.91 * reach + hit.echo * I.guardRaise;
         }
       }
       for (const { arm, leg, sign, fan, wing, flare } of joints) {
-        const step = Math.sin(stride) * sign * Math.min(1, speed / 3);
         const lead = sign === a.side;
         if (arm && leg) {
-          leg.rotation.x =
-            -0.59 * step + 0.72 * down + (slam ? 0.46 * reach : 0.19 * stagger);
+          const foot = contact(stride, B.heavyCycle, sign === 1 ? 0 : 0.5);
+          const step = foot.offset * walk;
+          // Pivot the existing rigid greave. Compensate for the shoe's
+          // rotated bottom corner so the supporting sole meets the deck.
+          const angle = Math.asin(clamp((-step * travel.z) / 1.181, -1, 1));
+          leg.rotation.x = angle + 0.72 * down;
+          const h =
+            1.181 * Math.cos(angle) +
+            Math.max(0.529 * Math.sin(angle), -0.317 * Math.sin(angle));
+          leg.position.set(
+            sign * (0.35 + brace * 0.5) + step * travel.x,
+            h - 1.651 + B.heavyLift * foot.lift * walk,
+            0,
+          );
+          // Follow the measured torso lead and later wrist acceleration.
+          // A sweep crosses the chest, a slam commits both hands to the floor.
           const raised = slam
-            ? 2.46 * wind + 0.63 * reach
+            ? a.swing *
+              (S.slamHeight -
+                (S.slamHeight - 0.67) * Math.min(1, hand * S.handFinish))
             : sweep
               ? lead
                 ? 1.25 * wind + 1.04 * reach
                 : 0.43 * wind - 0.33 * reach
               : m.attack === "blast"
                 ? 2.06 * wind + 1.24 * reach
-                : 0.95 * wind + 1.26 * reach;
+                : (lead || m.attack === "volley" ? 1 : 0.34) *
+                  (0.95 * wind + 1.26 * reach);
           arm.rotation.set(
-            0.42 * step - raised - 0.18 + flinch - 0.79 * down,
+            step * travel.z - raised - 0.18 + hit.echo * I.pitch - 0.79 * down,
             sign *
               (sweep && lead
-                ? wind * 0.93 - reach * (0.22 + 0.98 * a.sweep)
+                ? S.sweepArc * a.swing * (1 - 2 * hand)
                 : -0.18 * reach),
             sign *
               (0.08 +
                 (sweep && lead ? 0.81 : 0.36) * wind +
-                0.41 * stagger +
-                0.22 * down),
+                I.guardRaise * stagger +
+                0.22 * down +
+                I.roll * hit.echo * (1 + Math.max(0, -hit.side * sign))),
             "YXZ",
           );
         }
         if (flare) {
           const power =
-            (sweep && !lead ? 0.15 : 1) * (a.charge + 1.23 * a.trail);
+            ((sweep || m.attack === "shot") && !lead ? 0.15 : 1) *
+            (a.charge + 1.23 * a.trail);
           flare.visible = power > 0.01 || (m.enraged && !!m.hp);
           flare.scale.setScalar(
             (heavy ? 1.42 : 1.1) * power + (m.enraged ? 0.53 : 0),
@@ -248,10 +324,13 @@ export async function atlas() {
           wing.rotation.z =
             sign *
             (Math.sin(t * 5.6) * 0.22 * (1 - dive) +
-              0.74 * wind -
+              B.downbeat * wind +
+              I.roll * hit.echo -
               0.62 * dive -
               down);
-          wing.rotation.y = sign * (0.78 * dive - 0.24 * wind + 0.43 * reach);
+          wing.rotation.z += travel.bank * B.bankWing;
+          wing.rotation.y =
+            sign * (0.78 * dive - 0.24 * wind + 0.43 * reach - kick * S.recoil);
         }
       }
       mat.emissive.set(
@@ -278,6 +357,19 @@ export async function atlas() {
         lamp.material.color.set(
           alert || m.enraged ? 0xff3810 : heavy ? cyan : 0xff8814,
         );
+      if (fall) {
+        const blade = Number.isFinite(m.bladeAt);
+        const active =
+          !m.hp && m.falling > 0 && !reduced && on(15) && (!blade || on(14));
+        const delay = blade ? REALISM_CONFIG.animation.impactDelay : 0;
+        const age = Math.max(0, 1 - m.falling - delay / m.fallDuration);
+        fall(
+          active ? age * REALISM_CONFIG.actors.impact.fallTime : -1,
+          m.base.p.y,
+          scale,
+          blade ? undefined : m.impact,
+        );
+      }
     }
     return { obj, animate };
   }
