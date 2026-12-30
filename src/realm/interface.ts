@@ -155,7 +155,7 @@ export function compass(view: RealmView, k: Keys) {
                       " Air dash &nbsp; " +
                       key("gear") +
                       " Map";
-  return `<div class="explore">${combatHud(view, k.yaw)}<div class="radar"><div style="transform:rotate(${-k.yaw}rad)">${dots}</div><em>▲</em></div><div class="place"><strong>${names[d.id]}</strong><small>${key("gear")} Map &nbsp; ◇ ${data.seals.length} / 45</small></div><div class="velocity">${Math.round(g.speed * 3.6)} <small>KM/H &nbsp; · &nbsp; ${Math.round(p.y)} M</small></div>${goal}<div class="flightKeys">${hint}</div>${g.ttl > 0 ? '<div class="dispatch">' + g.notice + "</div>" : ""}</div>`;
+  return `<div class="explore">${combatHud(view, k.yaw)}<div class="radar"><div style="transform:rotate(${-k.yaw}rad)">${dots}</div><em>▲</em></div><div class="place"><strong>${names[d.id]}</strong><small>${key("gear")} Map &nbsp; ◇ ${data.seals.length} / 45</small></div><div class="velocity">${Math.round(g.speed * 3.6)} <small>KM/H &nbsp; · &nbsp; ${Math.round(p.y)} M</small></div>${goal}<div class="flightKeys">${hint}</div>${g.atLimit ? '<div class="dispatch mapLimit" role="status">Map limit reached</div>' : g.ttl > 0 ? '<div class="dispatch">' + g.notice + "</div>" : ""}</div>`;
 }
 
 export function armory(view: RealmView) {

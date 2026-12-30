@@ -9,7 +9,9 @@ Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`,
 
 ## Open World · The Nine Isles
 
-![Lyra wearing the flight suit](evidence/16-select.jpg)
+![Lyra in the hero selector](evidence/48-lyra.jpg)
+
+[Cael](evidence/49-cael.jpg) wears a reinforced shoulder guard and a short beard. Lyra’s ponytail settles behind her neck at rest and separates into strands as she gains speed. Use **Full body** and **Rotate** to inspect the layered jackets and flight gear. [Three residents at High Aurel](evidence/50-street.jpg) show the glasssmith’s goggles, the archivist’s spectacles and the courier’s cap.
 
 Choose **Visor down** to inspect the flight gear. In play, the visor lowers automatically for flight and combat. Use **Tab** and choose street level to meet the residents. Visit High Aurel and Blackglass to compare the market in sun and twilight. The top two quality settings add reflections on the paving. The runners and nearby residents use [adapted CC0 MakeHuman face assets](public/licenses/makehuman.txt).
 
@@ -29,7 +31,9 @@ Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its 
 | Ember Quay | Kiln district | Bran | Cinder hound | 2 |
 | Rosewater | Lotus baths | Sora | Lotus wisp | 1 |
 
-Drag the hero in the selection screen to inspect the gear. Toggle the visor and switch between portrait and full body. Both runners enter play with the visor down. At street level, explore the market behind the main court. Lanterns and a gold fanlight mark the palace facade.
+At the outer edge of the Nine Isles, [Map limit reached](evidence/51-limit.jpg) appears and the runner stops moving outward. You can turn back or travel along the rim. Crossings between districts remain open.
+
+At street level, explore the market behind the main court. Lanterns and a gold fanlight mark the palace facade.
 
 ### Combat and district levels
 
@@ -64,7 +68,7 @@ Start in High Aurel and hold Shift while moving to stretch the stride. Turn whil
 
 ### Open World tuning
 
-Edit [REALISM_CONFIG](src/realism.ts) and reload the game. Rebuild the portable version with `npm run portable`. The same object controls both runners.
+Edit [REALISM_CONFIG](src/realism.ts) and reload the game. The `portrait` section controls lighting, hair movement, fabric finish and nearby face detail. The `boundary` section sets the stopping distance from the outer edge and the warning distance in metres. Rebuild the portable version with `npm run portable`. The same object controls both runners.
 
 | Sections | What changes |
 | --- | --- |

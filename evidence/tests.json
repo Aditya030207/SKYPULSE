@@ -1,5 +1,5 @@
 {
-  "passed": 124,
+  "passed": 130,
   "failed": 0,
   "tests": [
     {
@@ -496,6 +496,30 @@
     },
     {
       "name": "directs the shorter ranged collapse toward the incoming bolt's travel",
+      "result": "passed"
+    },
+    {
+      "name": "stops a sprint on the outermost street in district 1 and allows returning",
+      "result": "passed"
+    },
+    {
+      "name": "stops a sprint on the outermost street in district 3 and allows returning",
+      "result": "passed"
+    },
+    {
+      "name": "stops a sprint on the outermost street in district 5 and allows returning",
+      "result": "passed"
+    },
+    {
+      "name": "stops a sprint on the outermost street in district 7 and allows returning",
+      "result": "passed"
+    },
+    {
+      "name": "keeps vertical and tangential flight at the boundary and blocks corner dashes",
+      "result": "passed"
+    },
+    {
+      "name": "leaves the crossings between islands open",
       "result": "passed"
     }
   ]

@@ -22,6 +22,7 @@ import {
   ward,
   names,
   span,
+  half,
   type Citizen,
 } from "./kingdom";
 import { read, write } from "../game/progress";
@@ -212,6 +213,28 @@ export class Journey {
   last = 4;
   spawn?: Deck;
   cityTime = 0;
+  get mapLimit() {
+    return span + half - cfg.boundary.inset;
+  }
+  get atLimit() {
+    const p = this.r.p;
+    return (
+      Math.max(Math.abs(p.x), Math.abs(p.z)) >=
+      this.mapLimit - cfg.boundary.warning
+    );
+  }
+  // Resolve only the outward component. Slides, falling, and movement back
+  // toward the city still use normal Jolt contact and traversal rules.
+  private contain() {
+    const { p, v } = this.r,
+      limit = this.mapLimit;
+    for (const axis of ["x", "z"] as const) {
+      if (Math.abs(p[axis]) < limit) continue;
+      const side = Math.sign(p[axis]);
+      p[axis] = side * limit;
+      if (side * v[axis] > 0) v[axis] = 0;
+    }
+  }
   get district() {
     return this.map.districts[ward(this.r.p.x, this.r.p.z)];
   }
@@ -563,6 +586,7 @@ export class Journey {
       v.z *= drag;
       v.y = Math.max(-45, v.y - 26 * dt);
       r.ground = r.physics.move(p, v, dt, true, r.ground);
+      this.contain();
       if (r.ground) v.y = 0;
       this.fight.hurt = Math.max(0, this.fight.hurt - dt);
       if ((this.death -= dt) <= 0) {
@@ -825,6 +849,7 @@ export class Journey {
       falling = v.y;
     const original = v.clone();
     r.ground = r.physics.move(p, v, dt, false, was);
+    this.contain();
     if (
       r.rope &&
       this.shotProgress === 1 &&
@@ -905,6 +930,7 @@ export class Journey {
     }
     const previousSlash = this.fight.slash;
     this.fight.tick(k);
+    this.contain();
     if (this.fight.slash > previousSlash) {
       this.strikeAt = r.time;
       this.hitAt = this.fight.freeze > 0 ? r.time : -Infinity;
@@ -926,7 +952,7 @@ export class Journey {
       v.y = vertical;
       return;
     }
-    if (p.y < -36 || Math.abs(p.x) > span + 310 || Math.abs(p.z) > span + 310) {
+    if (p.y < -36) {
       this.travel(this.data.ward);
       k.yaw = 0;
       k.pitch = -0.142;

@@ -12,7 +12,7 @@ import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
 export async function character(male = false, sky?: T.Texture) {
   const { scene } = await new GLTFLoader().loadAsync(
-    male ? "./assets/cael.glb?rig=6" : "./assets/runner.glb?rig=6",
+    male ? "./assets/cael.glb?rig=7" : "./assets/runner.glb?rig=7",
   );
   const materials = new Map<string, T.MeshStandardMaterial>();
   const joints: Record<string, T.Object3D> = {},
@@ -44,8 +44,12 @@ export async function character(male = false, sky?: T.Texture) {
         m.envMap = sky;
         m.envMapIntensity = m.name === "lens" ? 1.84 : 0.68;
       }
+      if (["hair", "umber", "locks", "stubble"].includes(m.name)) {
+        m.side = T.DoubleSide;
+        m.roughness = m.name === "stubble" ? 0.92 : cfg.portrait.hairRoughness;
+      }
       if (m.name === "complexion") {
-        m.color.set(male ? 0xca9375 : 0xffeee0);
+        m.color.set(male ? 0xd7ad96 : 0xffe8d8);
         if (m.map) m.map.anisotropy = 4;
         scatter(m, male);
       } else if (m.name === "skin") {
@@ -63,7 +67,7 @@ export async function character(male = false, sky?: T.Texture) {
       if (m.name === "catchlight") m.emissive.set(0xaaa2a1);
       if (m.name === "lens") {
         m.side = T.DoubleSide;
-        m.roughness = 0.085;
+        m.roughness = cfg.portrait.lensRoughness;
         m.color.set(0x075d72);
         m.metalness = 0.81;
         m.onBeforeCompile = (shader) => {
@@ -97,6 +101,13 @@ export async function character(male = false, sky?: T.Texture) {
         ["porcelain", "carbon", "rivet", "chrome", "plate"].includes(m.name)
       ) {
         m.map = noise;
+        m.side = T.DoubleSide;
+        m.roughness =
+          m.name === "porcelain"
+            ? cfg.portrait.ceramicRoughness
+            : cfg.portrait.metalRoughness;
+        if (m.name === "porcelain")
+          m.envMapIntensity = cfg.portrait.shoulderReflection;
         m.onBeforeCompile = (shader) => {
           shader.vertexShader =
             "varying vec3 machined;\n" +
@@ -118,8 +129,24 @@ export async function character(male = false, sky?: T.Texture) {
             );
         };
       }
-      if (["suit", "linen", "hide", "cloth"].includes(m.name)) {
-        m.roughness = 0.8;
+      if (
+        [
+          "suit",
+          "linen",
+          "hide",
+          "cloth",
+          "denim",
+          "lining",
+          "vellum",
+        ].includes(m.name)
+      ) {
+        m.map = noise;
+        m.roughness =
+          m.name === "hide"
+            ? cfg.portrait.leatherRoughness
+            : cfg.portrait.jacketRoughness;
+        m.side = T.DoubleSide;
+        m.customProgramCacheKey = () => "tailored-" + m.name;
         // Object-space weave stays fixed to the rigid joint, including
         // unwrapped panels. Fade fibres out below a pixel to avoid moiré.
         m.onBeforeCompile = (shader) => {
@@ -137,7 +164,13 @@ export async function character(male = false, sky?: T.Texture) {
             vec2 loom = vec2(weave.x+.51*weave.z,weave.y+.35*weave.z)*950.;
             float thread = sin(loom.x+loom.y)*cos(loom.y-loom.x);
             float fade=1.-smoothstep(1.,3.2,length(fwidth(loom)));
-            diffuseColor.rgb *= 1.+.115*thread*fade;`,
+            vec2 warp=vec2(weave.x+.77*weave.z,weave.y+.22*weave.z);
+            float grain=texture2D(map,warp*vec2(6.3,3.9)).r;
+            float wash=texture2D(map,warp*.31).r;
+            float worn=smoothstep(.92,1.,texture2D(map,warp*vec2(.41,1.25)).x);
+            diffuseColor.rgb *= (.49+.29*grain+.29*wash) * (1.+.19*thread*fade);
+            diffuseColor.rgb += ${m.name === "hide" ? "vec3(.029,.015,.009)" : "vec3(.012)"}*(worn+abs(wash-grain));
+            `,
             );
         };
       }
@@ -180,12 +213,14 @@ export async function character(male = false, sky?: T.Texture) {
     equipment(profile?.weapon ?? 0, !!profile && fight.shot > 0);
     if (profile) {
       for (const [name, value] of Object.entries({
-        porcelain: profile.skin ? skin.plate : male ? 0xa1afbb : 0xf3e7d1,
-        denim: profile.skin ? skin.jacket : male ? 0x19353f : 0x212f46,
+        porcelain: profile.skin ? skin.plate : male ? 0x798889 : 0xcbbca1,
+        denim: profile.skin ? skin.jacket : male ? 0x142932 : 0x293847,
         plate: male && !profile.skin ? 0x8ca4b0 : skin.plate,
         suit: skin.suit,
         cloth,
-        lining: cloth,
+        lining: new T.Color(cloth)
+          .multiplyScalar(cfg.portrait.liningShade)
+          .getHex(),
         linen: skin.jacket,
         energy: skin.light,
       })) {

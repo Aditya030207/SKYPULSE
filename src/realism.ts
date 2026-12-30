@@ -1,6 +1,34 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  boundary: { inset: 1.6, warning: 2.5 },
+  portrait: {
+    faceDistance: 14,
+    cameraTravel: 3.24,
+    cameraRise: 0.653,
+    lights: { ambient: 0.81, key: 2.64, coolRim: 3.57, warmRim: 2.25 },
+    angle: [-0.78, 0.63],
+    gaze: [0.53, -0.55],
+    jawVariation: 0.067,
+    noseVariation: 0.0027,
+    stubble: 0.45,
+    fabricBump: 0.002,
+    jacketRoughness: 0.88,
+    leatherRoughness: 0.58,
+    hairRoughness: 0.58,
+    lensRoughness: 0.13,
+    metalRoughness: 0.43,
+    ceramicRoughness: 0.58,
+    liningShade: 0.42,
+    flyawayRadius: 0.00074,
+    lockRadius: 0.0062,
+    tailFan: 0.68,
+    tailGather: 0.76,
+    restDrop: 0.72,
+    beardDensity: 0.48,
+    fabricRoughness: 0.8,
+    shoulderReflection: 0.34,
+  },
   actors: {
     // All actor curves use simulation seconds or distance on the supporting surface.
     crowd: {

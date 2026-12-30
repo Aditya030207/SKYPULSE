@@ -35,7 +35,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
     const cloth = new T.MeshStandardMaterial({
       vertexColors: true,
       side: T.DoubleSide,
-      roughness: hair ? 0.52 : 0.8,
+      roughness: hair ? 0.52 : cfg.portrait.fabricRoughness,
       metalness: 0,
       map: noise,
     });
@@ -54,7 +54,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
       const radius = hair
         ? i % 3 !== 0
           ? 0.00095 + rng() * 0.0028
-          : 0.008 + rng() * 0.012
+          : cfg.portrait.lockRadius * (0.7 + rng())
         : i === 0
           ? 0.065
           : 0.043;
@@ -167,7 +167,7 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
             joints.chest.rotation.x -
             (hair ? joints.head.rotation.x : 0),
         );
-      if (hair) wind.y -= (1 - speed) * (male ? 0.82 : 0.24);
+      if (hair) wind.y -= (1 - speed) * (male ? 0.82 : cfg.portrait.restDrop);
       wind.z = Math.max(0.24, wind.z);
       for (let i = 0; i < guides.length; i++) {
         air.copy(wind);
@@ -185,10 +185,23 @@ export function streamers(joints: Record<string, T.Object3D>, male: boolean) {
           const wave = sin(time * (6 + speed * 5) - u * 8 + phase * 0.39);
           const guide = guides[j % guides.length];
           p.copy(guide.points[a]).multiplyScalar(length / guide.length);
+          // At rest, gravity gathers the tied hair behind the nape. Blend out
+          // this constraint with speed so the wind still separates the tips.
+          if (hair && !male) {
+            const hold = cfg.portrait.tailGather * (1 - speed) ** 3;
+            p.x *= 1 - hold;
+            p.y += (length * u * (0.48 - 1.45 * Math.sqrt(u)) - p.y) * hold;
+            p.z +=
+              (length * (0.23 * (1 - Math.exp(-6 * u)) + 0.16 * u) - p.z) *
+              hold;
+          }
           const i = Math.max(a, 1);
           dir.subVectors(guide.points[i], guide.points[i - 1]).normalize();
           const swing = angle + 0.6 * sin(u * 6 + phase) + u * 1.9;
-          const fanOut = (0.021 + sin(Math.PI * u) * 0.024 + u * 0.034) * fan;
+          const fanOut =
+            (0.021 + sin(Math.PI * u) * 0.024 + u * 0.034) *
+            fan *
+            cfg.portrait.tailFan;
           const x = p.x + (hair ? cos(swing) * fanOut : 0),
             y = p.y + (hair ? sin(swing) * fanOut : 0.021 * wave * u);
           if (!hair && j === 0 && a === count) tip.position.set(x, y, p.z);

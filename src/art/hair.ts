@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import * as T from "three";
 import { V } from "../game/movement";
 import { rand } from "./mesh";
@@ -12,11 +13,11 @@ export function groom(parent: T.Object3D, male: boolean) {
     weights: number[] = [];
   const strands = 474;
   for (let i = 0; i < strands; i++) {
-    const temple = i < 72,
+    const temple = i < (male ? 18 : 46),
       s = i % 2 ? 1 : -1;
     const t = random(),
       depth = random(),
-      w = 0.00047 + random() * 0.00097;
+      w = cfg.portrait.flyawayRadius * (0.54 + random());
     const a = (random() - 0.5) * Math.PI * 2,
       x = Math.sin(a),
       z = Math.cos(a);
@@ -26,10 +27,10 @@ export function groom(parent: T.Object3D, male: boolean) {
           new V(0.056 * s, 0.204, -0.069),
           new V((0.081 + offset * 0.56) * s, 0.155, -0.053 + t * 0.024),
           new V((0.078 + offset * 0.61) * s, 0.106, -0.061 + t * 0.035),
-          new V((0.077 + offset) * s, 0.075, -0.072 + t * 0.05),
+          new V((0.077 + offset) * s, male ? 0.093 : 0.075, -0.064 + t * 0.05),
           new V(
             (0.068 + 0.018 * t) * s,
-            0.016 + 0.04 * depth + (male ? 0.021 : 0),
+            0.029 + 0.036 * depth + (male ? 0.045 : 0),
             -0.086 + 0.058 * t,
           ),
         ]
@@ -47,18 +48,18 @@ export function groom(parent: T.Object3D, male: boolean) {
           ),
           new V(
             (0.044 + offset) * x - 0.017,
-            0.248 + 0.013 * t,
+            0.237 + 0.009 * t,
             -(0.048 + offset) * z + 0.043,
           ),
           new V(
             0.025 * x - 0.016,
-            0.245 + 0.014 * t,
+            0.226 + 0.012 * t,
             male ? 0.069 - 0.021 * z : 0.104,
           ),
         ];
     if (male && !temple && z > 0.1) {
       controls[2].x -= 0.006;
-      controls[3].x += 0.038;
+      controls[3].x += 0.027;
       controls[3].y += 0.01;
       controls[3].z -= 0.023;
     }

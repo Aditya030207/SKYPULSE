@@ -997,6 +997,12 @@ kbd {
   font-size: 1.17rem;
   color: #ffde98;
 }
+.dispatch.mapLimit {
+  border-color: #ffc369;
+  background: #101929f5;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
 .sealMark {
   font-size: 0.95rem;
   color: #fff1c3;

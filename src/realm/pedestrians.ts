@@ -9,9 +9,11 @@ export function portraitBatch(scene: T.Scene, shell: T.Object3D) {
   const features: T.BufferGeometry[] = [];
   const pigment: Record<string, number> = {
     brow: 0x271b19,
+    lashes: 0x221619,
+    catchlight: 0xffffff,
     iris: 0x68432c,
     pupil: 0x131015,
-    whites: 0xb8a999,
+    whites: 0xe4d5c8,
   };
   let map: T.Texture | null = null;
   for (const child of shell.children) {
@@ -43,6 +45,12 @@ export function portraitBatch(scene: T.Scene, shell: T.Object3D) {
     2,
   );
   geometry.setAttribute("feeling", feeling);
+  // Jaw width, nose projection and shave are stable across LOD swaps.
+  const featuresAt = new T.InstancedBufferAttribute(
+    new Float32Array(residentsPerWard * 3),
+    3,
+  );
+  geometry.setAttribute("featuresAt", featuresAt);
   const material = new T.MeshStandardMaterial({
     map,
     vertexColors: true,
@@ -50,25 +58,49 @@ export function portraitBatch(scene: T.Scene, shell: T.Object3D) {
   });
   material.onBeforeCompile = (s) => {
     s.vertexShader =
-      "attribute vec3 restEyes,smile; attribute vec2 feeling;\n" +
+      "attribute vec3 restEyes,smile; attribute vec2 feeling; attribute vec3 featuresAt; varying vec3 headPoint; varying float shave;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `
      vec3 transformed=mix(mix(position,smile,feeling.y),restEyes,feeling.x);
+     headPoint=position;
+     shave=featuresAt.z;
+     float front=1.-smoothstep(-.081,-.039,position.z);
+     vec2 nose=(position.xy-vec2(0.,.077))/vec2(.014,.024);
+     transformed.z-=featuresAt.y*exp(-dot(nose,nose))*front;
+     transformed.x*=1.+featuresAt.x*(1.-smoothstep(.03,.089,position.y));
+     transformed.y+=featuresAt.x*.029*front*(1.-smoothstep(.014,.04,position.y));
+
   `,
       );
-    s.fragmentShader = s.fragmentShader.replace(
-      "#include <map_fragment>",
-      `
-    if(vMapUv.x>=0.)diffuseColor*=texture2D(map,vMapUv);
+    s.fragmentShader =
+      "varying vec3 headPoint; varying float shave;\n" +
+      s.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+    if(vMapUv.x>=0.){
+      diffuseColor*=texture2D(map,vMapUv);
+      vec2 p=vec2(abs(headPoint.x),headPoint.y);
+      float front=1.-smoothstep(-.08,-.036,headPoint.z);
+      vec2 cheek=(p-vec2(.041,.084))/vec2(.024,.015);
+      vec2 socket=(p-vec2(.031,.112))/vec2(.024,.014);
+      float lip=length((p-vec2(0.,.043))/vec2(.026,.009));
+      float stubble=shave*(1.-smoothstep(.029+.48*p.x,.047+.52*p.x,p.y))*smoothstep(.94,1.4,lip);
+      vec3 skin=vec3(1.)+(vec3(.09,-.12,-.11)*exp(-dot(cheek,cheek))
+          -vec3(.34,.32,.3)*exp(-dot(socket,socket))
+          -vec3(.38,.34,.29)*stubble
+          -vec3(.05,.22,.18)*(1.-smoothstep(.44,1.,lip)))*front;
+      diffuseColor.rgb*=skin;
+    }else if(diffuseColor.r>.95){ diffuseColor.rgb=vec3(2.); }
+
   `,
-    );
+      );
   };
   const obj = new T.InstancedMesh(geometry, material, residentsPerWard);
   obj.castShadow = obj.receiveShadow = true;
   obj.frustumCulled = false;
   scene.add(obj);
-  return { obj, feeling };
+  return { obj, feeling, featuresAt };
 }
 
 // Cheap capsule against the camera boom. A passerby between the eye and

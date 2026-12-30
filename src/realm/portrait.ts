@@ -3,7 +3,9 @@ import * as T from "three";
 import { V } from "../game/movement";
 import { halo, dispose } from "../art/mesh";
 import type { character } from "../art/runner";
+import { REALISM_CONFIG } from "../realism";
 
+const P = REALISM_CONFIG.portrait;
 export class Portrait {
   stage = new T.Scene();
   camera = new T.PerspectiveCamera(29, 1, 0.04, 14);
@@ -45,10 +47,10 @@ export class Portrait {
       lamp.position.set(x, y, z);
       this.stage.add(lamp);
     };
-    this.stage.add(new T.HemisphereLight(0xddeaf8, 0xb99489, 0.72));
-    add(0xffeee3, 2.42, -0.76, 0.68, 0.92);
-    add(0x79dfff, 4.52, 1, 0.43, -0.68);
-    add(0xffb165, 2.52, -0.75, 0.32, -0.96);
+    this.stage.add(new T.HemisphereLight(0xddeaf8, 0xb99489, P.lights.ambient));
+    add(0xfff1ea, P.lights.key, -0.51, 0.68, 1.1);
+    add(0x9cdbff, P.lights.coolRim, 1, 0.43, -0.68);
+    add(0xffc99a, P.lights.warmRim, -0.75, 0.32, -0.96);
     const shade = new T.Mesh(
       new T.PlaneGeometry(1.34, 0.56),
       new T.MeshBasicMaterial({
@@ -83,12 +85,12 @@ export class Portrait {
       (reduced ? 1 : 1 - Math.exp(-delta * 10));
     const u = this.focus;
     h.scene.rotation.y =
-      Math.PI + this.angle + (male ? 0.83 : -1.07) + wave * 0.018;
+      Math.PI + this.angle + P.angle[Number(male)] + wave * 0.018;
     j.goggles.rotation.x = this.visor ? 0 : 0.96;
     j.goggles.visible = this.visor;
     j.hips.rotation.y = male ? 0.02 : 0.14;
     j.chest.rotation.y = male ? 0.18 : -0.18;
-    j.head.rotation.y = (male ? -0.54 : 0.74) + wave * 0.026;
+    j.head.rotation.y = P.gaze[Number(male)] + wave * 0.026;
     j.head.rotation.x = -0.085 + 0.017 * wave;
     j.head.rotation.z = male ? -0.046 : 0.052;
     j.thighR.rotation.z = male ? 0.21 : 0.14;
@@ -105,8 +107,8 @@ export class Portrait {
     h.scene.position.set(0, 0, 0);
     this.stage.add(h.scene);
     c.aspect = innerWidth / innerHeight;
-    c.position.set(0, 1.28 + u * 0.28, 4.44 - 3.08 * u);
-    c.lookAt(new V(0, 0.924 + 0.642 * u, 0));
+    c.position.set(0, 1.28 + u * 0.28, 4.44 - P.cameraTravel * u);
+    c.lookAt(new V(0, 0.924 + P.cameraRise * u, 0));
     c.setViewOffset(
       innerWidth,
       innerHeight,

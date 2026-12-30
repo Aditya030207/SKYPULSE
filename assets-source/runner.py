@@ -114,7 +114,7 @@ def strand(o,m,points,widths,n=7):
  # A tapered curve with an elliptic cross section in its own moving frame.
  from mathutils import Vector
  pts=[Vector(p) for p in points]
- if len(pts)<=6 and max(widths)>.004:
+ if len(pts)<=6 and (max(widths)>.004 or (len(pts)>=5 and m in ['hair','umber','locks'])):
   smoothPts=[];ww=[]
   for j in range(len(pts)-1):
    a,b,c,d=pts[max(0,j-1)],pts[j],pts[j+1],pts[min(len(pts)-1,j+2)]
@@ -142,14 +142,22 @@ import gzip,json,random
 facepath=root+'/assets-source/faces/'+model
 with gzip.open(facepath+'.json.gz') as source:
  verts,quads,coords,lid=json.load(source)
-# Widen the eye opening slightly near the pupil and soften the static mouth.
+# Resting adult portraits. Protect the rim of the eye and the tear ducts
+# while shaping the cheek, brow ridge, jaw angle and asymmetry of the lip.
 def portrait(p):
  x,y,z=p
- if z<-.077:
-  width=math.exp(-((abs(x)-.031)/.014)**4)
-  middle=.107 if male else .108
-  y+=width*.0013*math.exp(-((y-middle-.005)/.004)**2)
-  y+=.0015*math.exp(-((abs(x)-.023)/.012)**2-((y-.041)/.011)**2)
+ u=abs(x)
+ def bell(a,b,w,h):return math.exp(-((u-a)/w)**2-((y-b)/h)**2)
+ if z<-.013:
+  front=min(1,(-z-.013)/.047)
+  jaw=bell(.05,.032,.03,.031)
+  x*=1+front*((.136 if male else .064)*jaw-.05*bell(.048,.061,.025,.016)+.038*bell(.058,.087,.025,.013))
+  z+=front*(.0039*bell(.043,.061,.021,.018)-(.0037 if male else .0024)*bell(.046,.085,.018,.013))
+  z-=front*((.0054 if male else .0032)*bell(.012,.017,.035,.017)+(.004 if male else .0023)*bell(.031,.128,.023,.008))
+  y+=.00148*bell(.031,.113,.014,.0045)
+  y-=front*(.0065 if male else .0041)*bell(0,.011,.076,.026)
+  y+=(.0009 if x<0 else .0001)*bell(.021,.041,.008,.009)
+  z+=.0028*front*bell(0,.045,.031,.01)
  return (x,y,z)
 verts=list(map(portrait,verts))
 faceTree=BVHTree.FromPolygons(verts,quads)
@@ -175,7 +183,7 @@ for s in [-1,1]:
  cx=.031*s;cy=.107 if male else .108
  def surface(dx,dy):
   return -.074-math.sqrt(max(.000004,.0173**2-dx*dx-dy*dy))+s*dx*.14
- for m,radius,forward in [('whites',.01655,0),('iris',.00635,.00019),('pupil',.00265,.00035)]:
+ for m,radius,forward in [('whites',.01655,0),('iris',.00605,.00019),('pupil',.00265,.00035)]:
   diskV=[];diskF=[]
   for j in range(10):
    r=radius*max(.00001,j/9)
@@ -185,7 +193,7 @@ for s in [-1,1]:
     if j:
      a=(j-1)*36+i;b=(j-1)*36+(i+1)%36;diskF.append([a,b,b+36,a+36])
   piece(head,m,diskV,diskF)
- for dx,dy,w in [(-.0017,.0019,.00074),(.0025,.0007,.00033)]:
+ for dx,dy,w in [(-.0019,.0021,.00096),(.0025,.0007,.00031)]:
   ell(head,'catchlight',cx+dx,cy+dy,surface(dx,dy)-.00046,w,w*.72,w*.45,10)
  # An upper lid margin made of individually curved tapered lashes.
  lp=[(s*x,y,z-.0005) for x,y,z in map(portrait,lid)]
@@ -196,49 +204,98 @@ for s in [-1,1]:
   r=rand.uniform(.0025,.005)*(1 if not male else .7)
   strand(head,'lashes',[(x,y,z),(x+s*r*.29,y+.00036,z-r*.53),(x+s*r*.51,y+.00152,z-r*.83)], [.00019,.00016,.00002],4)
  # Combed brows follow the underlying supraorbital ridge.
- for i in range(94):
-  t=i/94;x=s*(.012+.042*t)
-  y=.125+.006*math.sin(t*3.6)-.0025*t+rand.uniform(-1,1)*(.0037 if male else .00236)*(1-t**3)
+ for i in range(124):
+  t=i/124;x=s*(.011+.044*t)
+  y=(.121 if male else .123)+.007*math.sin(t*3.15)-.0007*t+rand.uniform(-1,1)*(.0037 if male else .00275)*(1-t**3)
   pts=[]
   for j in range(3):
    u=j*.5;xx=x+s*(.0018+.005*t)*u
    yy=y+(.004-.007*t)*u+.00083*math.sin(u*pi)
    pts.append((xx,yy,depth(xx,yy)-.00065))
   strand(head,'brow',pts,[.00038,.00033,.000035],4)
- # Short flyaways in front of the ear and temples frame the jaw.
- for i in range(19 if not male else 9):
-  t=rand.random()
-  strand(head,'locks' if i%5==0 else 'hair',mirror(s,[(.061,.174,-.064),(.078,.115,-.048+t*.021),(.071,.087,-.062+t*.027),(.068,.052,-.077+t*.032),(.052+.014*t,.019+t*.017+(.025 if male else 0),-.087+.02*t)]),[.0019,.0018,.0012,.0006,.0001],5)
-# Swept, asymmetric hair with side locks and tied high crown for Lyra.
-loft(head,'hair',[(.042,.047,.036,0,.061),(.091,.08,.076,0,.041),(.139,.085,.091,0,.024),(.168,.088,.105,0,.004),(.208,.076,.089,0,.009),(.23,.048,.072,0,.021),(.244,.012,.018,0,.025)],36)
-for i in range(42):
- a=i*pi/21;u=cos(a);v=sin(a)
- h=.123-.059*v+.012*sin(i*9)
- strand(head,'hair' if i%5 else 'locks',[(.089*u,h,.105*v+.017),(.084*u,.17-.02*v,.104*v+.015),(.067*u-.006,.202,.088*v+.017),(.04*u-.017,.236,.045*v+.043),(.024*u-.016,.246+.017*sin(i*4),.108 if not male else .069+.021*v)], [.0007,.012,.018,.021,.002])
-for s in [-1,1]:
- for i in range(1 if male else 3):
-  x=.079+i*.002
-  strand(head,'hair' if i%2 else 'hair',mirror(s,[(.055,.201,-.066),(x,.155,-.056),(x-.005,.117,-.049),(.068,.065,-.071),(.071,.021+.008*i,-.081)]),[.014,.011,.006,.004,.0002])
+ # Edge of the lower lid has a narrow wet line.
+ wet=[]
+ for i in range(12):
+  u=i/11;x=s*(.019+.024*u);y=cy-.00035-.0048*sin(pi*u)+.001*u
+  wet.append((x,y,min(surface(x-cx,y-cy)+.0003,depth(x,y))-.0001))
+ strand(head,'lip',wet,[.00027]*12,4)
+
+# Cael has a close, broken beard, following the actual cheek surface.
+# Sample after subdivision so the follicles follow the shaved lower jaw.
 if male:
- for i in range(18):
-  x=.076*sin(i*15)
-  strand(head,'locks' if i%6==0 else 'hair',[(x,.167,-.064),(x-.008,.211,-.067),(.83*x+.004,.246+sin(i)*.012,-.032),(.63*x+.03,.253+.014*cos(i),.022),(.043+x*.43,.229+.017*sin(i*2),.08)],[.01,.017,.022,.015,.001])
-else:
- band(tail,'gold',.003,.035,.027,.028,0,.01)
-# The lenses pivot down from the brow at takeoff.
+ beardTree=BVHTree.FromPolygons([(v.co.x,v.co.z,-v.co.y) for v in face.data.vertices],[list(q.vertices) for q in face.data.polygons])
+ pigment('stubble','2f211b',0,.9)
+ for i in range(3530):
+  x=rand.uniform(-.069,.069);y=rand.uniform(-.002,.093);u=abs(x);s=1 if x>0 else -1
+  moustache=.047<y<.058+.003*cos(98*x) and .001<u<.026
+  chin=y<.036+.52*u-.012*math.exp(-((u-.029)/.014)**2) and (u>.029 or y<.028)
+  side=u>.055 and y<.079
+  if not (chin or moustache or side):continue
+  loc,normal,idx,_=beardTree.ray_cast((x,y,-.15),(0,0,1),.128)
+  if loc is None or loc.z>-.034:continue
+  d=rand.uniform(.002,.005) if not moustache else rand.uniform(.0022,.0052)
+  x,y,z=loc;t=rand.uniform(.00028,.00062)
+  strand(head,'stubble',[(x,y,z-.00022),(x+.00035*s,y-d*.57,z-.0013),(x+.0011*s,y-d,z-.0009)],[t,t*.78,.00002],3)
+
+# Hairline and crown. The side part, temples and swept fringe form separate
+# overlapping sections, with fine moving fibres added by the game.
+pigment("umber","482820" if not male else "30201c",0,.72)
+loft(head,'hair',[(.045,.024,.021,0,.065),(.084,.072,.061,0,.045),(.13,.081,.084,0,.031),(.159,.081,.097,0,.01),(.18,.081,.102,0,.004),(.21,.067,.091,0,.012),(.231,.036,.055,0,.018),(.235,.009,.018,0,.018)],40)
+# Clumps grow up from the temples and follow the round of the skull.
+# Part the tied hair above the left brow and brush the short cut to the right.
+for i in range(132):
+ a=2*pi*i/132;u=sin(a);f=cos(a)
+ front=max(0,f)
+ h=.118+.05*f+.0045*sin(3*a)**2+.0017*sin(39*a)
+ if male:h-=.006*cos(5*a+.45)*front
+ else:h+=.005*sin(3*a+.3)*front
+ part=math.tanh(4*(u+.34)) if not male else .84-u*.45
+ sweep=.027*front*part;lift=front*(.016+.006*sin(4*a+.4) if male else .004)
+ r=rand.uniform(.0048,.008)
+ pts=[(.078*u,h,-.097*f+.009),
+      (.081*u+sweep*.16,h+.012,-.102*f+.006),
+      (.079*u+sweep*.57,.182+.014*f+lift*.42,-.099*f+.008),
+      (.066*u+sweep,.215+lift,-.075*f+.015),
+      (.04*u-.01+sweep,.232+lift*.56,-.032*f+.037),
+      (.018*u-.014,.224+.005*f,.110 if not male else .094+.028*sin(6*a))]
+ strand(head,'umber' if i%6==1 else 'hair',pts,[.00014,r*.64,r,r*1.21,r,.00027],6)
+ for j in range(2):
+  w=rand.uniform(.00025,.00068)
+  fine=[(x+u*r*.9+rand.uniform(-.001,.001),y+(.004 if k>2 else -.002),z-f*r*.96)for k,(x,y,z) in enumerate(pts)]
+  strand(head,'locks' if i%7==1 else 'hair',fine,[.0001,w,w,w,w*.65,.0001],4)
+for s in [-1,1]:
+ for i in range(6 if not male else 2):
+  t=i/6
+  strand(head,'umber' if i==1 else 'hair',mirror(s,[(.048,.19,-.074),(.07,.163,-.069),(.076+t*.005,.134,-.052),(.074,.098+.012*t,-.047),(.066+t*.018,.042+.04*t+(.042 if male else 0),-.069+.025*t)]),[.001,.005,.0036,.0017,.0001])
+# Fine sweeps feather the part and curl in at the temples. Follow the
+# forehead in depth so loose ends cast a shadow clear of the eyelid.
+for i in range(52):
+ t=i/51; w=rand.uniform(.00035,.0021)
+ side=1 if not male else -1
+ if i%5==0: side=-side
+ r=rand.uniform(-.0014,.0014)
+ if male:
+  strand(head,'hair' if i%4 else 'umber',mirror(side,[(-.039,.212+r,-.076),(-.023,.212+.012*t,-.092),(.016,.188+.028*t,-.107),(.045,.162+.026*t,-.097),(.061+r,.147+.023*t,-.074)]),[w*.24,w,w*1.12,w*.79,.00004],4)
+ else:
+  strand(head,'hair' if i%7 else 'umber',mirror(side,[(-.033,.19+.024*t,-.081),(-.014,.18+.03*t,-.098),(.027,.154+.035*t,-.098+r),(.055,.146+.023*t,-.084),(.068+r,.127+.016*t,-.068),(.067+r,.082+.053*t,-.058)]),[w*.18,w*.94,w,w*.67,w*.31,.00004],5)
+if not male:
+ band(tail,'hide',.003,.033,.028,.018,0,.01)
+ band(tail,'rivet',.009,.034,.029,.003,0,.01)
+# Low-profile transceivers leave the face and hairline exposed.
 goggles=joint('goggles',head,0,.117,0)
 for s in [-1,1]:
- for m,r,x in [('trim',.042,.087),('rivet',.035,.094),('denim',.028,.099),('chrome',.021,.100),('trim',.018,.103),('energy',.009,.107)]:
-  ell(head,m,s*x,.117,.001,.012,r,r,18)
- stitch(head,'hide',mirror(s,[(.053,.026,-.04),(.079,.079,-.029),(.091,.114,-.002)]),.006)
+ for m,r,x in [('hide',.027,.085),('trim',.023,.091),('rivet',.019,.095),('denim',.016,.097),('chrome',.011,.1),('energy',.004,.104)]:
+  ell(head,m,s*x,.104,.004,.006,r,r,16)
+ strand(head,'hide',mirror(s,[(.085,.116,-.008),(.087,.131,.024),(.078,.104,.049),(.076,.061,.055)]),[.003,.005,.005,.003])
+ for i in range(2):ell(head,'rivet',s*.084,.077-i*.006,-.004,.003,.003,.003,8)
 for m,e in [('trim',0),('gold',.002),('lens',.004)]:
  vs=[];fs=[]
  for i in range(41):
   a=(i-20)*.071
   for j in range(7):
    t=(j-3)/3
-   w=.044-.012*abs(a)*.48-.014*math.exp(-(a/.18)**2)-e*1.25
-   vs.append(((.097+e)*sin(a),w*t-.008+.009*abs(a),-(.131+e-.006*t*t)*cos(a)))
+   w=.035-.013*abs(a)*.48-.011*math.exp(-(a/.18)**2)-e*1.25
+   vs.append(((.097+e)*sin(a),w*t-.008+.009*abs(a),-(.121+e-.006*t*t)*cos(a)))
  for i in range(40):
   for j in range(6):
    n=i*7+j;fs.append([n,n+1,n+8,n+7])
@@ -311,9 +368,9 @@ for s in [-1,1]:
   loft(blade,'gold',[(-.138,.025,.026),(.182,.025,.026)],8,True)
   loft(blade,'energy',[(.172,.056,.014),(.96,.032,.013),(1.17,.002,.002)],6,True)
 if male:
- torso.scale.x=1.055;hips.scale.x=1.045;head.scale.x=.984
+ torso.scale.x=1.055;hips.scale.x=1.045;head.scale.x=.945
 else:
- torso.scale.x=.902;hips.scale.x=1.018;head.scale.x=1.053
+ torso.scale.x=.902;hips.scale.x=1.018;head.scale.x=1.045
 # Lapel piping, belt keeper, pilot insignia and boot toe caps.
 for s in [-1,1]:
  k='R' if s==1 else 'L'
@@ -366,19 +423,6 @@ for s in [-1,1]:
  clothStrip(arm,'linen',lambda u,v:sleeve(u,v,s),26,18)
  for i in range(4):
   band(arm,['hide','vellum','denim','linen'][i],-.211+.012*i,.071+.002*sin(i),.076+.003*sin(i),.009,n=22)
- # Lapped shoulder armor hugs the shoulder rather than cutting across the arm.
- def cap(u,v,offset=0):
-  a=(u-.5)*3.58
-  angle=.12+v*(1.98+.28*cos(a*2))
-  r=.093+offset+(.011 if male else 0)
-  return (s*(.005+r*sin(angle)*cos(a)),.002+r*.88*cos(angle),r*1.12*sin(angle)*sin(a))
- clothStrip(arm,'plate',cap,22,13,s<0)
- for v,m,r in [(.1,'chrome',.003),(.93,'rivet',.0035),(1,'denim',.006)]:
-  seam(arm,m,lambda u:cap(u,v,.002),r)
- for q in [0,1]:
-  seam(arm,'hide',lambda v:cap(q,v),.004)
-
- for q in [.1,.9]:stud(arm,'rivet',cap(q,.82,.005),.006)
  # Form-fitting coat panels with contrasting binding.
  def sidepanel(u,v,bump=0):
   y=.111+.353*v-.031*sin(u*pi)*((1-v)**3)
@@ -423,20 +467,21 @@ for s in [-1,1]:
  for i in range(2):
   y=-.119-i*.112
   band(obj('thigh'+k),'denim',y,.088,.11,.009,0,-.007,20)
-# Scarf wraps rise on the shoulder and dip asymmetrically under the jaw.
-for i in range(5):
+# Wound bias-cut linen with selvage, gathered folds and a lower front drape.
+for i in range(4):
  def wrap(u,v):
   a=u*2*pi
-  r=.146-i*.015+.008*sin(v*pi)+.004*sin(a*4+v)
-  y=.416+.022*i+.057*v-.015*cos(a)+.018*sin(a+.72*i)
-  return r*sin(a),y,-r*cos(a)-.017
- clothStrip(torso,'cloth' if i!=1 else 'lining',wrap,46,7)
- seam(torso,'lining' if i!=4 else 'thread',lambda u:wrap(u,.94),.0022,54)
+  edge=sin(a*3+.6*i)*.005+sin(2*a-1.2*i)*.008
+  r=.124-.012*i+.011*sin(v*pi)+.004*sin(a*4+v*2.3)+.007*sin(a*2+i*.6)
+  y=.433+.017*i+.04*v-.044*cos(a)+.026*sin(a+i*.66)+edge
+  return r*sin(a),y,-r*cos(a)-.012
+ clothStrip(torso,'cloth' if i!=1 else 'lining',wrap,64,12)
+ seam(torso,'lining' if i!=3 else 'thread',lambda u:wrap(u,.96),.0013,62)
 def sash(u,v):
  x=.11-.245*v+(u-.5)*.04
  y=.11+.326*v+.029*(u-.5)
- return jacket(x,y,-1,.022+.038*v**4)
-clothStrip(torso,'hide',sash,8,30)
+ return jacket(x,y,-1,.032+.032*v**4)
+clothStrip(torso,'hide',sash,8,30,True)
 for u in [.05,.95]:seam(torso,'thread',lambda v:sash(u,v),.0016,40)
 for v in [.545,.63]:
  seam(torso,'rivet',lambda u:sash(u,v),.006)
@@ -448,36 +493,18 @@ pigment('porcelain','e8dfca' if not male else '758e9e',.36,.36)
 pigment('carbon','222737',.52,.52)
 pigment('patina','75513a',.5,.58)
 pigment('pinstripe','c6985c',.43,.46)
-def shell(u,v,thick=0):
- a=(u-.5)*5.38
- r=.101+.004*sin(3*v)+thick
- front=math.exp(-(a/.86)**2)
- yy=.132+.058*v+.007*sin(abs(a)*3.4)+.016*front+.004*cos(5*a)*(1-v)
- return (r*sin(a),yy,-(r+.013+.016*front)*cos(a)+.007)
-clothStrip(head,'porcelain',shell,60,10,True)
-for v,m,r in [(0,'carbon',.006),(.11,'rivet',.0023),(.88,'gold',.0015),(1,'carbon',.005)]:
- seam(head,m,lambda u:shell(u,v,.0015),r,66)
+# Slim flying goggles fold with the existing optical pivot.
 for sign in [-1,1]:
- for i in range(4):
-  u=.5+sign*(.135+.061*i)
-  seam(head,'patina',lambda v:shell(u+.014*sign*v,v,.0018),.0014,8)
-  stud(head,'rivet',shell(u+.024*sign,.71,.003),.0036)
- # Earphones are turned, fluted discs.
- for mat,x,rad in [('carbon',.093,.049),('gold',.102,.043),('chrome',.109,.036),('carbon',.114,.03),('rivet',.119,.022),('energy',.121,.015)]:
-  ell(head,mat,sign*x,.12,.001,.007,rad,rad,20)
- for i in range(12):
-  a=i*pi/6
-  stud(head,'patina',(sign*.111,.12+.039*cos(a),.001+.039*sin(a)),.003)
- for i in range(3):
-  a=.13+i*.019
-  seam(head,'carbon',lambda v:shell(.5+sign*(.21+v*.038+a*.24),.34+.14*i,.004),.002)
- # Draw the jaw guard into the ear housing.
- for m,r,off in [('carbon',.013,0),('porcelain',.008,.009)]:
-  strand(head,m,mirror(sign,[(.095+off,.103,.023),(.081+off,.053,-.023),(.056+off,.012,-.064),(.024+off,.004,-.089)]),[r,r,r*.75,r*.05])
-# An enamel flight chevron sits above the optical seal.
-for m,f,z in [('carbon',1,-.125),('rivet',.77,-.128),('visor',.54,-.131)]:
- pts=[(-.023,.012),(0,.006),(.023,.012),(0,-.015)]
- panel(head,m,[(u*f,.183+v*f,z) for u,v in pts],.002)
+ for mat,h in [('carbon',.009),('chrome',.004)]:
+  strand(goggles,mat,mirror(sign,[(.087,.002,-.058),(.097,.003,-.045),(.101,-.005,-.028),(.092,-.011,.003)]),[h*.8,h,h*.65,h*.35])
+# Raised yoke cut across the back of the jacket. Keep the wing hinge clear.
+for sign in [-1,1]:
+ def yoke(u,v):
+  y=.302+.122*v+.043*u
+  x=sign*(.028+.133*u)
+  return jacket(x,y,1,.016)
+ clothStrip(torso,'hide',yoke,13,12,sign>0)
+ seam(torso,'thread',lambda u:yoke(u,.1),.002)
 # Boot soles with heel jets, brushed ceramic shin guards and visible tread.
 for s in [-1,1]:
  k='R' if s==1 else 'L'
@@ -532,21 +559,30 @@ for s in [-1,1]:
  leg=obj('thigh'+k)
  for offset in [0,.0055]:
   seam(leg,'pinstripe',lambda v:(s*(.019+.042*v+offset),-.012-.33*v,.091-.02*v-.019*v*v),.0016)
- # Triangular socket on a bevelled shoulder shell.
+ # Soft waxed-canvas epaulettes with angled protective lames and bound edges.
  def plate(u,v,t=0):
-  a=(u-.5)*3.61
-  e=.15+v*(1.69+.4*cos(2*a))
-  w=.096+t+(.009 if male else 0)
-  return (s*(.005+w*sin(e)*cos(a)),.006+w*.89*cos(e),w*1.12*sin(e)*sin(a))
- clothStrip(arm,'porcelain',plate,26,14,s<0)
- for v,m,r in [(.12,'rivet',.002),(.89,'pinstripe',.0019),(.987,'carbon',.004)]:
-  seam(arm,m,lambda u:plate(u,v,.003),r,26)
- for q in [.12,.88]:
-  stud(arm,'rivet',plate(q,.81,.004),.005)
- for m,k1,t in [('carbon',1,.005),('gold',.81,.007),('visor',.56,.009)]:
-  o=[(.5,.345),(.637,.625),(.5,.84),(.363,.625)]
-  piece(arm,m,[plate(.5+k1*(u-.5),.61+k1*(v-.61),t) for u,v in o]+[plate(.5,.61,t+.008)],[[i,(i+1)%4,4] if s>0 else [4,(i+1)%4,i] for i in range(4)])
- stud(arm,'energy',plate(.5,.61,.018),.008)
+  a=(u-.5)*3.46
+  e=.23+v*(1.54+.31*cos(2*a))
+  w=.09+t+(.006 if male else 0)
+  return (s*(.003+w*sin(e)*cos(a)),.006+w*.76*cos(e)-v*.016,w*1.13*sin(e)*sin(a))
+ clothStrip(arm,'hide',plate,26,14,s>0)
+ for layer in range(2 if male or s==1 else 1):
+  def scale(u,v):return plate(.035+.93*u,.015+layer*.405+v*.46,.005+.005*(1-layer))
+  clothStrip(arm,'porcelain' if layer==0 else 'carbon',scale,24,7,s>0)
+  for v,m in [(.92,'pinstripe'),(.99,'patina')]:
+   seam(arm,m,lambda u:scale(u,v),.0019,26)
+  for u in [.12,.88]:stud(arm,'rivet',scale(u,.74),.004)
+ # Brush-stitched black chevrons and a small enamel service badge.
+ for j in range(2):
+  seam(arm,'thread',lambda u:plate(.35+.3*u,.62+j*.082+.08*abs(2*u-1),.009),.0025,14)
+ stud(arm,'rivet',plate(.5,.22,.013),.006)
+ # Gathered fabric between armband and cuff.
+ for j in range(3):
+  def tuck(u,v):
+   a=2*pi*u
+   r=.074+.004*cos(a*3+v)+.004*sin(v*pi)
+   return (r*cos(a),-.178+.031*j+.031*v+.012*cos(a*2+.73*j),r*sin(a))
+  clothStrip(arm,'denim',tuck,26,6)
 # A recessed turbine with fine radial vanes rather than a uniform disc.
 for m,z0,r,d in [('carbon',.18,.098,.008),('gold',.19,.092,.0035),('chrome',.192,.078,.004),('energy',.198,.064,.003),('carbon',.193,.042,.006)]:
  seam(torso,m,lambda u:(r*cos(u*pi*2),.326+r*sin(u*pi*2),z0),d,60)
@@ -611,5 +647,5 @@ for group in sorted(set(region(o) for o in meshes)):
    brightness=max(.36,1-shadow/12*(.40 if o.parent.name=="head" else .74))
    cols.data[v.index].color=(brightness,brightness,brightness,1)
 
-bpy.ops.wm.save_as_mainfile(filepath=root+'/assets-source/'+model+'.blend')
+bpy.ops.wm.save_as_mainfile(compress=True, filepath=root+'/assets-source/'+model+'.blend')
 bpy.ops.export_scene.gltf(filepath=root+'/public/assets/'+model+'.glb',export_format='GLB',export_animations=False,export_image_format="AUTO",export_vertex_color='ACTIVE')

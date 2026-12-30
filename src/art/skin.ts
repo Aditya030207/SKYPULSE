@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import * as T from "three";
 
 // Real-time approximation of subsurface scattering. Broaden the red
@@ -42,8 +43,8 @@ export function scatter(material: T.MeshStandardMaterial, beard = false) {
         tone+=vec3(.11,-.18,-.13)*exp(-dot(cheek,cheek));
         tone-=vec3(.22,.29,.23)*exp(-dot(eye,eye));
         float along=clamp((uvSkin.x-.012)/.042,0.,1.);
-        vec2 browPoint=vec2(.012+.042*along,.126+.006*sin(along*3.6)-.0025*along);
-        vec2 hairline=(uvSkin-browPoint)/vec2(.003,.0035-.002*along*along);
+        vec2 browPoint=vec2(.011+.044*along,${beard ? ".121" : ".123"}+.007*sin(along*3.15)-.0007*along);
+        vec2 hairline=(uvSkin-browPoint)/vec2(.003,.0033-.0018*along*along);
         tone*=1.-.67*exp(-dot(hairline,hairline));
         tone-=vec3(.078,.068,.043)*exp(-dot(jaw,jaw));
         float speck=fract(sin(dot(floor(tissue.xy*1310.),vec2(18.43,6.723)))*6482.);
@@ -51,6 +52,22 @@ export function scatter(material: T.MeshStandardMaterial, beard = false) {
         float whiskers=${beard ? "1." : "0."}*(1.-smoothstep(.037,.056+uvSkin.x*.45,uvSkin.y));
         float lips=length((uvSkin-vec2(0.,.043))/vec2(.025,.009));
         tone*=1.-whiskers*vec3(.35,.27,.21)*smoothstep(.86,1.43,lips)*(.43+speck);
+        // Soft occlusion around the orbital rim, sides of the nose and
+        // nasolabial folds. Keep pore detail in head space as the rig turns.
+        float lid=length((uvSkin-vec2(.031,.106))/vec2(.016,.01));
+        float orbit=length((uvSkin-vec2(.033,.108))/vec2(.025,.018));
+        float fold=uvSkin.x-.019-.39*(.071-uvSkin.y);
+        float wrinkle=exp(-pow(abs(fold)*450.,2.))*exp(-pow(abs(.053-uvSkin.y)*66.,2.));
+        tone*=1.-.18*exp(-pow(3.3*abs(lid-.86),2.))-.084*wrinkle;
+        tone-=vec3(.048,.068,.049)*exp(-pow(abs(orbit-.83)*5.,2.))*(1.-smoothstep(.093,.11,uvSkin.y));
+        float grain=fract(sin(dot(floor(tissue.xy*414.),vec2(15.24,61.512)))*5271.);
+        vec2 fleckArea=(uvSkin-vec2(.038,.084))/vec2(.026,.015);
+        float freckles=smoothstep(.923,.997,grain)*exp(-dot(fleckArea,fleckArea));
+        tone*=1.-.28*freckles*(1.-smoothstep(.001,.003,length(fwidth(tissue))));
+        float beardEdge=smoothstep(.045,.066,uvSkin.x);
+        float growth=(1.-smoothstep(.029+.49*uvSkin.x,.048+.53*uvSkin.x,uvSkin.y))*smoothstep(.9,1.45,lips);
+        tone*=1.-${beard ? cfg.portrait.beardDensity.toFixed(4) : "0."}*growth*(.55+speck+beardEdge*.25);
+        tone*=mix(vec3(1.),vec3(1.03,.81,.84),1.-smoothstep(.45,1.,lips));
         diffuseColor.rgb*=mix(vec3(1.),tone,face);
       `,
         );
@@ -133,7 +150,7 @@ export function expression(mesh: T.Mesh, material: string) {
     const eyelid = Math.exp(-(((x - 0.031) / 0.014) ** 4));
     if (material === "complexion" || material === "lashes") {
       const shift =
-        0.00185 *
+        0.00114 *
         eyelid *
         T.MathUtils.smoothstep(y, 0.105, 0.112) *
         (1 - T.MathUtils.smoothstep(y, 0.114, 0.122));
