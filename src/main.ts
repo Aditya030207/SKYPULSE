@@ -7,7 +7,8 @@ import {
   atlas as cityMap,
   compass,
 } from "./realm/interface";
-import { routes, label, recordKey, indexOfRoute } from "./game/routes";
+import { journal } from "./realm/journal";
+import { pages, chapterTitle, questLabel } from "./realm/story";
 import "./ui/style.css";
 import { World } from "./art/world";
 import { keys, dt, clamp } from "./game/movement";
@@ -19,10 +20,8 @@ import {
   abilities,
   skills,
   buy,
-  blank,
   read,
   write,
-  decode,
   defaults,
 } from "./game/progress";
 import { icon } from "./ui/icons";
@@ -37,7 +36,6 @@ let world: World,
   game: Game,
   screen = "home",
   binding = "",
-  saved = decode(read("slot")),
   muted = read("muted") === "true",
   volume = o.master || 0.8,
   locked = false;
@@ -54,16 +52,45 @@ const setOptions = () => {
   audio.update();
 };
 let realm: RealmView | undefined;
+// Keep the same world and pilot alive while an expedition owns the renderer.
+// The old slot remains untouched. The embedded route is part of the realm save.
+let expedition: RealmView | undefined;
+let originalPilot: World["hero"] | undefined;
 function save() {
-  if (realm) {
-    realm.g.save();
+  (realm ?? expedition)?.g.save();
+}
+function embark() {
+  if (!realm || !pages[realm.g.data.story.index]) return;
+  const b = realm.g.data.story;
+  if (!b.away && !(realm.g.mission?.close && realm.g.mission.kind === "depart"))
     return;
-  }
-  if (game) {
-    saved = game.s;
-    if (!write("slot", saved))
-      game.say("Local storage unavailable · progress is temporary");
-  }
+  b.away = b.tracking = b.taken = true;
+  expedition = realm;
+  realm = undefined;
+  originalPilot = world.hero;
+  world.scene.remove(originalPilot.scene);
+  world.hero = expedition.heroes[expedition.g.data.hero];
+  world.hero.scene.visible = true;
+  world.scene.add(world.hero.scene);
+  launch(b.route);
+}
+function returnToCity() {
+  if (!expedition || !originalPilot) return;
+  save();
+  game.dispose();
+  realm = expedition;
+  expedition = undefined;
+  realm.scene.add(world.hero.scene);
+  world.hero = originalPilot;
+  world.scene.add(world.hero.scene);
+  originalPilot = undefined;
+  realm.snap = true;
+  k.yaw = realm.g.r.facing;
+  k.pitch = -0.14;
+  realm.g.ttl = 0;
+  realm.g.dialogue = 0;
+  realm.g.locals();
+  resume();
 }
 const labels: Record<string, string> = {
   power: "Pulse ability",
@@ -137,6 +164,10 @@ function page(id: string) {
   audio.realm = undefined;
   audio.active = false;
   audio.update();
+  if (realm && ["offer", "depart", "journal"].includes(id)) {
+    menu.innerHTML = journal(realm.g, id);
+    return;
+  }
   if (realm && (id === "pause" || id === "choose" || id === "forge")) {
     menu.className = id === "choose" ? "chooseHero" : "";
     menu.innerHTML =
@@ -152,8 +183,8 @@ function page(id: string) {
     audio.track = "home";
     audio.update();
     menu.innerHTML = `<section class="front"><div class="brand" role="img" aria-label="SkyPulse Beyond the Storm"><div class="crest"><img src="./mark.svg" alt=""></div><div class="word"><span>SKY</span><span>PULSE</span></div><div class="subtitle">BEYOND THE STORM</div></div>
- <nav>${action("kingdom", "Open world", "play", true)}${saved ? action("continue", saved.won ? "Replay campaign" : "Continue campaign", "next") : ""}${action("new", "New campaign", saved ? "restart" : "gem")}${action("replay", "Level select", "next")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
- <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>20 LEVELS · OPEN WORLD</small></footer>`;
+ <nav>${action("kingdom", read("realm") || read("slot") ? "Continue story" : "Start story", "play", true)}${action("wander", "Free roam", "gem")}${action("controls", "Controls", "controls")}${action("settings", "Settings", "gear")}${action("credits", "Credits", "credits")}</nav></section>
+ <footer><button data-do="sound">${icon(muted ? "mute" : "sound")} Sound ${muted ? "off" : "on"}</button><b></b>Desktop &nbsp; / &nbsp; Keyboard + Mouse<small>THE NINTH BELL · OPEN WORLD</small></footer>`;
     if (!o.reduced)
       for (let i = 0; i < 25; i++)
         menu.insertAdjacentHTML(
@@ -171,7 +202,7 @@ function page(id: string) {
   if (id === "pause") {
     submenu = "pause";
     title = "Paused";
-    note = label(game.index);
+    note = "Expedition · " + game.route.name;
     body =
       `<p><strong>${game.route.focus}</strong> · ${game.route.brief}</p>` +
       "<nav>" +
@@ -184,14 +215,9 @@ function page(id: string) {
       action("gear", "Equipment", "bolt") +
       action("controls", "Controls", "controls") +
       action("settings", "Settings", "gear") +
-      action("home", "Main menu", "back") +
+      action("returnCity", "Return to city", "back") +
       "</nav>";
     back = "";
-  } else if (id === "reset") {
-    title = "Start over?";
-    body =
-      "<p>A new game replaces your campaign, upgrades and trial records on this browser.</p>" +
-      action("start", "Replace save", "restart", true);
   } else if (id === "credits") {
     title = "Credits";
     body =
@@ -200,7 +226,7 @@ function page(id: string) {
     title = "Controls";
     wide = true;
     body =
-      '<p>Move the mouse to look and aim. In Open World, hold Grapple to swing and release to launch. Run into a wall to climb. Use Pulse to dive, Equipment for the map and I for the Armory. In Campaign, tap Grapple to latch or release. Click a binding to change it.</p><div class="grid">' +
+      '<p>Move the mouse to look and aim. In Open World, hold Grapple to swing and release to launch. Run into a wall to climb. Use Pulse to dive, Equipment for the map and I for the Armory. Press J for your story journal. In expeditions, tap Grapple to latch or release. Click a binding to change it.</p><div class="grid">' +
       Object.entries(o.bindings)
         .map(([a, b]) =>
           chip(
@@ -260,55 +286,39 @@ function page(id: string) {
           )
           .join("") +
         "</div>";
-    body += small("skin", "Armor  /  " + ["Ivory", "Ember", "Lagoon"][s.skin]);
+    body += small("skin", "Armor  /  " + ["Armory", "Ember", "Lagoon"][s.skin]);
     back = "resume";
   } else if (id === "clear" || id === "ending" || id === "result") {
     const s = game.s;
-    note = label(game.index) + " &nbsp; / &nbsp; " + clock(s.elapsed);
-    title =
-      id === "result"
-        ? (game.trial < 12 ? "Gold" : game.trial < 20 ? "Silver" : "Bronze") +
-          " · " +
-          clock(game.trial)
-        : id === "ending"
-          ? "The islands rise"
-          : "Route clear";
-    body =
-      id === "result"
-        ? "<p>Personal best &nbsp; " +
-          clock(s.bests[game.key]) +
-          "</p>" +
-          action("trial", "Run again", "restart", true) +
-          action("retry", "Return to story", "back")
-        : id === "ending"
-          ? `<p>The Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.</p><h3>Sky Runner &nbsp; / &nbsp; ${s.falls} recoveries</h3><p>Created by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender</p>${action("continue", "Replay a level", "restart", true)}${action("home", "Main menu", "back")}`
-          : `<p>${!s.slot ? ["Glide Wings and Storm Burst online. ", "Pulse Anchor acquired. ", "Overdrive unlocked. "][s.region] : ""}${routes[game.index + 1].brief}</p>${action("next", label(game.index + 1), "next", true)}${action("home", "Main menu", "back")}`;
+    note = game.route.name + " &nbsp; / &nbsp; " + clock(s.elapsed);
+    if (id === "result") {
+      title =
+        (game.trial < 12 ? "Gold" : game.trial < 20 ? "Silver" : "Bronze") +
+        " · " +
+        clock(game.trial);
+      body =
+        "<p>Personal best &nbsp; " +
+        clock(s.bests[game.key]) +
+        "</p>" +
+        action("trial", "Run again", "restart", true) +
+        action("retry", "Return to story", "back");
+    } else {
+      const g = expedition!.g;
+      const index = game.index;
+      title = id === "ending" ? "The islands rise" : "Signal recovered";
+      note = chapterTitle(g.data.story) + " &nbsp; / &nbsp; " + game.route.name;
+      // Advance exactly once. Keep the ending visible until the player returns.
+      g.complete();
+      body =
+        "<p>" +
+        pages[index].discovery +
+        "</p>" +
+        (id === "ending"
+          ? "<h3>Created by Aditya Arora · Music by Sound · Three.js and Jolt Physics</h3>"
+          : "<h3>Next lead &nbsp; / &nbsp; " + questLabel(g) + "</h3>") +
+        action("returnCity", "Return to the Nine Isles", "back", true);
+    }
     back = "";
-  } else if (id === "replay") {
-    submenu = "home";
-    title = "Level select";
-    wide = true;
-    const limit = saved?.unlocked ?? 0;
-    note = "Campaign   /   " + (limit + 1) + " of " + routes.length + " open";
-    body =
-      '<p>Restart an open level with your gear and best times. This replaces the current checkpoint.</p><div class="atlas">' +
-      regions
-        .map(
-          (name, r) =>
-            "<section><h3>" +
-            name +
-            "</h3>" +
-            routes
-              .map((q, i) => {
-                if (q.region !== r) return "";
-                const best = saved?.bests[recordKey(q)];
-                return `<button class="chip" ${i <= limit ? 'data-do="region:' + i + '"' : "disabled"}><b>${String(i + 1).padStart(2, "0")}</b><span>${q.name}<small class="focusLine">${q.focus}${best ? " · " + clock(best) : ""}</small></span></button>`;
-              })
-              .join("") +
-            "</section>",
-        )
-        .join("") +
-      "</div>";
   }
   menu.innerHTML = `<section class="panel ${wide ? "wide" : ""}"><div class="label">${note}</div><h1>${title}</h1>${body}${back ? '<div class="bottom">' + small(back, icon("back") + " Back") + '<span class="label">ESC</span></div>' : ""}</section>`;
 }
@@ -332,12 +342,13 @@ function resume() {
 }
 let quality = o.quality;
 function launch(s: Save) {
-  game?.dispose();
   game = new Game(s, save, (name, p) => {
     audio.play(name, p);
     if (!["step", "warn", "miss", "empty", "jet"].includes(name))
       world.emit(name, p);
   });
+  game.fight.profile = expedition!.g.data.profile;
+  game.r.hp = health(game.fight.profile);
   world.load(game);
   quality = o.quality;
   k.yaw = 0;
@@ -346,7 +357,7 @@ function launch(s: Save) {
   save();
   resume();
 }
-async function openKingdom() {
+async function openKingdom(track: boolean) {
   page("loading");
   menu.innerHTML = '<div class="load">OPENING THE NINE ISLES…</div>';
   await new Promise((resolve) => setTimeout(resolve, 35));
@@ -356,6 +367,7 @@ async function openKingdom() {
       world,
     );
     realm = view;
+    view.g.data.story.tracking = track;
     await view.init();
     k.yaw = 0;
     k.pitch = -0.142;
@@ -377,12 +389,50 @@ function go(id: string) {
   audio.play("ui");
   const [cmd, param] = id.split(":"),
     i = Number(param);
-  if (cmd === "kingdom") {
-    void openKingdom();
+  if (cmd === "kingdom" || cmd === "wander") {
+    void openKingdom(cmd === "kingdom");
+    return;
+  }
+  if (cmd === "returnCity") {
+    returnToCity();
     return;
   }
   if (realm) {
-    const g = realm.g;
+    const g = realm.g,
+      book = g.data.story;
+    if (cmd === "journal") {
+      page("journal");
+      return;
+    }
+    if (
+      cmd === "accept" &&
+      screen === "offer" &&
+      g.mission?.kind === "meet" &&
+      g.mission.close
+    ) {
+      book.taken = true;
+      g.ttl = 0;
+      g.dialogue = 0;
+      g.say(g.mission!.label, 3);
+      g.save();
+      resume();
+      return;
+    }
+    if (cmd === "toggleQuest") {
+      book.tracking = !book.tracking;
+      g.ttl = 0;
+      g.save();
+      resume();
+      return;
+    }
+    if (
+      cmd === "embark" ||
+      (cmd === "roam" && screen === "choose" && book.away && book.tracking)
+    ) {
+      embark();
+      return;
+    }
+
     if (cmd === "leave" || cmd === "home") {
       g.save();
       g.r.physics.dispose();
@@ -456,23 +506,6 @@ function go(id: string) {
     o.master = muted ? 0 : volume;
     setOptions();
     page("home");
-  } else if (cmd === "new") saved ? page("reset") : launch(blank());
-  else if (cmd === "start") launch(blank());
-  else if (cmd === "continue" && saved) {
-    if (saved.won) page("replay");
-    else if (saved.flags.includes("cleared"))
-      go("region:" + (indexOfRoute(saved) + 1));
-    else launch(saved);
-  } else if (cmd === "next" || cmd === "region") {
-    const s = cmd === "next" ? game.s : (saved ?? blank());
-    const index = cmd === "next" ? game.index + 1 : i;
-    if (index > s.unlocked || !routes[index]) return;
-    s.region = routes[index].region;
-    s.slot = routes[index].slot;
-    s.flags = [];
-    s.cp = 0;
-    s.won = false;
-    launch(s);
   } else if (cmd === "retry" || cmd === "trial") {
     game.state = "play";
     game.trial = -1;
@@ -544,6 +577,10 @@ function input(code: string, down: boolean) {
   }
   if (screen === "loading") return;
   if (down && code === "Escape") {
+    if (["journal", "offer", "depart"].includes(screen)) {
+      resume();
+      return;
+    }
     if (screen === "play") page("pause");
     else if (screen === "pause" || screen === "gear" || screen === "forge") {
       if (performance.now() - lostAt > 32) resume();
@@ -553,6 +590,20 @@ function input(code: string, down: boolean) {
   }
   const act =
     Object.entries(o.bindings).find(([a, c]) => c === code)?.[0] || code;
+  if (
+    realm &&
+    down &&
+    (screen === "offer" || screen === "depart") &&
+    (act === "use" || code === "Enter")
+  ) {
+    go(screen === "offer" ? "accept" : "embark");
+    return;
+  }
+  if (realm && down && act === "KeyJ") {
+    if (screen === "journal") resume();
+    else if (screen === "play" || screen === "pause") page("journal");
+    return;
+  }
   if (realm && down && act === "KeyI") {
     if (screen === "forge") resume();
     else if (screen === "play" || screen === "pause") page("forge");
@@ -690,6 +741,13 @@ function frame(now: number) {
       else game.tick(k);
       k.hit.clear();
       acc -= dt;
+      if (realm?.g.prompt) {
+        const next = realm.g.prompt;
+        realm.g.prompt = undefined;
+        page(next);
+        requestAnimationFrame(frame);
+        return;
+      }
     }
     if (realm) {
       realm.draw(k, t, acc / dt);

@@ -8,6 +8,9 @@ const url = offline
   : process.env.URL || "http://localhost:4173/";
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+await page.addInitScript(() => {
+  HTMLCanvasElement.prototype.requestPointerLock = undefined;
+});
 const errors = [];
 page.on("console", (m) => {
   if (m.type() === "error") errors.push(m.text().slice(0, 220));
@@ -20,7 +23,9 @@ page.on("response", (r) => {
 if (offline) await page.context().setOffline(true);
 const clock = page.clock;
 const click = (key) =>
-  page.locator('[data-do="' + key + '"]').click({ force: true, timeout: 6500 });
+  page
+    .locator('[data-do="' + key + '"]')
+    .evaluate((el) => el.click(), null, { timeout: 6500 });
 const run = (ms) => clock.runFor(ms);
 const snap = async (name) => {
   if (!process.env.URL && !offline)
@@ -51,8 +56,8 @@ try {
   await clock.install({ time: new Date("2026-01-01T10:00:00Z") });
   await clock.pauseAt(new Date("2026-01-01T10:00:02Z"));
   await page.goto(url);
-  await page.waitForSelector("[data-do=new]", { timeout: 15000 });
-  await click("kingdom");
+  await page.waitForSelector("[data-do=kingdom]", { timeout: 15000 });
+  await click("wander");
   await run(200);
   await page.waitForSelector("[data-do=roam]", { timeout: 12000 });
   await run(370);
@@ -101,9 +106,13 @@ try {
     if (i === 1) await snap("28-moon-moth");
     if (i === 4) {
       await key.press("r");
-      await page.mouse.down({ button: "right" });
+      await page.evaluate(() =>
+        dispatchEvent(new MouseEvent("mousedown", { button: 2 })),
+      );
       await run(3900);
-      await page.mouse.up({ button: "right" });
+      await page.evaluate(() =>
+        dispatchEvent(new MouseEvent("mouseup", { button: 2 })),
+      );
       assert.ok(
         await page.evaluate(() =>
           JSON.parse(

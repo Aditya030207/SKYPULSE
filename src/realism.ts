@@ -1,6 +1,21 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  life: {
+    courtRadius: 18,
+    talkRange: 4.6,
+    beaconRange: 4.2,
+    reward: 75,
+    favorXP: 65,
+    captionRadius: 12,
+    transaction: 7.6,
+    pace: 1.35,
+    handover: 4.2,
+    greeting: 2.1,
+    reach: 1.08,
+    cityRange: 420,
+    warmGlass: 0.32,
+  },
   boundary: { inset: 1.6, warning: 2.5 },
   portrait: {
     faceDistance: 14,

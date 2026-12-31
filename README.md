@@ -1,7 +1,19 @@
 # SKYPULSE · Beyond the Storm
 [Play SKYPULSE on GitHub Pages](https://aditya030207.github.io/SKYPULSE/) · Desktop with keyboard and mouse
 
-Two single-player modes share a title screen. Choose **Open World** for the Nine Isles, or **New campaign** for a campaign across 20 levels in four regions. Swing between failing sky engines, raid an airship and break the Leviathan's siphons to return power to the islands.
+## The Ninth Bell
+
+Eight bells ring across nine islands. Ily, keeper of the missing bell, has locked a gate from the inside. Her brother Idris needs a runner to find out why. The trail runs through the markets, rooftops and guarded squares of all nine cities to the heart of the Storm Leviathan.
+
+Choose **Start story**, pick Lyra or Cael and **Enter kingdom**. Press **F** to speak to Idris on the launch deck. Accept his request, follow the gold marker to the western rooftop, destroy the drone and land inside the gold ring. Press **F** to read the recovered transmission and enter the Emerald Expanse. Hold **E** to swing in the city. Within an expedition, tap **E** to attach or release.
+
+[Meet Idris](evidence/53-idris.jpg) · [Enter a field gate](evidence/54-gate.jpg) · [Story routes and objectives](docs/LEVEL_DESIGN.md)
+
+- **J** opens your journal in the kingdom. Review discoveries, follow a local request in **Free roam** or turn **Track story** back on. **Tab** opens the city map, where you can travel to another district or drop to street level. You can also cross the bridges on foot.
+- Each of the 20 expeditions uses its own sky route or arena. Finish the objective or pause and select **Return to city**. The journal lets you resume an unfinished expedition at the last checkpoint. Completing one pays 75 XP and reveals the next contact.
+- The story and free roam share one world and profile. An unfinished pre-story campaign resumes at its saved checkpoint. The old campaign slot stays intact. Players who had already won can start the mystery with their existing city progress. Earlier victories and recovered seals count toward new requests.
+
+![The nine city skylines rendered in the game](evidence/52-nine-isles.jpg)
 
 Three.js renders the world. Jolt Physics runs at 120 Hz for character collisions, moving decks, targeting and camera clearance. Its WebAssembly module is embedded for offline play.
 
@@ -15,7 +27,7 @@ Use Node 24 and a WebGL2 desktop browser with WebAssembly enabled. Run `npm ci`,
 
 Choose **Visor down** to inspect the flight gear. In play, the visor lowers automatically for flight and combat. Use **Tab** and choose street level to meet the residents. Visit High Aurel and Blackglass to compare the market in sun and twilight. The top two quality settings add reflections on the paving. The runners and nearby residents use [adapted CC0 MakeHuman face assets](public/licenses/makehuman.txt).
 
-![The street market in High Aurel](evidence/29-boulevard.jpg)
+[A local delivery](evidence/57-market.jpg) · [A market handoff](evidence/56-handoff.jpg) · [Ember Quay workshop](evidence/55-kiln.jpg)
 
 Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its nine islands have 807 buildings, 12 inter-island bridges, 44 elevated walkways and 3,693 fixed grapple points. The nine districts have 144 residents each. Each launch deck has one stationary guide. The other 143 residents work or walk at street level. Airships circle the towers and machines guard the roofs. Only residents within 92 metres in the current district are drawn. Find 45 seals and deliver nine letters. Press F to ask the local guide about the district. Tab opens the map. Choose a district, go to street level or use **Track beast** to start 16 metres from a surviving creature. The red dots on your radar mark these creatures and the mint diamond marks the guide.
 
@@ -33,7 +45,9 @@ Pick Lyra or Cael and explore a kingdom spanning 1,542 metres on each axis. Its 
 
 At the outer edge of the Nine Isles, [Map limit reached](evidence/51-limit.jpg) appears and the runner stops moving outward. You can turn back or travel along the rim. Crossings between districts remain open.
 
-At street level, explore the market behind the main court. Lanterns and a gold fanlight mark the palace facade.
+Watch the stalls south of each palace. A customer approaches, replies to the merchant and carries the parcel away. Craftspeople tend plants, work metal or check lanterns with a partner. Approaching a speaker and pressing **F** interrupts the exchange. Each city has 25 paired routines alongside the independent walkers.
+
+There are 54 optional local jobs, one per trade in each district. The Guardian stays in the court until you approach or attack. Talk to residents to find work, or speak to a guide twice. Carry goods, break a patrol, hunt local creatures or retrieve a seal. Report to the marked market stall for 65 XP. You can carry one local job at a time. Couriers also offer nine intercity letters. Injured runners can ask an herbalist to heal them.
 
 ### Combat and district levels
 
@@ -59,6 +73,7 @@ A single raised gauntlet leads a shot. Watch the Guardian’s shoulders twist be
 | Left / right mouse | Blade combo / light weapon |
 | R / F | Lock on / talk to a nearby resident |
 | I / Tab | Open the Armory / district map and pause menu |
+| J | Story journal, recovered signals and tracking |
 
 Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. For a free swing, keep E held and release movement. Press forward to engage the reel again. Hold Space on the descent and look down to gain speed or up to trade speed for height. A fast Q dive into the ground ends in a shoulder roll. Reduced motion disables the brief impact pause, camera kick, rolls, speed optics and trails.
 
@@ -78,13 +93,14 @@ Edit [REALISM_CONFIG](src/realism.ts) and reload the game. The `portrait` sectio
 | `camera`, `optics` | FOV boost, roll and edge effects |
 | `actors` | Crowd stride and reactions, heavy and creature movement, strike timing, impact and recovery poses |
 | `animation` | 15 independent switches and gait, cloth, jump, strike and fall parameters |
+| `life` | Dialogue and gate distances, glass lighting, city detail range, exchanges and story rewards |
 | `motion`, `particles`, `audio` | Landing dip and shake, impact ticks, trails, wind and grapple sounds |
 
 Use `animation.enabled[1]` through `animation.enabled[15]` in the order shown in the config. Index zero is unused. Set any entry to false to disable that layer. Rebuild capture samples only if editing the motion data. Run `node scripts/retarget.mjs /path/to/bvh-folder` with the eight source files listed in the motion credits. [Run the pose comparisons](docs/TEST_PLAN.md#runner-animation) to review both pilots.
 
 Run `node scripts/realism.mjs` to check the renderer and audio in headless Chrome. Set `CHECKDIR` to save frames.
 
-Walk into a wall to climb. A fast approach gives a stronger first push up the wall. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a beast grants 90 XP once, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both appearances share one Open World profile. Reassign points for free in the Armory. The campaign keeps its own inventory and checkpoints.
+Walk into a wall to climb. A fast approach gives a stronger first push up the wall. Take a letter to the palace terrace in the marked district. Each new district after the starting one grants 40 XP, a machine grants 60 XP, a beast grants 90 XP once, a guardian grants 130 XP, a seal grants 100 XP and a delivery grants 150 XP. Every 100 XP unlocks a level and two points up to level 16. Both heroes share one profile. Reassign points for free in the Armory. Expeditions carry your hero, weapons and stats across the gate. Fragments, Pulse upgrades, time records and checkpoints stay with the expedition route.
 
 Escape pauses play and frees the mouse. Press Escape again to return to the same spot. If the browser blocks mouse capture, click once to recapture or press a movement key. Arrow keys and dragging also turn the camera. A lethal hit in the kingdom plays a brief collapse before the runner returns to the last district gate with their XP.
 
@@ -94,7 +110,7 @@ Three.js draws the hero meshes with environment reflections and approximate skin
 
 Use `node scripts/realm.mjs`, `node scripts/districts.mjs` and `node scripts/controls.mjs` to check the production preview. Add `PORTABLE=1` for the standalone build with networking disabled. The Blender generator in assets-source/runner.py builds Lyra by default. Pass `-- --cael` after the script path for Cael. Hair and scarf movement run in src/art/wind.ts.
 
-## Campaign controls
+## Expedition controls
 
 WASD move, hold Z to walk, mouse aim, Space jump twice or hold to glide with wings, Shift sprint or air dash, E latch/release, left blade, right shoot, R toggle target lock, Q ability, F use, Tab gear, Esc pause. Move to refill Pulse.
 
@@ -104,9 +120,9 @@ Design, status, limitations, evidence and credits live in docs and evidence. Ref
 Open **SKYPULSE.html** directly in a desktop browser, or visit the Vite preview at http://localhost:4173 while it runs. The standalone file embeds the same artwork, model, audio, fonts and code as the hosted build. Saves belong to a browser origin. A different URL or file location can have a separate slot.
 
 ## First flight
-Use Level Select to see the campaign and return to unlocked levels. Replaying replaces the current checkpoint and keeps collected gear, best times and unlocked routes.
+In the kingdom, leave the launch deck facing the gold marker. Hold Space during the descent to glide. Aim toward the rooftop and release Space above it. Use the right button for light attacks. After the drone falls, touch down by the gate and press F.
 
-Run toward the gold marker. Aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release movement over solid ground to brake as you descend. A cyan circle shows the landing surface below you. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Tap F beside the beacon as you land. The game remembers a tap up to 0.34 seconds before touchdown. Hold the right mouse button to fire. R toggles target lock and E releases it when grappling. Nearby threats take priority over distant drones. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. On a platform, a locked sideways dodge travels a shorter distance so you can brake before the edge. Air dashes keep their full reach. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New campaign asks before replacing your slot.
+On the first expedition, aim toward a cyan ring and tap E while moving. Tap again to launch or let the tether release near the ring. Release movement over solid ground to brake as you descend. A cyan circle shows the landing surface below you. With Glide Wings deployed, look down to gain speed or up to slow your descent. Watch for orange attack lines and dodge after the aim locks. Tap F beside the beacon as you land. The game remembers a tap up to 0.34 seconds before touchdown. Hold the right mouse button to fire. R toggles target lock and E releases it when grappling. Nearby threats take priority over distant drones. At the Crown, R tracks a moving weak point. Moving shots do more damage against the Leviathan. C dodges. On a platform, a locked sideways dodge travels a shorter distance so you can brake before the edge. Air dashes keep their full reach. If mouse capture fails, drag to look or use the arrow keys. T starts or restarts a timed course. Pause to leave a trial. New campaign asks before replacing your slot.
 
 ### The Storm Leviathan
 

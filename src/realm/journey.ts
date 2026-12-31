@@ -1,10 +1,13 @@
+import { favor, takeFavor, deliverFavor } from "./favors";
+import { StreetLife } from "./life";
+import { restoreStory, objective, pages, contact, finishPage } from "./story";
 import { REALISM_CONFIG as cfg, on, type Surface } from "../realism";
 import { flyWing, drag, grip, rebound, Mantle } from "./traversal";
 import { Cable, carve, reel, sling, steerDive } from "./tether";
 import { customs, residentsPerWard } from "./customs";
 import { Combat } from "../game/combat";
 import { Enemy } from "../game/levels";
-import { blank } from "../game/progress";
+import { blank, decode } from "../game/progress";
 import { newProfile, decodeProfile, health, level, wings } from "./loadout";
 import {
   Runner,
@@ -27,13 +30,16 @@ import {
 } from "./kingdom";
 import { read, write } from "../game/progress";
 
-export function restore(raw: string | null) {
+export function restore(raw: string | null, legacy: string | null = null) {
   const clean = {
+    story: restoreStory(undefined, decode(legacy)),
     ward: 4,
     hero: 0,
     profile: newProfile(),
     seals: [] as number[],
     visits: [4],
+    errand: -1,
+    favors: [] as number[],
     delivery: -1,
     letters: [] as number[],
   };
@@ -49,7 +55,19 @@ export function restore(raw: string | null) {
             ),
           ]
         : [];
+    const favors = list(s.favors, 54);
+    const id = s.errand,
+      home = Math.floor(id / residentsPerWard);
+    const errand =
+      Number.isInteger(id) &&
+      valid(home) &&
+      !favors.includes(home * 6 + ((id + home) % 6))
+        ? id
+        : -1;
     return {
+      favors,
+      errand,
+      story: restoreStory(s.story, decode(legacy)),
       ward: valid(s.ward) ? s.ward : 4,
       hero: s.hero === 1 ? 1 : 0,
       profile: decodeProfile(s.profile),
@@ -103,9 +121,10 @@ export class Journey {
   map = buildKingdom();
   r = new Runner(this.map.decks);
   people = crowd();
+  life = new StreetLife(this.people);
   active: Citizen[] = [];
   nearby?: Citizen;
-  data = restore(read("realm"));
+  data = restore(read("realm"), read("slot"));
   s = blank();
   mobs = this.map.districts.map((d) => {
     const foes = d.seals.slice(0, 4).map((p, i) => {
@@ -261,6 +280,7 @@ export class Journey {
   }
   travel(id: number, street = false) {
     const d = this.map.districts[id];
+    this.prompt = undefined;
     this.death = 0;
     this.last = id;
     this.data.ward = id;
@@ -335,6 +355,11 @@ export class Journey {
     const d = this.district,
       p = this.r.p;
     if (p.y > 210) return;
+    this.life.update(
+      d,
+      this.cityTime,
+      this.dialogue > 0 ? this.speaking : undefined,
+    );
     const guard = this.mobs[d.id][5];
     const battle = guard.hp > 0 && guard.phase !== "idle" && p.y < 8;
     for (
@@ -343,12 +368,13 @@ export class Journey {
       i++
     ) {
       const n = this.people[i];
+      const engaged = n.activity.partner >= 0;
       if (this.speaking === n && this.dialogue > 0) {
         n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
         n.stride = null;
         n.pause += dt;
       } else {
-        walk(n, d, this.cityTime);
+        if (!engaged) walk(n, d, this.cityTime);
         // Keep the street fight clear. Stop incoming foot traffic on its
         // existing lane and hurry anyone already inside the arc through it.
         if (
@@ -368,19 +394,50 @@ export class Journey {
         }
       }
       const dist = n.p.distanceTo(p);
-      n.greeting = dist < 5.2 && (n.stride === null || this.speaking === n);
+      n.greeting =
+        dist < 5.2 &&
+        ((!engaged && n.stride === null) ||
+          (this.speaking === n && this.dialogue > 0));
       if (n.greeting) n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
       if (dist < 92) {
         n.motion.update(n, this.cityTime, this.fight);
         this.active.push(n);
       }
-      if (dist < 4.6 && (!this.nearby || dist < this.nearby.p.distanceTo(p)))
+      if (
+        dist < cfg.life.talkRange &&
+        (!this.nearby || dist < this.nearby.p.distanceTo(p))
+      )
         this.nearby = n;
     }
   }
+  prompt: "offer" | "depart" | undefined;
+  get mission() {
+    return this.data.story.tracking ? objective(this) : undefined;
+  }
+  complete() {
+    if (!finishPage(this.data.story)) return false;
+    this.reward(cfg.life.reward, "Expedition complete");
+    return true;
+  }
   interact() {
+    const m = this.mission;
+    if (m?.close && m.kind === "depart") {
+      this.prompt = "depart";
+      return;
+    }
+    if (m?.close && m.kind === "meet") {
+      const q = pages[this.data.story.index],
+        actor = contact(this, q);
+      this.speaking = actor;
+      this.dialogue = 5;
+      this.say(actor.name + " · " + customs[q.city].beast + " — " + q.line, 5);
+      this.prompt = "offer";
+      return;
+    }
+    if (deliverFavor(this)) return;
     const n = this.nearby;
     if (!n) return;
+    const repeat = this.dialogue > 0 && this.speaking === n;
     this.speaking = n;
     this.dialogue = 5;
     const i = n.role,
@@ -400,15 +457,28 @@ export class Journey {
         (beast
           ? " Look for the " + city.beast + " " + place + "."
           : " The avenues are safe now.");
+      if (repeat) text = takeFavor(this, n) ?? favor(this)?.description ?? text;
+      else if (
+        this.data.errand === -1 &&
+        !this.data.favors.includes(n.home * 6 + i)
+      )
+        text += " Speak again for work.";
     } else if (i === 2 && this.r.hp < health(this.data.profile)) {
       this.r.hp = health(this.data.profile);
       text = "Rest here a moment. Your health is restored.";
-    } else if (this.data.delivery >= 0)
+    } else if (this.data.errand >= 0) text = favor(this)!.description;
+    else if (this.data.delivery >= 0)
       text =
         "Take the sky letter to the palace terrace in " +
         names[this.data.delivery] +
         ".";
-    else if (!this.data.letters.includes(n.home)) {
+    else if (
+      ((n.id % residentsPerWard !== 0 && i !== 0) ||
+        this.data.letters.includes(n.home)) &&
+      !this.data.favors.includes(n.home * 6 + i)
+    ) {
+      text = takeFavor(this, n)!;
+    } else if (!this.data.letters.includes(n.home)) {
       this.data.delivery = (n.home + 1) % 9;
       text =
         "A letter for " +

@@ -405,7 +405,11 @@ export class Combat {
         );
       }
     }
-    if (!this.profile && hit.has("power") && !this.power) {
+    if (
+      (!this.profile || "decks" in this.map) &&
+      hit.has("power") &&
+      !this.power
+    ) {
       const a = save.ability;
       if (r.spend(a === 3 ? r.max : costs[a])) {
         this.power = [1.25, 3, 4, 10][a];
@@ -514,9 +518,17 @@ export class Combat {
     const delta = r.chest.sub(m.p),
       dist = delta.length(),
       dir = delta.normalize();
+    // Keep the city court quiet at the market. Closing in or drawing first
+    // blood starts the regular encounter. Expedition Guardians are separate.
+    const watching =
+      kind === "Guardian" &&
+      !m.species &&
+      !("decks" in map) &&
+      m.hp === m.max &&
+      m.phase === "idle";
     if (
       m.phase !== "charge" &&
-      (dist > (boss ? 47 : 32) ||
+      (dist > (watching ? REALISM_CONFIG.life.courtRadius : boss ? 47 : 32) ||
         this.r.physics.clearance(m.p, r.chest) < dist - 0.1)
     ) {
       if (m.phase !== "idle") m.vel.setScalar(0);

@@ -28,8 +28,8 @@ try {
       ? pathToFileURL("SKYPULSE.html").href
       : process.env.URL || "http://localhost:4173/",
   );
-  await page.waitForSelector("[data-do=new]");
-  await click("kingdom");
+  await page.waitForSelector("[data-do=kingdom]");
+  await click("wander");
   await run(250);
   await page.waitForSelector("[data-do=roam]");
   await click("roam");

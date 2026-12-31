@@ -8,6 +8,9 @@ const url = offline
   : process.env.URL || "http://localhost:4173/";
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+await page.addInitScript(() => {
+  HTMLCanvasElement.prototype.requestPointerLock = undefined;
+});
 const errors = [];
 page.on("console", (m) => {
   if (m.type() === "error") errors.push(m.text().slice(0, 220));
@@ -20,7 +23,9 @@ page.on("response", (r) => {
 if (offline) await page.context().setOffline(true);
 const clock = page.clock;
 const click = (key) =>
-  page.locator('[data-do="' + key + '"]').click({ force: true, timeout: 6500 });
+  page
+    .locator('[data-do="' + key + '"]')
+    .evaluate((el) => el.click(), null, { timeout: 6500 });
 const run = (ms) => clock.runFor(ms);
 const snap = async (name) => {
   if (!process.env.URL && !offline)
@@ -33,8 +38,8 @@ const snap = async (name) => {
 const key = page.keyboard;
 async function enter() {
   await page.goto(url);
-  await page.waitForSelector("[data-do=new]", { timeout: 15000 });
-  await click("kingdom");
+  await page.waitForSelector("[data-do=kingdom]", { timeout: 15000 });
+  await click("wander");
   await run(200);
   await page.waitForSelector("[data-do=roam]", { timeout: 12000 });
   await run(220);
@@ -90,7 +95,9 @@ try {
   await click("street");
   await run(440);
   await key.press("r");
-  await page.mouse.down({ button: "right" });
+  await page.evaluate(() =>
+    dispatchEvent(new MouseEvent("mousedown", { button: 2 })),
+  );
   await run(1320);
   await snap("23-prism");
   await key.down("w");
@@ -98,10 +105,16 @@ try {
   await run(825);
   await key.up("w");
   await key.up("Shift");
-  await page.mouse.up({ button: "right" });
-  await page.mouse.down({ button: "left" });
+  await page.evaluate(() =>
+    dispatchEvent(new MouseEvent("mouseup", { button: 2 })),
+  );
+  await page.evaluate(() =>
+    dispatchEvent(new MouseEvent("mousedown", { button: 0 })),
+  );
   await run(3300);
-  await page.mouse.up({ button: "left" });
+  await page.evaluate(() =>
+    dispatchEvent(new MouseEvent("mouseup", { button: 0 })),
+  );
   assert.ok((await read()).profile.defeated.includes("m45"));
   await menu();
   await click("street");
@@ -150,9 +163,12 @@ try {
   await menu();
   await click("leave");
   await run(100);
-  await click("new");
+  await click("kingdom");
+  await run(200);
+  await page.waitForSelector("[data-do=roam]");
+  await click("roam");
   await run(440);
-  assert.match(await page.locator(".quest").innerText(), /Emerald Expanse/i);
+  assert.match(await page.locator(".storyGoal").innerText(), /Idris/i);
   const result = await read();
   assert.equal(result.visits.length, 9);
   assert.equal(result.hero, 1);

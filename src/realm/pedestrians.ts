@@ -105,7 +105,7 @@ export function portraitBatch(scene: T.Scene, shell: T.Object3D) {
 
 // Cheap capsule against the camera boom. A passerby between the eye and
 // the runner should never obscure the whole screen on a turn.
-export function blocksView(camera: V, player: V, p: V) {
+export function blocksView(camera: V, player: V, p: V, height = 2.1) {
   const dx = player.x - camera.x,
     dz = player.z - camera.z;
   const u = Math.min(
@@ -119,7 +119,7 @@ export function blocksView(camera: V, player: V, p: V) {
   const y = camera.y + (player.y + 1.2 - camera.y) * u - p.y;
   return (
     y > -0.24 &&
-    y < 2.1 &&
+    y < height &&
     (p.x - camera.x - dx * u) ** 2 + (p.z - camera.z - dz * u) ** 2 <
       (0.66 - 0.33 * u) ** 2
   );

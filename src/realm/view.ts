@@ -1,3 +1,4 @@
+import { wayfinder } from "./beacon";
 import { wake } from "./wake";
 import { REALISM_CONFIG as cfg } from "../realism";
 import { Skyline } from "./reflection";
@@ -25,6 +26,7 @@ export class RealmView {
   scene = new T.Scene();
   portrait = new Portrait();
   film = new Atmosphere();
+  beacon = wayfinder(this.scene);
   street = avenue(this.scene);
   sky = skies(this.scene);
   wake = wake(this.scene);
@@ -420,7 +422,9 @@ export class RealmView {
     }
     this.effects(preview, c.position);
     h.scene.visible = !pinned && clear > 0.85;
-    this.street.update(d, q.reduced ? 0 : t, p);
+    this.city.clearSightline(p, c.position);
+    this.beacon(g, q.reduced ? 0 : t, c.position);
+    this.street.update(d, q.reduced ? 0 : t, p, c.position);
     this.residents(g.active, q.reduced ? 0 : t, c.position, p);
     const wallSide = g.wallNormal.dot(flat(k.yaw + Math.PI / 2));
     const tiltRoll =

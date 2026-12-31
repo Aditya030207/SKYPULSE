@@ -1,3 +1,4 @@
+import { blocksView } from "./pedestrians";
 import * as T from "three";
 import { Kit, halo, TAU } from "../art/mesh";
 import { V } from "../game/movement";
@@ -181,6 +182,7 @@ export function avenue(scene: T.Scene) {
     }
   }
 
+  const uprights: { mesh: T.Mesh; foot: V; tip: V }[] = [];
   const structure = new Kit(),
     sails = new Kit(),
     lamps = new Kit(),
@@ -239,10 +241,14 @@ export function avenue(scene: T.Scene) {
       new V(s * 7.92, 4.45, 45),
       new V(s * 22, 6.7, 45),
     ]) {
-      structure.cyl(ink, p.x, p.y / 2, p.z, 0.082, p.y, 0.61);
+      const pole = new Kit();
+      pole.cyl(ink, p.x, p.y / 2, p.z, 0.082, p.y, 0.61);
       for (const y of [0.2, 0.61, p.y - 0.23, p.y])
-        structure.cyl(bronze, p.x, y, p.z, 0.112, 0.12);
-      structure.cyl(trim, p.x, p.y + 0.32, p.z, 0.08, 0.73, 0.06);
+        pole.cyl(bronze, p.x, y, p.z, 0.112, 0.12);
+      pole.cyl(trim, p.x, p.y + 0.32, p.z, 0.08, 0.73, 0.06);
+      const mesh = pole.mesh();
+      root.add(mesh);
+      uprights.push({ mesh, foot: new V(p.x, 0, p.z), tip: p.clone() });
     }
     structure.beam(
       ink,
@@ -437,7 +443,7 @@ export function avenue(scene: T.Scene) {
     mirror = new V(-1, -1, 1);
   let current = -1;
   return {
-    update(d: District, t: number, player: V) {
+    update(d: District, t: number, player: V, eye: V) {
       if (d.id !== current) {
         current = d.id;
         root.position.set(d.x, 0, d.z);
@@ -447,6 +453,11 @@ export function avenue(scene: T.Scene) {
         shops(d);
         silk.color.set(customs[d.id].roof);
         rays.value = [4, 6, 12, 5, 16, 9, 3, 8, 7][d.id];
+      }
+      // The sail rig has its own posts just in front of the booths.
+      for (const { mesh, foot, tip } of uprights) {
+        foot.set(d.x + tip.x, 0, d.z + tip.z);
+        mesh.visible = !blocksView(eye, player, foot, tip.y);
       }
       flagTime.value = t;
       flock.visible = player.y > 14;

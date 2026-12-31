@@ -1,3 +1,4 @@
+import { health } from "../realm/loadout";
 import { routes, indexOfRoute, recordKey } from "./routes";
 import { Runner, V, dt, type Keys } from "./movement";
 import { MapData, type Enemy } from "./levels";
@@ -149,7 +150,7 @@ export class Game {
         return [2, "Retrieve the flight recorder", true];
     } else if (!this.has("relay")) return [1, "Activate the sky relay", true];
     if (this.alive("Guardian")) return [3, "Defeat the Heavy Guardian", false];
-    return [this.map.last, "Enter " + routes[this.index + 1].name, true];
+    return [this.map.last, "Recover the signal", true];
   }
   get interact() {
     return (
@@ -188,6 +189,7 @@ export class Game {
     this.r.reset(
       this.decks[this.trial >= 0 ? Math.max(0, this.gate - 1) : this.s.cp],
     );
+    this.r.hp = health(this.fight.profile);
     this.useWindow = 0;
     this.useGoal = undefined;
     this.fight.hurt = this.fight.confirm = 0;
@@ -340,7 +342,7 @@ export class Game {
       r.p.distanceTo(this.decks[i].p) < 8
     ) {
       s.cp = i;
-      r.hp = Math.min(100, r.hp + 15);
+      r.hp = Math.min(health(this.fight.profile), r.hp + 15);
       this.persist();
     }
     map.gems.forEach((v, i) => {

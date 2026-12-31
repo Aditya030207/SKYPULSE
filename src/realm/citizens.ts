@@ -1,3 +1,4 @@
+import { wares } from "./wares";
 import * as tailor from "./tailor";
 import { REALISM_CONFIG } from "../realism";
 import { customs, residentsPerWard } from "./customs";
@@ -14,6 +15,7 @@ import { Kit, halo } from "../art/mesh";
 export function cast(scene: T.Scene, heads: T.Object3D[]) {
   const C = REALISM_CONFIG.actors.crowd,
     lookConfig = REALISM_CONFIG.portrait;
+  const goods = wares(scene);
   const faces = heads.map((head) => portraitBatch(scene, head));
   const skinTones = [
     0xc7855f, 0xfff7e4, 0xdaa580, 0x996441, 0xecc9a1, 0xc89374, 0xffdfbc,
@@ -154,6 +156,7 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
     angle = new T.Euler();
   return (active: Citizen[], time: number, camera: V, player: V) => {
     for (const { obj } of faces) obj.count = 0;
+    goods.reset();
     contacts.count = 0;
     for (const group of parts) for (const p of group) p.count = 0;
     for (const n of active) {
@@ -173,14 +176,17 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
           .copy(root)
           .multiply(temp.makeTranslation(0, n.p.y > 0.1 ? 0.085 : 0.038, 0)),
       );
-      const index = n.id % residentsPerWard;
-      const selling = index >= 84 && index < 94 && !n.greeting;
+      const a = n.activity;
       const { moving, distance, look, brace, wave: greeting } = n.motion;
       const pause = 1 - moving;
       const shift = pause * 0.032 * Math.sin(time * 1.64 + n.id);
-      const offer = selling
-        ? (1 - brace) * Math.max(0, Math.sin(time * 1.6 + n.id)) ** 2
-        : 0;
+      const safe = (1 - brace) * (1 - greeting);
+      const work = safe * a.working;
+      const offer = safe * a.reach;
+      const nod =
+        a.listening && time ? Math.sin(a.phase * 6.4) * 0.088 * safe : 0;
+      const talk = a.speaking && time ? a.gesture * safe : 0;
+      const swing = work * (time ? Math.sin(6.2 * a.phase) : 0);
       const left = footstep(distance, -1, size, moving, brace),
         right = footstep(distance, 1, size, moving, brace);
       const step = left.z / (C.stepCycle / 4);
@@ -191,7 +197,10 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
           temp
             .makeRotationFromEuler(
               angle.set(
-                -offer * 0.038 - C.bracePitch * brace,
+                -offer * 0.105 -
+                  C.bracePitch * brace -
+                  work * 0.12 +
+                  swing * 0.07,
                 turn,
                 -shift * 0.8,
               ),
@@ -223,7 +232,7 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
             0.04 * Math.sin(gaze * 2.6) +
               (n.greeting
                 ? -0.08 + 0.075 * Math.sin(gaze * 3.4)
-                : -offer * 0.24),
+                : -offer * 0.18 - work * 0.21 + nod + talk * 0.04),
             glance - turn + look,
             0.031 * Math.cos(gaze),
           ),
@@ -236,7 +245,11 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
       tint.set(skinTones[variant % skinTones.length]);
       if (camera.distanceToSquared(n.p) < lookConfig.faceDistance ** 2) {
         const { obj: f, feeling, featuresAt } = faces[model];
-        const { blink, smile } = expressionAt(n.id, time, n.greeting);
+        const { blink, smile } = expressionAt(
+          n.id,
+          time,
+          n.greeting || a.speaking,
+        );
         feeling.setXY(
           f.count,
           Math.max(blink, brace ** 3),
@@ -269,20 +282,36 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
       const wave =
         greeting * (1 - brace) * Math.max(0, Math.sin(time * 1.15 + n.id)) ** 2;
       for (const side of [-1, 1]) {
-        const show = side === 1 ? offer : 0.32 * offer;
-        const greet = side > 0 ? wave : 0,
+        const primary = side === (a.receiver ? -1 : 1);
+        const present = primary ? offer : 0.16 * offer;
+        const holding = primary && (a.tool || a.carry) ? safe * (1 - offer) : 0;
+        const show = primary
+          ? a.tool || a.carry
+            ? 0
+            : talk * 0.52 * (1 - offer)
+          : 0.14 * talk;
+        const grip = primary ? work : work * 0.32;
+        const greet = side > 0 && !(primary && (a.tool || a.carry)) ? wave : 0,
           f = side < 0 ? left : right;
         m.copy(torso).multiply(
           temp
             .makeRotationFromEuler(
               angle.set(
-                f.arm +
+                f.arm * (1 - holding) * (1 - present) +
+                  present * 1.1 +
+                  holding * 0.45 +
+                  grip * 0.27 +
+                  (primary ? swing * 0.21 : 0) +
                   C.shieldArm * brace +
                   greet * 1.06 +
                   show * 0.57 +
                   0.038 * Math.sin(gaze * 2 + side),
                 0,
-                side * (0.113 + 0.022 * Math.sin(gaze) + 0.18 * show) +
+                side *
+                  (0.113 +
+                    0.022 * Math.sin(gaze) +
+                    0.18 * show -
+                    0.22 * present) +
                   greet * 1.04,
               ),
             )
@@ -295,7 +324,11 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
           temp
             .makeRotationFromEuler(
               angle.set(
-                f.elbow +
+                f.elbow * (1 - present) +
+                  present * 0.42 +
+                  holding * 0.73 +
+                  grip * 0.12 +
+                  (primary ? swing * 0.27 : 0) +
                   C.shieldElbow * brace +
                   show * 0.99 +
                   greet * 0.89 +
@@ -308,6 +341,7 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
             .setPosition(0, -0.243, 0),
         );
         fore.setMatrixAt(fore.count++, m);
+        if (primary) goods.grip(n, m);
         m.copy(root).multiply(
           temp.makeRotationX(f.thigh).setPosition(0.088 * side, f.hip, 0),
         );
@@ -322,6 +356,7 @@ export function cast(scene: T.Scene, heads: T.Object3D[]) {
         foot.setMatrixAt(foot.count++, m);
       }
     }
+    goods.finish();
     contacts.instanceMatrix.needsUpdate = true;
     for (const { obj: f, feeling, featuresAt } of faces) {
       feeling.needsUpdate = featuresAt.needsUpdate = true;

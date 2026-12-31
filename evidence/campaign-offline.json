@@ -5,20 +5,15 @@
       "name": "Emerald Expanse",
       "duration": 10.85,
       "observed": {
-        "text": "01 / EMERALD EXPANSE   /   0:10.8\nROUTE CLEAR\n\nGlide Wings and Storm Burst online. Ride the spray. Hold jump on the way down to glide.\n\n02 / RIBBON FALLS\nMAIN MENU",
+        "text": "THE MISSING NOTE   /   EMERALD EXPANSE\nSIGNAL RECOVERED\n\nA voice cuts through the static. “Idris, the water is running uphill.” The recording ends with the sound of a foghorn.\n\nNEXT LEAD   /   MISTWATCH · MEET SENA AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 0,
-          "slot": 0,
+          "slot": 1,
           "unlocked": 1,
           "reach": 1,
-          "cp": 4,
-          "flags": [
-            "relay",
-            "wings",
-            "m2",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 1,
@@ -49,29 +44,23 @@
           "won": false,
           "elapsed": 10.80833333333336,
           "falls": 0
-        }
+        },
+        "index": 1
       }
     },
     {
       "name": "Ribbon Falls",
       "duration": 11.05,
       "observed": {
-        "text": "02 / RIBBON FALLS   /   0:21.8\nROUTE CLEAR\n\nThe canopy hides a second flight path. Clear the scouts.\n\n03 / CANOPY RUN\nMAIN MENU",
+        "text": "THE MISSING NOTE   /   RIBBON FALLS\nSIGNAL RECOVERED\n\nA chain of white roots climbs the waterfall. Someone has spliced the roots into a power line.\n\nNEXT LEAD   /   VERDANT COURT · MEET TAVI IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 0,
-          "slot": 1,
+          "slot": 2,
           "unlocked": 2,
           "reach": 1,
-          "cp": 5,
-          "flags": [
-            "task1",
-            "m0",
-            "task3",
-            "m1",
-            "m2",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 4,
@@ -102,28 +91,23 @@
           "won": false,
           "elapsed": 21.81666666666607,
           "falls": 0
-        }
+        },
+        "index": 2
       }
     },
     {
       "name": "Canopy Run",
       "duration": 13.2,
       "observed": {
-        "text": "03 / CANOPY RUN   /   0:35.0\nROUTE CLEAR\n\nCarry sunlight up the terraces. Catch the rising platforms.\n\n04 / SUNSTEP GARDENS\nMAIN MENU",
+        "text": "THE MISSING NOTE   /   CANOPY RUN\nSIGNAL RECOVERED\n\nThe roots are carrying a distress call. A second signal is drowning it out, a heartbeat beneath the gardens.\n\nNEXT LEAD   /   VERDANT COURT · MEET NEVE AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 0,
-          "slot": 2,
+          "slot": 3,
           "unlocked": 3,
           "reach": 1,
-          "cp": 6,
-          "flags": [
-            "m0",
-            "m1",
-            "task4",
-            "m2",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 7,
@@ -154,29 +138,23 @@
           "won": false,
           "elapsed": 34.97499999999866,
           "falls": 0
-        }
+        },
+        "index": 3
       }
     },
     {
       "name": "Sunstep Gardens",
       "duration": 12.75,
       "observed": {
-        "text": "04 / SUNSTEP GARDENS   /   0:47.7\nROUTE CLEAR\n\nSilence the gatekeeper to open the trade winds.\n\n05 / THE ORCHARD KEEP\nMAIN MENU",
+        "text": "THE MISSING NOTE   /   SUNSTEP GARDENS\nSIGNAL RECOVERED\n\nA memory blooms in the seal. Ily is alive. She is closing the gates herself.\n\nNEXT LEAD   /   DAWNMARKET · MEET MEERA AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 0,
-          "slot": 3,
+          "slot": 4,
           "unlocked": 4,
           "reach": 1,
-          "cp": 5,
-          "flags": [
-            "task1",
-            "m0",
-            "m1",
-            "m2",
-            "task4",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 10,
@@ -207,30 +185,23 @@
           "won": false,
           "elapsed": 47.68333333333127,
           "falls": 0
-        }
+        },
+        "index": 4
       }
     },
     {
       "name": "The Orchard Keep",
       "duration": 17,
       "observed": {
-        "text": "05 / THE ORCHARD KEEP   /   1:04.6\nROUTE CLEAR\n\nBoard the patrol ship. Find its recorder.\n\n06 / IRONHAVEN\nMAIN MENU",
+        "text": "THE MISSING NOTE   /   THE ORCHARD KEEP\nSIGNAL RECOVERED\n\nThe gatekeeper carried a cargo tag for nine empty engines. The signature is Ily’s.\n\nNEXT LEAD   /   COPPER REACH · MEET JUNO AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
-          "region": 0,
-          "slot": 4,
+          "region": 1,
+          "slot": 0,
           "unlocked": 5,
           "reach": 1,
-          "cp": 6,
-          "flags": [
-            "m0",
-            "m2",
-            "m1",
-            "task3",
-            "m3",
-            "m4",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 15,
@@ -261,30 +232,23 @@
           "won": false,
           "elapsed": 64.64166666666418,
           "falls": 0
-        }
+        },
+        "index": 5
       }
     },
     {
       "name": "Ironhaven",
       "duration": 12.2,
       "observed": {
-        "text": "06 / IRONHAVEN   /   1:16.8\nROUTE CLEAR\n\nPulse Anchor acquired. The cargo lifts still work. Cut power to the crane line.\n\n07 / CRANE ALLEY\nMAIN MENU",
+        "text": "A STOLEN SKY   /   IRONHAVEN\nSIGNAL RECOVERED\n\nThe recorder plays Ily’s order in her own voice. “Move every engine to the Crown before dawn.”\n\nNEXT LEAD   /   COPPER REACH · MEET ARIN IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 1,
-          "slot": 0,
+          "slot": 1,
           "unlocked": 6,
           "reach": 2,
-          "cp": 4,
-          "flags": [
-            "board",
-            "m1",
-            "m2",
-            "m3",
-            "m4",
-            "recorder",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 19,
@@ -315,29 +279,23 @@
           "won": false,
           "elapsed": 76.80000000000719,
           "falls": 0
-        }
+        },
+        "index": 6
       }
     },
     {
       "name": "Crane Alley",
       "duration": 13,
       "observed": {
-        "text": "07 / CRANE ALLEY   /   1:29.8\nROUTE CLEAR\n\nBreak the furnace locks and vent the foundry.\n\n08 / SMELTER ROW\nMAIN MENU",
+        "text": "A STOLEN SKY   /   CRANE ALLEY\nSIGNAL RECOVERED\n\nInside the crane housing you find nine tuning forks. Each one answers to a different island.\n\nNEXT LEAD   /   EMBER QUAY · MEET BRAN AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 1,
-          "slot": 1,
+          "slot": 2,
           "unlocked": 7,
           "reach": 2,
-          "cp": 6,
-          "flags": [
-            "m0",
-            "task1",
-            "m2",
-            "m1",
-            "task5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 22,
@@ -368,30 +326,23 @@
           "won": false,
           "elapsed": 89.75833333335083,
           "falls": 0
-        }
+        },
+        "index": 7
       }
     },
     {
       "name": "Smelter Row",
       "duration": 11.4,
       "observed": {
-        "text": "08 / SMELTER ROW   /   1:41.1\nROUTE CLEAR\n\nFollow the moving platforms. Recover both manifests.\n\n09 / FREIGHT EXCHANGE\nMAIN MENU",
+        "text": "A STOLEN SKY   /   SMELTER ROW\nSIGNAL RECOVERED\n\nThe workers heard Ily arguing with the admiral. One of them hid a duplicate manifest in Dawnmarket.\n\nNEXT LEAD   /   DAWNMARKET · MEET ARIN IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 1,
-          "slot": 2,
+          "slot": 3,
           "unlocked": 8,
           "reach": 2,
-          "cp": 5,
-          "flags": [
-            "m0",
-            "m1",
-            "task2",
-            "m2",
-            "m3",
-            "task4",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 26,
@@ -422,30 +373,23 @@
           "won": false,
           "elapsed": 101.1166666666932,
           "falls": 0
-        }
+        },
+        "index": 8
       }
     },
     {
       "name": "Freight Exchange",
       "duration": 18.25,
       "observed": {
-        "text": "09 / FREIGHT EXCHANGE   /   1:58.5\nROUTE CLEAR\n\nThe admiral has closed the pass. Disable his command post.\n\n10 / BLOCKADE BREAKER\nMAIN MENU",
+        "text": "A STOLEN SKY   /   FREIGHT EXCHANGE\nSIGNAL RECOVERED\n\nTwo manifests, one signature. The admiral copied Ily’s orders and added a tenth destination. The Leviathan.\n\nNEXT LEAD   /   EMBER QUAY · MEET IDRIS IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 1,
-          "slot": 3,
+          "slot": 4,
           "unlocked": 9,
           "reach": 2,
-          "cp": 6,
-          "flags": [
-            "m0",
-            "task2",
-            "m2",
-            "m1",
-            "m3",
-            "task5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 30,
@@ -476,30 +420,23 @@
           "won": false,
           "elapsed": 118.51666666670705,
           "falls": 1
-        }
+        },
+        "index": 9
       }
     },
     {
       "name": "Blockade Breaker",
       "duration": 19.3,
       "observed": {
-        "text": "10 / BLOCKADE BREAKER   /   2:17.8\nROUTE CLEAR\n\nThe conduits lead into the storm.\n\n11 / THE STORMBELT\nMAIN MENU",
+        "text": "A STOLEN SKY   /   BLOCKADE BREAKER\nSIGNAL RECOVERED\n\nThe air clears. Below the clouds a great metal spine coils around the islands’ anchor chains.\n\nNEXT LEAD   /   STARFALL ABBEY · MEET ELIO AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
-          "region": 1,
-          "slot": 4,
+          "region": 2,
+          "slot": 0,
           "unlocked": 10,
           "reach": 2,
-          "cp": 7,
-          "flags": [
-            "m0",
-            "m1",
-            "m2",
-            "task4",
-            "m3",
-            "m4",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 35,
@@ -530,28 +467,23 @@
           "won": false,
           "elapsed": 137.77500000003903,
           "falls": 1
-        }
+        },
+        "index": 10
       }
     },
     {
       "name": "The Stormbelt",
       "duration": 16.8,
       "observed": {
-        "text": "11 / THE STORMBELT   /   2:33.7\nROUTE CLEAR\n\nOverdrive unlocked. The ravagers dive in pairs. Dodge sideways when their wings fold.\n\n12 / THUNDER NARROWS\nMAIN MENU",
+        "text": "THE KEEPER’S LIE   /   THE STORMBELT\nSIGNAL RECOVERED\n\nThrough the conduit you hear a familiar voice counting the seconds between thunderclaps.\n\nNEXT LEAD   /   MISTWATCH · MEET MIREL IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 2,
-          "slot": 0,
+          "slot": 1,
           "unlocked": 11,
           "reach": 3,
-          "cp": 5,
-          "flags": [
-            "m1",
-            "west",
-            "m3",
-            "east",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 37,
@@ -582,28 +514,23 @@
           "won": false,
           "elapsed": 153.72500000002452,
           "falls": 2
-        }
+        },
+        "index": 11
       }
     },
     {
       "name": "Thunder Narrows",
       "duration": 12,
       "observed": {
-        "text": "12 / THUNDER NARROWS   /   2:45.7\nROUTE CLEAR\n\nBring three broken conductors back online.\n\n13 / VIOLET RIFT\nMAIN MENU",
+        "text": "THE KEEPER’S LIE   /   THUNDER NARROWS\nSIGNAL RECOVERED\n\nThis time the message is clear. “I locked the bells so it couldn’t hear us.”\n\nNEXT LEAD   /   BLACKGLASS · MEET RUNE AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 2,
-          "slot": 1,
+          "slot": 2,
           "unlocked": 12,
           "reach": 3,
-          "cp": 5,
-          "flags": [
-            "m0",
-            "m1",
-            "task3",
-            "m2",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 40,
@@ -634,30 +561,23 @@
           "won": false,
           "elapsed": 165.68333333334698,
           "falls": 2
-        }
+        },
+        "index": 12
       }
     },
     {
       "name": "Violet Rift",
       "duration": 14.85,
       "observed": {
-        "text": "13 / VIOLET RIFT   /   3:00.5\nROUTE CLEAR\n\nDive below the fault, then take the updraft out.\n\n14 / ASHFALL DESCENT\nMAIN MENU",
+        "text": "THE KEEPER’S LIE   /   VIOLET RIFT\nSIGNAL RECOVERED\n\nThe last conductor lights up a path down to the keel. There is a single set of footprints in the ash.\n\nNEXT LEAD   /   EMBER QUAY · MEET BRAN AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 2,
-          "slot": 2,
+          "slot": 3,
           "unlocked": 13,
           "reach": 3,
-          "cp": 6,
-          "flags": [
-            "task1",
-            "m0",
-            "task3",
-            "m1",
-            "m2",
-            "task5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 43,
@@ -688,29 +608,23 @@
           "won": false,
           "elapsed": 180.49166666666684,
           "falls": 2
-        }
+        },
+        "index": 13
       }
     },
     {
       "name": "Ashfall Descent",
       "duration": 14.05,
       "observed": {
-        "text": "14 / ASHFALL DESCENT   /   3:14.5\nROUTE CLEAR\n\nThe shield has two generators. Break them before the last climb.\n\n15 / EYE OF THE TEMPEST\nMAIN MENU",
+        "text": "THE KEEPER’S LIE   /   ASHFALL DESCENT\nSIGNAL RECOVERED\n\nYou find Ily in the turbine room. She has been holding the regulator closed for three days. You carry her back to Rosewater.\n\nNEXT LEAD   /   ROSEWATER · MEET ORIN IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 2,
-          "slot": 3,
+          "slot": 4,
           "unlocked": 14,
           "reach": 3,
-          "cp": 6,
-          "flags": [
-            "m0",
-            "task2",
-            "m1",
-            "m2",
-            "task5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 46,
@@ -741,31 +655,23 @@
           "won": false,
           "elapsed": 194.49999999998744,
           "falls": 2
-        }
+        },
+        "index": 14
       }
     },
     {
       "name": "Eye of the Tempest",
       "duration": 20.5,
       "observed": {
-        "text": "15 / EYE OF THE TEMPEST   /   3:35.0\nROUTE CLEAR\n\nUnseal the path through the outer court.\n\n16 / IVORY CAUSEWAY\nMAIN MENU",
+        "text": "THE KEEPER’S LIE   /   EYE OF THE TEMPEST\nSIGNAL RECOVERED\n\nThe shields fall. Beneath them lies a brass plaque. The islands were built to share their power. The Crown has been taking it all.\n\nNEXT LEAD   /   ROSEWATER · MEET SORA AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
-          "region": 2,
-          "slot": 4,
+          "region": 3,
+          "slot": 1,
           "unlocked": 15,
           "reach": 3,
-          "cp": 7,
-          "flags": [
-            "m0",
-            "m1",
-            "m2",
-            "m3",
-            "task4",
-            "m4",
-            "m5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 52,
@@ -796,29 +702,23 @@
           "won": false,
           "elapsed": 214.95833333330216,
           "falls": 2
-        }
+        },
+        "index": 15
       }
     },
     {
       "name": "Ivory Causeway",
       "duration": 13.95,
       "observed": {
-        "text": "16 / IVORY CAUSEWAY   /   3:48.9\nROUTE CLEAR\n\nRide the suspended stairs. Ignite the sun tower.\n\n17 / GILDED ASCENT\nMAIN MENU",
+        "text": "NINE VOICES   /   IVORY CAUSEWAY\nSIGNAL RECOVERED\n\nThe palace opens. Eight voices answer the first note. The ninth is a child humming in High Aurel.\n\nNEXT LEAD   /   HIGH AUREL · MEET MAE IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 3,
-          "slot": 1,
+          "slot": 2,
           "unlocked": 16,
           "reach": 3,
-          "cp": 6,
-          "flags": [
-            "task1",
-            "m0",
-            "m1",
-            "m2",
-            "task5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 55,
@@ -849,30 +749,23 @@
           "won": false,
           "elapsed": 228.86666666662285,
           "falls": 2
-        }
+        },
+        "index": 16
       }
     },
     {
       "name": "Gilded Ascent",
       "duration": 15.75,
       "observed": {
-        "text": "17 / GILDED ASCENT   /   4:04.6\nROUTE CLEAR\n\nWake the three bells. Each one is guarded.\n\n18 / CHOIR OF GLASS\nMAIN MENU",
+        "text": "NINE VOICES   /   GILDED ASCENT\nSIGNAL RECOVERED\n\nSunlight through the tower turns the stolen power into nine beams. Three are still trapped in glass.\n\nNEXT LEAD   /   STARFALL ABBEY · MEET NIMA IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 3,
-          "slot": 2,
+          "slot": 3,
           "unlocked": 17,
           "reach": 3,
-          "cp": 6,
-          "flags": [
-            "m0",
-            "task2",
-            "m2",
-            "m1",
-            "m3",
-            "task5",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 59,
@@ -903,32 +796,23 @@
           "won": false,
           "elapsed": 244.5749999999419,
           "falls": 2
-        }
+        },
+        "index": 17
       }
     },
     {
       "name": "Choir of Glass",
       "duration": 17.35,
       "observed": {
-        "text": "18 / CHOIR OF GLASS   /   4:21.9\nROUTE CLEAR\n\nDefeat the royal guard. The Leviathan is beyond the gate.\n\n19 / THRONE OF DAWN\nMAIN MENU",
+        "text": "NINE VOICES   /   CHOIR OF GLASS\nSIGNAL RECOVERED\n\nThe bells sing together. Beneath the noise you hear the admiral calling for help. His own guard has turned on him.\n\nNEXT LEAD   /   BLACKGLASS · MEET RANA IN THE MARKET\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 3,
-          "slot": 3,
+          "slot": 4,
           "unlocked": 18,
           "reach": 3,
-          "cp": 7,
-          "flags": [
-            "m0",
-            "m1",
-            "task1",
-            "m2",
-            "task3",
-            "m4",
-            "m3",
-            "task6",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 64,
@@ -959,32 +843,23 @@
           "won": false,
           "elapsed": 261.8833333332595,
           "falls": 2
-        }
+        },
+        "index": 18
       }
     },
     {
       "name": "Throne of Dawn",
       "duration": 20.75,
       "observed": {
-        "text": "19 / THRONE OF DAWN   /   4:42.6\nROUTE CLEAR\n\nThere it is. Chase the Leviathan.\n\n20 / THE CROWN\nMAIN MENU",
+        "text": "NINE VOICES   /   THRONE OF DAWN\nSIGNAL RECOVERED\n\nThe admiral hands over the last fork. “I wanted one city that could never fall.” Outside, his city is falling with the rest.\n\nNEXT LEAD   /   HIGH AUREL · MEET IDRIS AT THE GATE\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 3,
-          "slot": 4,
+          "slot": 0,
           "unlocked": 19,
           "reach": 3,
-          "cp": 7,
-          "flags": [
-            "m1",
-            "m0",
-            "m3",
-            "m2",
-            "task3",
-            "task5",
-            "m5",
-            "m4",
-            "cleared"
-          ],
+          "cp": 0,
+          "flags": [],
           "loot": [],
           "skills": [],
           "shards": 70,
@@ -1015,14 +890,15 @@
           "won": false,
           "elapsed": 282.591666666574,
           "falls": 2
-        }
+        },
+        "index": 19
       }
     },
     {
       "name": "The Crown",
       "duration": 29.25,
       "observed": {
-        "text": "20 / THE CROWN   /   5:06.8\nTHE ISLANDS RISE\n\nThe Leviathan releases its last charge. One by one, the islands rise above the storm. For the first time in years, our engines fall silent. We’re still in the sky.\n\nSKY RUNNER   /   2 RECOVERIES\n\nCreated by Aditya Arora · Music by Sound · Built with Three.js, Jolt Physics and Blender\n\nREPLAY A LEVEL\nMAIN MENU",
+        "text": "NINE VOICES   /   THE CROWN\nTHE ISLANDS RISE\n\nIly pulls the rope. Nine bells ring, one after another. The Leviathan unwinds and lifts the islands into the morning. For the first time in years the ferries leave without an escort.\n\nCREATED BY ADITYA ARORA · MUSIC BY SOUND · THREE.JS AND JOLT PHYSICS\nRETURN TO THE NINE ISLES",
         "slot": {
           "version": 2,
           "region": 3,
@@ -1067,10 +943,11 @@
           "won": true,
           "elapsed": 306.84999999988526,
           "falls": 2
-        }
+        },
+        "index": 20
       }
     }
   ],
   "errors": [],
-  "replay": 20
+  "setup": "First job from a new game. Then resume at the remaining expedition entrances with alternating pilots."
 }

@@ -1,3 +1,4 @@
+import { health } from "../realm/loadout";
 import { evade, waveETA } from "../game/combat";
 import { icon } from "./icons";
 import { clock, type Game } from "../game/game";
@@ -24,15 +25,14 @@ export function hud(g: Game, k: Keys, w: World) {
   const ab = s.ability;
   let html =
     '<div class="quest"><div>' +
-    String(g.index + 1).padStart(2, "0") +
-    " / 20" +
+    "Expedition" +
     " &nbsp; / &nbsp; " +
     g.route.name +
     "</div>" +
     g.objective[1] +
     '</div><div class="bars"><div class="stat">' +
     icon("heart") +
-    rail(r.hp / 100) +
+    rail(r.hp / health(f.profile)) +
     "<span>" +
     r.hp +
     '</span></div><div class="stat">' +

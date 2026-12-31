@@ -5,13 +5,20 @@ p.on("console", (m) => {
   if (["error", "warning"].includes(m.type()))
     console.log(m.text().slice(0, 500));
 });
+await p.addInitScript(() => {
+  HTMLCanvasElement.prototype.requestPointerLock = undefined;
+});
 p.on("pageerror", console.error);
 await p.goto("http://localhost:5175");
 await p.waitForTimeout(1400);
 const snap = (name) =>
   p.screenshot({ path: "/tmp/" + name + ".jpg", quality: 93 });
 await snap("menu");
-await p.locator("[data-do=new]").click({ timeout: 20000 });
+await p.evaluate(() =>
+  localStorage.setItem("sky.slot", JSON.stringify({ version: 2, region: 0 })),
+);
+for (const cmd of ["kingdom", "roam"])
+  await p.locator("[data-do=" + cmd + "]").evaluate((el) => el.click());
 await p.waitForTimeout(1700);
 await snap("start");
 await p.keyboard.down("w");

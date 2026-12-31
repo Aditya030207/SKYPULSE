@@ -1,3 +1,4 @@
+import { frontage } from "./glazing";
 import { REALISM_CONFIG as cfg } from "../realism";
 import * as T from "three";
 import { rng } from "./kingdom";
@@ -163,7 +164,13 @@ export function stone() {
   const slate = paint(1024, (c, r) => {
     masonry(c, r, 64, 32, false);
   });
-  function tiler(map: T.Texture, period: number, wall = false, wet = false) {
+  function tiler(
+    map: T.Texture,
+    period: number,
+    wall = false,
+    wet = false,
+    inset = false,
+  ) {
     const R = cfg.reflection;
     const mat = new T.MeshStandardMaterial({
       map,
@@ -195,8 +202,15 @@ export function stone() {
             "#include <metalnessmap_fragment>",
             `#include <metalnessmap_fragment>
           ${
-            wall
+            inset
               ? `
+             float finishMask=1.-smoothstep(.77,.98,diffuseColor.a);
+             float gloss=finish.x;
+             totalEmissiveRadiance+=vec3(1.,.47,.14)*(1.-smoothstep(.41,.62,diffuseColor.a))*${cfg.life.warmGlass.toFixed(3)};
+             diffuseColor.a=1.;
+            `
+              : wall
+                ? `
             vec2 pane=fract(vMapUv*4.)*256.;
             pane.y=256.-pane.y;
             pane.x=abs(pane.x-128.);
@@ -207,7 +221,7 @@ export function stone() {
             float finishMask=max(twin,step(length(pane-vec2(0.,66.)),14.));
             float gloss=finish.x;
           `
-              : `
+                : `
             float finishMask=1.;
             float gloss=finish.x+finish.z*texture2D(map,vMapUv).r;
           `
@@ -222,15 +236,18 @@ export function stone() {
           "#include <color_vertex>\n vColor.xyz *= mix(vec3(.35,.33,.46), vec3(1.),clamp(position.y+.57,0.,1.));",
         );
     };
-    mat.customProgramCacheKey = () => map.uuid + (wet ? "-wet" : "");
+    mat.customProgramCacheKey = () => [period, wall, wet, inset].join("/");
     return mat;
   }
+  const fronts = Array.from({ length: 9 }, (_, id) =>
+    id === 4 ? facade : paint(512, (c, r) => frontage(c, r, id)),
+  );
   return {
-    facade: tiler(facade, 15.2, true),
+    facades: fronts.map((map, id) => tiler(map, 15.2, true, false, id !== 4)),
     roof: tiler(slate, 10, false, true),
     plaza: tiler(plaza, 22),
     slate: tiler(slate, 10),
-    maps: [facade, plaza, slate],
+    maps: [...fronts, plaza, slate],
   };
 }
 export function foliage() {

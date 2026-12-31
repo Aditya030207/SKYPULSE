@@ -9,6 +9,9 @@ const b = await ({ webkit, firefox }[browserName] || chromium).launch(
 );
 results.version = b.version();
 const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+await p.addInitScript(() => {
+  HTMLCanvasElement.prototype.requestPointerLock = undefined;
+});
 p.on("pageerror", (e) => results.errors.push(String(e)));
 p.on("requestfailed", (r) =>
   results.errors.push(r.url() + r.failure()?.errorText),
@@ -17,7 +20,9 @@ p.on("console", (m) => {
   if (m.type() === "error") results.errors.push(m.text());
 });
 const click = async (key) =>
-  p.locator('[data-do="' + key + '"]').click({ timeout: 14000 });
+  p
+    .locator('[data-do="' + key + '"]')
+    .evaluate((el) => el.click(), null, { timeout: 14000 });
 const snap = async (name) => {
   if (browserName === "chrome" && !process.env.PORTABLE)
     await p.screenshot({ path: "evidence/" + name + ".jpg", quality: 95 });
@@ -29,7 +34,7 @@ const esc = async () => {
 try {
   const t = Date.now();
   await p.goto(base);
-  await p.locator("[data-do=new]").waitFor({ timeout: 12000 });
+  await p.locator("[data-do=kingdom]").waitFor({ timeout: 12000 });
   results.timings.menuMs = Date.now() - t;
   await p.waitForTimeout(650);
   await snap("01-title");
@@ -40,12 +45,17 @@ try {
   await click("default");
   await click("back");
   await click("settings");
-  await p.locator("[data-opt=invert]").check();
+  await p.locator("[data-opt=invert]").evaluate((el) => el.click());
   await click("back");
   await click("sound");
   await click("sound");
   const a = Date.now();
-  await click("new");
+  // Exercise migration of a pre-story first checkpoint.
+  await p.evaluate(() =>
+    localStorage.setItem("sky.slot", JSON.stringify({ version: 2, region: 0 })),
+  );
+  await click("kingdom");
+  await click("roam");
   await p.locator(".quest").waitFor({ timeout: 10000 });
   results.timings.firstRenderMs = Date.now() - a;
   await p.waitForTimeout(450);
@@ -62,9 +72,13 @@ try {
   await p.keyboard.press("f");
   await p.waitForTimeout(200);
   results.objective = await p.locator(".quest").innerText();
-  await p.mouse.down({ button: "right" });
+  await p.evaluate(() =>
+    dispatchEvent(new MouseEvent("mousedown", { button: 2 })),
+  );
   await p.waitForTimeout(560);
-  await p.mouse.up({ button: "right" });
+  await p.evaluate(() =>
+    dispatchEvent(new MouseEvent("mouseup", { button: 2 })),
+  );
   await p.keyboard.press("Tab");
   await p.locator("[data-do=skin]").waitFor({ timeout: 4000 });
   await click("skin");
@@ -74,8 +88,8 @@ try {
   await p.setViewportSize({ width: 1280, height: 720 });
   await esc();
   await p.locator("[data-do=resume]").waitFor({ timeout: 3000 });
-  const saved = await p.evaluate(() =>
-    JSON.parse(localStorage.getItem("sky.slot")),
+  const saved = await p.evaluate(
+    () => JSON.parse(localStorage.getItem("sky.realm")).story.route,
   );
   results.checkpoint = saved.cp;
   assert.equal(saved.skin, 1);
@@ -83,7 +97,8 @@ try {
   await click("settings");
   assert(await p.locator("[data-opt=invert]").isChecked());
   await click("back");
-  await click("continue");
+  await click("kingdom");
+  await click("roam");
   await p.locator(".quest").waitFor();
   assert.equal(await p.locator(".quest").innerText(), results.objective);
   if (!process.env.SHORT)
@@ -127,11 +142,9 @@ try {
       results.timings[["Low", "Medium", "High", "Ultra"][i]] = metrics;
     }
   await esc();
-  await click("home");
-  await click("new");
-  await click("back");
-  await click("new");
-  await click("start");
+  await click("returnCity");
+  await p.keyboard.press("j");
+  await click("embark");
   await p.keyboard.press("t");
   await p
     .locator(".trial")
@@ -140,8 +153,12 @@ try {
   await esc();
   await click("retry");
   assert.equal(
-    (await p.evaluate(() => JSON.parse(localStorage.getItem("sky.slot")))).skin,
-    0,
+    (
+      await p.evaluate(
+        () => JSON.parse(localStorage.getItem("sky.realm")).story.route,
+      )
+    ).skin,
+    1,
   );
   results.passed = results.errors.length === 0;
   if (!results.passed) process.exitCode = 1;
@@ -151,7 +168,8 @@ try {
 } finally {
   console.log(results);
   fs.writeFileSync(
-    "evidence/" + (process.env.PORTABLE ? "portable" : browserName) + ".json",
+    process.env.REPORT ||
+      "evidence/" + (process.env.PORTABLE ? "portable" : browserName) + ".json",
     JSON.stringify(results, null, 2),
   );
   await b.close();

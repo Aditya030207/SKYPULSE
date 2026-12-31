@@ -1,5 +1,5 @@
 {
-  "passed": 130,
+  "passed": 137,
   "failed": 0,
   "tests": [
     {
@@ -520,6 +520,34 @@
     },
     {
       "name": "leaves the crossings between islands open",
+      "result": "passed"
+    },
+    {
+      "name": "grounds every actor, pairs both directions, and keeps stalls off the roofs",
+      "result": "passed"
+    },
+    {
+      "name": "passes the item only once and suspends the exchange during dialogue or combat",
+      "result": "passed"
+    },
+    {
+      "name": "lets people trade peacefully until the runner enters the court or fires first",
+      "result": "passed"
+    },
+    {
+      "name": "connects every giver to a reachable objective and expedition, exactly once",
+      "result": "passed"
+    },
+    {
+      "name": "keeps old checkpoint keys, ignores stale story counters and preserves the finale",
+      "result": "passed"
+    },
+    {
+      "name": "does not require re-killing a drone after free roam",
+      "result": "passed"
+    },
+    {
+      "name": "supports six local jobs in each city with one payout per trade, across reloads",
       "result": "passed"
     }
   ]

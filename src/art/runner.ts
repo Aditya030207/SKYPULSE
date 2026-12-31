@@ -207,7 +207,7 @@ export async function character(male = false, sky?: T.Texture) {
       o.y += (y - o.y) * smooth;
       o.z += (z - o.z) * smooth;
     }
-    const profile = "data" in g ? g.data.profile : undefined;
+    const profile = fight.profile;
     const skin = skins[profile?.skin ?? 0],
       cloth = !profile?.skin && male ? 0x199c9b : skin.cloth;
     equipment(profile?.weapon ?? 0, !!profile && fight.shot > 0);
@@ -228,6 +228,10 @@ export async function character(male = false, sky?: T.Texture) {
       }
       materials.get("energy")?.emissive.set(skin.light);
       core.material.color.set(skin.light);
+      if (!("data" in g) && g.s.skin) {
+        for (const m of plates)
+          m.color.set(g.s.skin === 1 ? 0xff7031 : 0x26bcda);
+      }
     } else
       for (const m of plates)
         m.color.set([male ? 0x799aab : 0xd8cfbc, 0xff7031, 0x26bcda][g.s.skin]);

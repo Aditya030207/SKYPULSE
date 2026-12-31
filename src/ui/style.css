@@ -1358,3 +1358,23 @@ kbd {
 .turbines .rail {
   flex: 1;
 }
+
+/* The Ninth Bell */
+.storyLink {background:#193946c9;color:#ffdd96;text-align:left; padding:.66rem 1.08rem; border-left:3px solid #ffbf63;margin:.2rem 0 .9rem;}
+.storyLink:hover,.storyLink:focus-visible {background:#235572}
+.chronicle.panel {max-width:min(94vw,46rem);border-top:2px solid #e8bb76; background:linear-gradient(119deg,#0b253a 0%,#091727f7 74%,#193449f5)}
+.chronicle h1 {margin:.75rem 0;font-size:clamp(2.12rem,5vw,4.1rem)}
+.chronicle blockquote{margin:1.2rem 0;line-height:1.52;color:#fff2dc;font-size:1.26rem;}
+.nextTask{padding:.9rem 1rem;border-left:2px solid #fcca78;font-size:1.12rem;color:#fadc9e;background:#050e1f87;font-weight:600}
+.nextTask b{margin-right:.45rem}
+.chronicle .past{max-height:22vh;overflow:auto;margin-top:1rem;}
+.past summary{cursor:pointer;padding:.45rem 0;color:#d2e9f2;}
+.past summary:hover{color:#ffca76}
+.storyGoal{position:absolute;left:3.2%;top:calc(6% + clamp(90px,9.6vw,178px));background:linear-gradient(105deg,#09172de8,#0c213abf);border-left:2px solid #ffbd61;padding:.56rem .95rem;display:grid;gap:.19rem;max-width:26vw;line-height:1.18;}
+.storyGoal small {color:#f9cb75;letter-spacing:.13em;text-transform:uppercase;font:600 .8rem var(--cap)}
+.storyGoal strong {font-size:1.075rem;color:white;}
+.storyGoal span {color:#c1e8f6;font-size:.89rem;}
+.radar i.storyPin {width:9px;height:9px;background:#ffc55c;box-shadow:0 0 7px orange;transform:rotate(45deg)}
+@media(max-height:550px){.storyGoal{font-size:.78rem;top:27%}.storyGoal small{display:none}}
+.overheard {position:absolute;max-width:min(17rem,28vw);font:500 .97rem/1.24 var(--body, sans-serif);color:#f7f6ef;background:#091729df;border-bottom:1px solid #8cd3d5;padding:.47rem .76rem;transform:translate(-50%,-100%);text-align:center;text-wrap:balance;}
+.overheard b{display:block;color:#ffc86a;text-transform:uppercase;letter-spacing:.11em;font:600 .8rem var(--cap)}
