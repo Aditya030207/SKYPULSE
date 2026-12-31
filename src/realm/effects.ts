@@ -61,7 +61,7 @@ export function combatView(g: Journey, world: World, scene: T.Scene) {
       : fight.enemies.filter((m) => m.phase === "alert");
     cues.forEach((cue, i) => cue.update(alerts[i]));
     for (const { model, actor, i } of actors) {
-      const enemy = fight.map.mobs[i];
+      const enemy = g.mobs[g.district.id][i];
       actor.obj.visible =
         !preview &&
         (enemy.hp > 0 || enemy.falling > 0) &&

@@ -5,12 +5,12 @@
 
 Eight bells ring across nine islands. Ily, keeper of the missing bell, has locked a gate from the inside. Her brother Idris needs a runner to find out why. The trail runs through the markets, rooftops and guarded squares of all nine cities to the heart of the Storm Leviathan.
 
-Choose **Start story**, pick Lyra or Cael and **Enter kingdom**. Press **F** to speak to Idris on the launch deck. Accept his request, follow the gold marker to the western rooftop, destroy the drone and land inside the gold ring. Press **F** to read the recovered transmission and enter the Emerald Expanse. Hold **E** to swing in the city. Within an expedition, tap **E** to attach or release.
+Choose **Start story**, pick Lyra or Cael and **Enter kingdom**. Press **F** to speak to Idris on the launch deck. Accept his request, follow the gold marker to the western rooftop, destroy the drone and land inside the gold ring. Press **F** to ride the updraft to Emerald Expanse. Press **Space** to break away. Read the recovered transmission in the journal. Hold **E** to swing in the city. Within an expedition, tap **E** to attach or release.
 
-[Meet Idris](evidence/53-idris.jpg) · [Enter a field gate](evidence/54-gate.jpg) · [Story routes and objectives](docs/LEVEL_DESIGN.md)
+[Meet Idris](evidence/53-idris.jpg) · [Ride the updraft](evidence/58-current.jpg) · [Board the patrol ship](evidence/59-patrol.jpg) · [Fight the Leviathan](evidence/60-storm-leviathan.jpg) · [Story routes and objectives](docs/LEVEL_DESIGN.md)
 
 - **J** opens your journal in the kingdom. Review discoveries, follow a local request in **Free roam** or turn **Track story** back on. **Tab** opens the city map, where you can travel to another district or drop to street level. You can also cross the bridges on foot.
-- Each of the 20 expeditions uses its own sky route or arena. Finish the objective or pause and select **Return to city**. The journal lets you resume an unfinished expedition at the last checkpoint. Completing one pays 75 XP and reveals the next contact.
+- All 20 routes, moving ships and boss arenas sit above the nine cities in the same world. Step off a route and glide back down, or use **Street level** on the map. Follow the gold marker back to the current to resume from your checkpoint. Completing one pays 75 XP and reveals the next contact.
 - The story and free roam share one world and profile. An unfinished pre-story campaign resumes at its saved checkpoint. The old campaign slot stays intact. Players who had already won can start the mystery with their existing city progress. Earlier victories and recovered seals count toward new requests.
 
 ![The nine city skylines rendered in the game](evidence/52-nine-isles.jpg)
@@ -93,6 +93,7 @@ Edit [REALISM_CONFIG](src/realism.ts) and reload the game. The `portrait` sectio
 | `camera`, `optics` | FOV boost, roll and edge effects |
 | `actors` | Crowd stride and reactions, heavy and creature movement, strike timing, impact and recovery poses |
 | `animation` | 15 independent switches and gait, cloth, jump, strike and fall parameters |
+| `skyways` | Route altitude, lane spacing, visibility, lift speed and checkpoint approach |
 | `life` | Dialogue and gate distances, glass lighting, city detail range, exchanges and story rewards |
 | `motion`, `particles`, `audio` | Landing dip and shake, impact ticks, trails, wind and grapple sounds |
 

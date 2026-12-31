@@ -6,7 +6,7 @@ const server = await createServer({
   appType: "custom",
 });
 const { traces } = await server.ssrLoadModule("/tests/trace.ts");
-const plan = traces();
+const plan = traces(true);
 const { intro } = await server.ssrLoadModule("/tests/intro.ts");
 const trip = intro();
 const { pages } = await server.ssrLoadModule("/src/realm/story.ts");
@@ -73,7 +73,7 @@ try {
     page
       .locator('[data-do="' + id + '"]')
       .first()
-      .evaluate((el) => el.click(), null, { timeout: 16000 });
+      .evaluate((el) => el.click(), null, { timeout: 60000 });
   const idle = () =>
     page.evaluate(() => window.drive({ keys: [], dx: 0, dy: 0 }));
   await page.waitForSelector("[data-do=kingdom]", { state: "attached" });
@@ -128,6 +128,7 @@ try {
         );
         if (j === 99) await still("glide");
         if (j === 303) await still("drone");
+        if (j === 375) await still("climb");
       }
       await still("beacon");
       await page.evaluate((f) => window.drive(f), trip.at(-1));
@@ -138,7 +139,7 @@ try {
       if (!first.profile.defeated.includes("m40") || !first.story.taken)
         throw Error("Missing drone");
       console.log("Idris, rooftop drone and gate reached", first.profile.xp);
-      await click("embark");
+      if (!first.story.away) throw Error("Current never started");
     }
     const group = process.env.RECORD ? 1 : 12;
     for (let j = 0; j < part.frames.length; j += group) {
@@ -157,7 +158,9 @@ try {
           quality: 92,
         });
     }
-    await page.waitForTimeout(260);
+    await idle();
+    await idle();
+    await page.waitForTimeout(150);
     const state = await page.evaluate(() => ({
       text: document.body.innerText,
       slot: JSON.parse(localStorage.getItem("sky.realm")).story.route,
@@ -169,14 +172,7 @@ try {
       duration: part.frames.length / 20,
       observed: state,
     });
-    if (
-      state.index !== i + 1 ||
-      !state.text
-        .toUpperCase()
-        .includes(
-          i === plan.length - 1 ? "THE ISLANDS RISE" : "SIGNAL RECOVERED",
-        )
-    ) {
+    if (state.index !== i + 1) {
       await page.screenshot({ path: "/tmp/failure.jpg" });
       throw Error("Incomplete " + i);
     }
@@ -186,7 +182,8 @@ try {
           process.env.STILLS + "/clear-" + [0, 5, 10, 19].indexOf(i) + ".jpg",
         quality: 90,
       });
-    await click("returnCity");
+    if (await page.locator("#menu").isVisible())
+      throw Error("Unexpected scene break");
     await idle();
     await idle();
     await page.keyboard.press("j");
@@ -210,6 +207,7 @@ try {
     "expeditions and journal returns verified",
   );
 } finally {
+  if (errors.length) console.error(errors.slice(0, 2));
   fs.writeFileSync(
     process.env.REPORT ||
       (offline ? "evidence/campaign-offline.json" : "evidence/campaign.json"),

@@ -13,7 +13,12 @@ export const display = (key: string) =>
     ShiftLeft: "Shift",
     ShiftRight: "R Shift",
   })[key] || key.replace(/^Key|^Digit/, "");
-export function hud(g: Game, k: Keys, w: World) {
+export function hud(
+  g: Game,
+  k: Keys,
+  w: World,
+  camera: import("three").Camera = w.camera,
+) {
   const { s, r, fight: f, map } = g,
     bindings = w.settings.bindings;
   const key = (name: keyof typeof defaults) =>
@@ -25,7 +30,7 @@ export function hud(g: Game, k: Keys, w: World) {
   const ab = s.ability;
   let html =
     '<div class="quest"><div>' +
-    "Expedition" +
+    "Skyway" +
     " &nbsp; / &nbsp; " +
     g.route.name +
     "</div>" +
@@ -56,7 +61,7 @@ export function hud(g: Game, k: Keys, w: World) {
     (f.focus ? " tracking" : f.confirm ? " confirmed" : "") +
     '"></div>';
   function mark(p: V, str: string, cls = "", edge = false) {
-    const v = p.clone().project(w.camera);
+    const v = p.clone().project(camera);
     if (!edge && (v.z > 1 || v.y > 0.76)) return;
     if (v.z > 1) {
       v.x = v.x > 0 ? -1 : 1;
@@ -109,7 +114,7 @@ export function hud(g: Game, k: Keys, w: World) {
       if (m.shield) continue;
       const aimed = f.focus === m;
       const offset = m.p.clone().sub(r.p);
-      const screen = m.p.clone().project(w.camera);
+      const screen = m.p.clone().project(camera);
       if (
         m.phase === "alert" &&
         (screen.z > 1 || Math.abs(screen.x) > 0.93 || Math.abs(screen.y) > 0.78)

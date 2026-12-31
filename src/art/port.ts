@@ -89,7 +89,7 @@ export function dock(k: Kit, b: Deck, i: number) {
     cargo(k, w - 3, 0, d - 2, rust);
   }
 }
-export function patrol(g: Game) {
+export function patrol(g: Pick<Game, "map">) {
   const hull = new T.Group(),
     k = new Kit(),
     e = new Kit(),

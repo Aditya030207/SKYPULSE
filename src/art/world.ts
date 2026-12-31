@@ -86,6 +86,9 @@ export class World {
     );
     this.resize();
   }
+  async loadMachines() {
+    this.models = await atlas();
+  }
   async init() {
     [this.hero, this.models] = await Promise.all([
       character(false, this.sky),

@@ -52,8 +52,16 @@ it("connects every giver to a reachable objective and expedition, exactly once",
     g.tick(keys());
     expect(g.r.p.distanceTo(landing(g, q))).toBeLessThan(0.3);
     g.interact();
-    expect(g.prompt).toBe("depart");
-    b.away = true;
+    const r = g.r,
+      physics = r.physics;
+    expect(g.current).toBeDefined();
+    const input = keys();
+    for (let j = 0; g.current && j < 1800; j++) g.tick(input);
+    expect(g.r.physics).toBe(physics);
+    expect(g.route!.r).toBe(r);
+    expect(g.onPath).toBe(true);
+    expect(g.r.ground === g.paths[i].decks[0]).toBe(true);
+    expect(b.away).toBe(true);
     expect(restoreStory(b)).toEqual(b);
     expect(g.complete()).toBe(false);
     const xp = g.data.profile.xp;
@@ -127,4 +135,54 @@ it("supports six local jobs in each city with one payout per trade, across reloa
     }
   }
   expect(g.data.favors).toHaveLength(54);
+});
+it("can leave a skyway on foot and fly back to the saved checkpoint in one world", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    book = g.data.story,
+    r = g.r,
+    physics = r.physics;
+  onTestFinished(() => physics.dispose());
+  book.taken = book.away = book.tracking = true;
+  book.route.cp = 1;
+  g.restoreCheckpoint();
+  const input = keys();
+  input.down.add("left");
+  for (let tick = 0; tick < 600 && g.route; tick++) g.tick(input);
+  expect(g.route).toBeUndefined();
+  expect(book.away).toBe(true);
+  expect(r.wings).toBe(true);
+  expect(book.route.cp).toBe(1);
+  expect(g.mission?.kind).toBe("depart");
+  g.r.p.copy(g.mission!.point);
+  g.r.ground = undefined;
+  g.tick(keys());
+  g.interact();
+  expect(g.current).toBeDefined();
+  for (let tick = 0; tick < 1800 && g.current; tick++) g.tick(keys());
+  expect(g.r.physics).toBe(physics);
+  expect(g.r.ground === g.paths[0].decks[1]).toBe(true);
+});
+it("resumes a moving ship without a position or velocity spike after time in town", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    b = g.data.story;
+  onTestFinished(() => g.r.physics.dispose());
+  b.index = routes.findIndex((route) => route.name === "Ironhaven");
+  const { slot, region } = routes[b.index];
+  Object.assign(b.route, { region, slot, cp: 2 });
+  b.taken = b.away = b.tracking = true;
+  g.restoreCheckpoint();
+  for (let tick = 0; tick < 120; tick++) g.tick(keys());
+  const deck = g.paths[b.index].decks[2],
+    before = deck.p.clone();
+  g.leavePath();
+  g.r.time += 73;
+  g.joinPath();
+  g.tick(keys());
+  expect(deck.p.distanceTo(before)).toBeLessThan(0.05);
+  expect(deck.velocity.length()).toBeLessThan(5);
+  expect(g.r.ground === deck).toBe(true);
 });

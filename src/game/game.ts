@@ -23,6 +23,7 @@ export class Game {
     return this.phase === 2 ? this.map.mobs[4].shield / 0.9 : 0;
   }
   death = 0;
+  readonly deathDuration = 0.8;
   private useWindow = 0;
   private useGoal?: V;
   get track() {
@@ -34,16 +35,20 @@ export class Game {
     public s: Save,
     public persist: () => void = () => {},
     public signal: (kind: string, p: V) => void = () => {},
+    readonly shared?: { map: MapData; r: Runner; fight: Combat },
   ) {
-    this.map = new MapData(s.region, this.route);
-    this.r = new Runner(this.decks, this.map.walls, (kind, p) => {
-      if (kind === "empty") this.say("Low Pulse  /  Sprint to recharge");
-      else if (kind === "miss") this.say("Aim toward a cyan ring", 1);
-      else this.signal(kind, p);
-    });
+    this.map = shared?.map ?? new MapData(s.region, this.route);
+    this.r =
+      shared?.r ??
+      new Runner(this.decks, this.map.walls, (kind, p) => {
+        if (kind === "empty") this.say("Low Pulse  /  Sprint to recharge");
+        else if (kind === "miss") this.say("Aim toward a cyan ring", 1);
+        else this.signal(kind, p);
+      });
     this.r.skills = s.skills;
     this.r.wings = s.reach > 0 || this.has("wings");
-    this.fight = new Combat(this.r, this.map, s, (m) => this.kill(m));
+    this.fight =
+      shared?.fight ?? new Combat(this.r, this.map, s, (m) => this.kill(m));
     for (const m of this.map.mobs) if (this.has(m.id)) m.hp = 0;
     if (s.cp > this.map.last) s.cp = 0;
     if (s.region === 3 && !s.slot) {
@@ -56,7 +61,8 @@ export class Game {
             : 0;
       this.boss.set(0, 14, -44);
     }
-    this.respawn();
+    if (!shared) this.respawn();
+    else this.boss.add(this.decks[0].p);
     if (!s.cp && !this.phase) this.say(this.route.brief, 4);
   }
   get index() {
@@ -77,7 +83,7 @@ export class Game {
     );
   }
   dispose() {
-    this.r.physics.dispose();
+    if (!this.shared) this.r.physics.dispose();
   }
   get decks() {
     return this.map.decks;
@@ -301,12 +307,13 @@ export class Game {
       r.p.y < -14 ||
       r.hp <= 0 ||
       !Number.isFinite(r.p.length()) ||
-      Math.abs(r.p.x) > 110 ||
-      r.p.z > 60 ||
-      r.p.z < this.decks[map.last].p.z - 95
+      (!this.shared &&
+        (Math.abs(r.p.x) > 110 ||
+          r.p.z > 60 ||
+          r.p.z < this.decks[map.last].p.z - 95))
     ) {
       s.falls++;
-      this.death = 0.8;
+      this.death = this.deathDuration;
       this.signal("damage", r.p);
       this.persist();
       return;
@@ -378,7 +385,7 @@ export class Game {
   }
   updateWorld(k: Keys) {
     const { r, s, map } = this,
-      t = r.time + dt;
+      t = this.shared ? (map.motionTime += dt) : r.time + dt;
     for (const { i, y } of map.lifts) {
       const b = this.decks[i],
         next = y + 1.9 * Math.sin(t * 1.16 + i * Math.PI);
@@ -442,7 +449,7 @@ export class Game {
         this.boss.lerp(goal, t < 0.1 ? 1 : 1 - Math.exp(-dt * 3.6));
       } else {
         this.boss.set(
-          13 * Math.sin(t * 0.52),
+          this.decks[0].p.x + 13 * Math.sin(t * 0.52),
           r.p.y + 11 + 2.2 * Math.sin(t),
           r.p.z - 42 + 5 * Math.cos(t * 0.48),
         );
@@ -481,9 +488,10 @@ export class Game {
         5 + 0.85 * Math.sin(t * 0.87),
         -75 + 2 * Math.sin(t * 0.57),
       );
+      p.add(this.decks[0].p);
       b.velocity.copy(p).sub(b.p).divideScalar(dt);
       b.p.copy(p);
-      const y = 3 + 2.7 * Math.sin(t * 0.9);
+      const y = this.decks[0].p.y + 3 + 2.7 * Math.sin(t * 0.9);
       lift.velocity.y = (y - lift.p.y) / dt;
       lift.p.y = y;
       map.shipAnchors.forEach((a, i) =>

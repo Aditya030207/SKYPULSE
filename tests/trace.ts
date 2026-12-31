@@ -1,16 +1,28 @@
+import { Journey } from "../src/realm/journey";
 import { routes } from "../src/game/routes";
 import { Game } from "../src/game/game";
 import { blank } from "../src/game/progress";
 import { keys, dt, clamp } from "../src/game/movement";
 // Record physical controls at 20 Hz. This runs in Node, separately from the release.
-export function traces() {
+export function traces(inWorld = false) {
   const s = blank();
-  return routes.map(({ region, slot, name }) => {
+  return routes.map(({ region, slot, name }, index) => {
     s.slot = slot;
     s.region = region;
     s.flags = [];
     s.cp = 0;
-    const g = new Game(s),
+    const city = inWorld && index > 0 ? new Journey() : undefined;
+    if (city) {
+      Object.assign(city.data.story, {
+        index,
+        taken: true,
+        tracking: true,
+        away: true,
+        route: s,
+      });
+      city.restoreCheckpoint();
+    }
+    const g = city?.route ?? new Game(s),
       k = keys(),
       frames = [];
     k.pitch = -0.144;
@@ -56,16 +68,35 @@ export function traces() {
           k.down.add("jump");
         }
       }
+      if (
+        city &&
+        name === "The Stormbelt" &&
+        r.jump === 2 &&
+        gi < 0 &&
+        dist > 8 &&
+        r.v.y < 0 &&
+        !r.rope
+      )
+        k.down.add("jump");
+      if (
+        city &&
+        name === "Freight Exchange" &&
+        goal === 3 &&
+        r.jump === 2 &&
+        dist > 6
+      )
+        k.down.add("jump");
       const dx = Math.round((yaw - k.yaw) / 0.0026),
         dy = Math.round((k.pitch - pitch) / 0.0024);
       k.yaw += dx * 0.0026;
       k.pitch = clamp(k.pitch - dy * 0.0024, -1.1, 1.05);
       frames.push({ dx, dy, keys: Array.from(new Set([...k.down, ...k.hit])) });
       for (let j = 0; j < 6; j++) {
-        g.tick(k);
+        if (city) city.tick(k);
+        else g.tick(k);
         k.hit.clear();
       }
-      if (s.falls - entry > 7) break;
+      if ((city && !city.route) || s.falls - entry > 7) break;
     }
     if (g.state === "play")
       console.log(
@@ -78,6 +109,7 @@ export function traces() {
         g.r.hp,
       );
     g.dispose();
+    city?.r.physics.dispose();
     return {
       name,
       frames,

@@ -5,13 +5,13 @@ import { skins } from "../realm/loadout";
 import { handGear } from "../realm/effects";
 import { streamers } from "./wind";
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { model } from "./model";
 import { clamp } from "../game/movement";
 import type { Journey } from "../realm/journey";
 import type { Game } from "../game/game";
 import { glow, noise } from "./mesh";
 export async function character(male = false, sky?: T.Texture) {
-  const { scene } = await new GLTFLoader().loadAsync(
+  const { scene } = await model(
     male ? "./assets/cael.glb?rig=7" : "./assets/runner.glb?rig=7",
   );
   const materials = new Map<string, T.MeshStandardMaterial>();
@@ -228,9 +228,9 @@ export async function character(male = false, sky?: T.Texture) {
       }
       materials.get("energy")?.emissive.set(skin.light);
       core.material.color.set(skin.light);
-      if (!("data" in g) && g.s.skin) {
-        for (const m of plates)
-          m.color.set(g.s.skin === 1 ? 0xff7031 : 0x26bcda);
+      const armor = "data" in g ? g.route?.s.skin : g.s.skin;
+      if (armor) {
+        for (const m of plates) m.color.set(armor === 1 ? 0xff7031 : 0x26bcda);
       }
     } else
       for (const m of plates)

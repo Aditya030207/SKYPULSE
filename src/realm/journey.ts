@@ -1,3 +1,5 @@
+import { Game } from "../game/game";
+import { Current, skyways, insideRoute } from "./skyways";
 import { favor, takeFavor, deliverFavor } from "./favors";
 import { StreetLife } from "./life";
 import { restoreStory, objective, pages, contact, finishPage } from "./story";
@@ -119,7 +121,17 @@ export class Journey {
   }
   private powered = false;
   map = buildKingdom();
-  r = new Runner(this.map.decks);
+  paths = skyways(this.map);
+  r = new Runner(
+    [...this.map.decks, ...this.paths.flatMap((m) => m.decks)],
+    this.paths.flatMap((m) => m.walls),
+  );
+  route?: Game;
+  current?: Current;
+  get onPath() {
+    return !!this.route && !this.current && insideRoute(this.r, this.route.map);
+  }
+
   people = crowd();
   life = new StreetLife(this.people);
   active: Citizen[] = [];
@@ -181,6 +193,57 @@ export class Journey {
     },
     this.data.profile,
   );
+  private cityKill = this.fight.kill;
+  leavePath() {
+    if (!this.route) return;
+    this.current = undefined;
+    for (const b of this.route.decks) b.velocity.setScalar(0);
+    this.route = undefined;
+    this.r.rope = undefined;
+    this.r.skills = [];
+    this.r.wings = true;
+    this.fight.clearAttacks();
+    this.fight.focus = undefined;
+    this.fight.map = { mobs: this.mobs[this.last] };
+    this.fight.save = this.s;
+    this.fight.kill = this.cityKill;
+    this.held = false;
+    this.shotTime = 0;
+  }
+  joinPath(launch = false) {
+    const b = this.data.story;
+    if (!b.away || !this.paths[b.index]) return;
+    this.leavePath();
+    const map = this.paths[b.index],
+      r = this.r,
+      fight = this.fight;
+    const game = (this.route = new Game(
+      b.route,
+      () => this.save(),
+      this.sound,
+      { map, r, fight },
+    ));
+    fight.map = map;
+    fight.save = b.route;
+    fight.kill = (m) => game.kill(m);
+    fight.clearAttacks();
+    fight.focus = undefined;
+    r.rope = undefined;
+    this.mantle.active = false;
+    this.dive = false;
+    this.ttl = 0;
+    this.shotTime = 0;
+    this.shotAge = 1;
+    if (launch) this.current = new Current(game.decks[b.route.cp]);
+  }
+  restoreCheckpoint() {
+    const b = this.data.story;
+    if (!b.away || !b.tracking || !pages[b.index]) return;
+    this.travel(pages[b.index].city);
+    this.r.time = 0;
+    this.joinPath();
+    this.route?.respawn();
+  }
   reward(xp: number, label: string) {
     const p = this.data.profile,
       old = level(p);
@@ -205,8 +268,16 @@ export class Journey {
     }
     return false;
   }
-  death = 0;
-  readonly fallDuration = 1.56;
+  private cityDeath = 0;
+  get death() {
+    return this.route ? this.route.death : this.cityDeath;
+  }
+  set death(value: number) {
+    this.cityDeath = value;
+  }
+  get fallDuration() {
+    return this.route ? this.route.deathDuration : 1.56;
+  }
   hookSide = 1;
   finale = 0;
   notice = "";
@@ -280,6 +351,7 @@ export class Journey {
   }
   travel(id: number, street = false) {
     const d = this.map.districts[id];
+    this.leavePath();
     this.prompt = undefined;
     this.death = 0;
     this.last = id;
@@ -422,7 +494,9 @@ export class Journey {
   interact() {
     const m = this.mission;
     if (m?.close && m.kind === "depart") {
-      this.prompt = "depart";
+      this.data.story.away = true;
+      this.joinPath(true);
+      this.save();
       return;
     }
     if (m?.close && m.kind === "meet") {
@@ -522,6 +596,8 @@ export class Journey {
         Math.max(0, 13 - y) * plunge * 0.74;
       options.push({ a, cost });
     };
+    if (eye.y > cfg.skyways.height - 90)
+      for (const way of this.paths) for (const a of way.anchors) offer(a);
     for (const d of this.map.districts) {
       if (Math.abs(d.x - eye.x) > 355 || Math.abs(d.z - eye.z) > 355) continue;
       for (const a of d.anchors) offer(a);
@@ -640,6 +716,46 @@ export class Journey {
     const { r } = this,
       { v, p } = r,
       { hit, down } = k;
+    const book = this.data.story;
+    if (this.current) {
+      this.cityTime += dt;
+      if (!this.current.tick(r, k)) {
+        this.current = undefined;
+        r.glide = false;
+        if (r.ground) {
+          k.yaw = r.facing = 0;
+          k.pitch = -0.144;
+        }
+      }
+      return;
+    }
+    if (this.route && !this.onPath && !this.route.finale) this.leavePath();
+    if (
+      !this.route &&
+      book.away &&
+      book.tracking &&
+      this.paths[book.index] &&
+      insideRoute(r, this.paths[book.index])
+    )
+      this.joinPath();
+    if (this.route) {
+      const game = this.route;
+      this.cityTime += dt;
+      game.tick(k);
+      if (r.rope)
+        this.cable.step(r.chest, r.rope, r.length, 1, this.hookSide, 1);
+      if (game.state === "clear" || game.state === "ending") {
+        const page = pages[book.index];
+        this.leavePath();
+        this.complete();
+        this.say(page.discovery, 10);
+      } else if (game.state === "result") {
+        this.say("Time trial complete · " + game.trial.toFixed(1) + " s", 4);
+        game.trial = -1;
+        game.state = "play";
+      }
+      return;
+    }
     // Freeze the complete simulation together. A fresh action always wins.
     if (hit.size || reduced || r.buffer) this.stopTicks = 0;
     if (this.stopTicks > 0) {

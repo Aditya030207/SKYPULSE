@@ -1,5 +1,5 @@
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { model } from "./model";
 import { V, clamp } from "../game/movement";
 import type { Enemy } from "../game/levels";
 import { halo, glow, Kit, gold, cyan, ivory, navy } from "./mesh";
@@ -11,7 +11,7 @@ import { ActorTravel, contact, recoil } from "./actorMotion";
 import { machine } from "./machines";
 
 export async function atlas() {
-  const { scene } = await new GLTFLoader().loadAsync("./assets/utopia.glb");
+  const { scene } = await model("./assets/utopia.glb");
   function prefab(name: string, metalness: number) {
     const root = scene.getObjectByName(name)!.clone();
     root.position.setScalar(0);

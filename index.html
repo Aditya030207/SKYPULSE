@@ -10,7 +10,28 @@
   </head>
   <body>
     <div id="hud" hidden></div>
-    <main id="menu"><div class="load">INITIALIZING PULSE CORE…</div></main>
+    <main id="menu" class="home">
+      <section class="front">
+        <div class="brand">
+          <div class="crest"><img src="./mark.svg" alt="" /></div>
+          <div class="word"><span>SKY</span><span>PULSE</span></div>
+          <div class="subtitle">BEYOND THE STORM</div>
+        </div>
+        <nav>
+          <button class="action primary" data-intent="kingdom">
+            Play story</button
+          ><button class="action" data-intent="wander">Free roam</button>
+        </nav>
+      </section>
+    </main>
+    <script>
+      document.getElementById("menu").addEventListener("click", function (e) {
+        if (e.target.dataset.intent) {
+          this.dataset.intent = e.target.dataset.intent;
+          this.innerHTML = '<div class="load">OPENING THE NINE ISLES…</div>';
+        }
+      });
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

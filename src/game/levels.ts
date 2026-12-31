@@ -71,6 +71,8 @@ export const hasWall = (reg: number, id: number, side: number) =>
         ? id === 2
         : id === 2 || (id === 1 && side === 1);
 export class MapData {
+  // Platforms pause in place while the runner is down in the city.
+  motionTime = 0;
   decks: Deck[] = [];
   walls: Box3[] = [];
   anchors: V[] = [];

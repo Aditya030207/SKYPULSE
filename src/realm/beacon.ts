@@ -38,7 +38,8 @@ export function wayfinder(scene: T.Scene) {
       (job?.ready
         ? { here: job.here, kind: "local", point: job.point }
         : undefined);
-    root.visible = !!o && o.here && o.kind !== "hunt" && o.kind !== "seal";
+    root.visible =
+      !g.route && !!o && o.here && o.kind !== "hunt" && o.kind !== "seal";
     if (!root.visible || !o) return;
     root.position.copy(o.point);
     const door = o.kind === "depart";

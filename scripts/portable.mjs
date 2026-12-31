@@ -44,8 +44,8 @@ const licenses = readdirSync("dist/licenses")
   .map((f) => read("licenses/" + f))
   .join("\n");
 html = html
-  .replace(/<link rel="preload"[^>]*>/, "")
-  .replace("./mark.svg", icon)
+  .replace(/<link rel="preload"[^>]*>/g, "")
+  .replaceAll("./mark.svg", icon)
   .replace(/<link rel="stylesheet"[^>]*>/, () => "<style>" + css + "</style>")
   .replace(
     /<script type="module".*?<\/script>/,

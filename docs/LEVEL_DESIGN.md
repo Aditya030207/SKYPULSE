@@ -3,7 +3,7 @@ Run toward negative Z. Use a broad safe apron for aiming and centered grapple br
 
 ## The Ninth Bell
 
-Each act follows five discoveries. A guide or a stallholder offers each lead. Accept it, meet the condition in the open city, travel to the indicated gate and press F. Enemies and seals already cleared stay cleared. Every expedition opens in a separate instance and returns to the same kingdom. The journal stores the discoveries.
+Each act follows five discoveries. A guide or a stallholder offers each lead. Accept it, meet the condition in the open city, travel to the indicated gate and press F. Enemies and seals already cleared stay cleared. A wind current carries the runner to a route above the city. Platforms and bosses use kingdom coordinates in the same Jolt world. Completion leaves the runner at the last landing, with the next contact marked. The journal stores the discoveries.
 
 | Act | Contact cities in order | City objectives in order |
 |---|---|---|

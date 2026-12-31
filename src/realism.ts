@@ -1,6 +1,22 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  skyways: {
+    enterDetail: 85,
+    exitDetail: 118,
+    drawDistance: 560,
+    height: 184,
+    start: 112,
+    lanes: [-61, 61, -182],
+    clearance: 35,
+    speed: 80,
+    brake: 5,
+    timeout: 14,
+    width: 52,
+    drop: 18,
+    ceiling: 60,
+    margin: 46,
+  },
   life: {
     courtRadius: 18,
     talkRange: 4.6,

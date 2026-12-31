@@ -87,7 +87,7 @@ try {
   await click("resume");
   await p.setViewportSize({ width: 1280, height: 720 });
   await esc();
-  await p.locator("[data-do=resume]").waitFor({ timeout: 3000 });
+  await p.locator("[data-do=roam]").waitFor({ timeout: 3000 });
   const saved = await p.evaluate(
     () => JSON.parse(localStorage.getItem("sky.realm")).story.route,
   );
@@ -108,7 +108,7 @@ try {
         await click("settings");
         await p.locator("[data-opt=quality]").selectOption(String(i));
         await click("back");
-        await click("resume");
+        await click("roam");
       }
       await p.waitForTimeout(800);
       const metrics = await p.evaluate(
@@ -142,9 +142,9 @@ try {
       results.timings[["Low", "Medium", "High", "Ultra"][i]] = metrics;
     }
   await esc();
-  await click("returnCity");
+  await click("roam");
   await p.keyboard.press("j");
-  await click("embark");
+  await click("roam");
   await p.keyboard.press("t");
   await p
     .locator(".trial")

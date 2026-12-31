@@ -27,7 +27,7 @@ export function selection(view: RealmView) {
  <h1>${heroes[i]}</h1><div class="roleLabel">${i ? "The storm guard" : "The sky courier"}</div>
  <div class="twins">${heroes.map((n, j) => `<button data-do="pick:${j}" class="${i === j ? "chosen" : ""}">${n}<small>${j ? "Male" : "Female"}</small></button>`).join("")}</div>
  <p>Hold ${display(view.world.settings.bindings.grapple)} to swing. Release to launch. Both runners share your progress and equipment.</p>
- <button class="enter" data-do="roam">${view.g.data.story.tracking && view.g.data.story.away ? "Resume expedition" : "Enter kingdom"} &nbsp; ↗</button>
+ <button class="enter" data-do="roam">${view.g.data.story.tracking && view.g.data.story.away ? "Resume skyway" : "Enter kingdom"} &nbsp; ↗</button>
  <button data-do="leave" class="realmBack">← &nbsp; Main menu</button></section>
  <div class="modelTurn" aria-label="Drag to rotate the runner"></div>
  <div class="inspect"><button data-do="turn">↻ Rotate</button><button data-do="lens">${view.portrait.zoom ? "Full body" : "Portrait"}</button><button data-do="visor">Visor ${view.portrait.visor ? "up" : "down"}</button></div>`;
@@ -39,7 +39,7 @@ export function atlas(view: RealmView) {
  <button class="storyLink" data-do="journal"><b>◇ &nbsp; ${data.story.tracking ? questLabel(view.g) : (favor(view.g)?.description ?? "Free roam")}</b> &nbsp; · &nbsp; Journal [J]</button>
  <div class="isles">${names.map((n, i) => `<button class="chip ${i === district.id ? "active" : ""}" data-do="travel:${i}"><span>${n}<small>LV ${customs[i].level} · ${view.g.mission?.city === i ? "◆ Story" : i === data.delivery ? "Deliver here" : customs[i].landmark}</small></span><b>◇ ${data.seals.filter((x) => Math.floor(x / 5) === i).length}/5</b></button>`).join("")}</div>
  <p>${names[district.id]} · ${customs[district.id].trade} ${customs[district.id].resident} at the gate &nbsp; / &nbsp; ${view.g.wildlife.length} ${customs[district.id].beast} encounters left</p>
- <div class="twins"><button data-do="roam">Resume</button><button data-do="forge">Armory</button><button data-do="street">Street level</button><button data-do="hunt" ${view.g.wildlife.length ? "" : "disabled"}>${view.g.wildlife.length ? "Track beast" : "Hunt clear"}</button><button data-do="choose">Change hero</button><button data-do="leave">Main menu</button></div></section>`;
+ <div class="twins">${view.g.onPath ? '<button data-do="gear">Equipment</button><button data-do="retry">Retry checkpoint</button>' : ""}<button data-do="roam">Resume</button><button data-do="forge">Armory</button><button data-do="street">Street level</button><button data-do="hunt" ${view.g.wildlife.length ? "" : "disabled"}>${view.g.wildlife.length ? "Track beast" : "Hunt clear"}</button><button data-do="choose">Change hero</button><button data-do="controls">Controls</button><button data-do="settings">Settings</button><button data-do="leave">Main menu</button></div></section>`;
 }
 export function compass(view: RealmView, k: Keys) {
   const g = view.g,
@@ -135,8 +135,9 @@ export function compass(view: RealmView, k: Keys) {
   const enemy = g.fight.enemies.some(
     (m) => m.phase !== "idle" && m.p.distanceTo(p) < 28,
   );
-  const hint =
-    mission?.close && mission.kind === "meet"
+  const hint = g.current
+    ? "Ascending · " + key("jump") + " Leave current"
+    : mission?.close && mission.kind === "meet"
       ? key("use") + " Speak · " + mission.label.slice(5).split(" ")[0]
       : mission?.close && mission.kind === "depart"
         ? key("use") + " " + mission.label

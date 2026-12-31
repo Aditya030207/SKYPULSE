@@ -50,7 +50,9 @@ export function intro() {
       );
       if (g.mission?.kind === "depart" && g.mission.close && g.r.ground) {
         step(["use"]);
-        if (!g.prompt) throw Error("No gate");
+        if (!g.current) throw Error("No current");
+        while (g.current && frames.length < 700) step([]);
+        if (!g.onPath) throw Error("Current missed the skyway");
         return frames;
       }
     }

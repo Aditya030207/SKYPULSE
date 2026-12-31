@@ -283,6 +283,12 @@ export function objective(g: Journey) {
           (kind === "meet" ? cfg.life.talkRange : cfg.life.beaconRange),
     };
   };
+  if (g.route)
+    return step(
+      "depart",
+      g.route.goal,
+      g.current ? "Ride the current" : g.route.objective[1],
+    );
   if (!b.taken) {
     const point = here
       ? npc.p
@@ -324,7 +330,7 @@ export function objective(g: Journey) {
   return step(
     "depart",
     landing(g, q),
-    (b.away ? "Resume " : "Enter ") + routes[b.index].name,
+    (b.away ? "Rejoin " : "Ride current · ") + routes[b.index].name,
   );
 }
 export function chapterTitle(b: Story) {

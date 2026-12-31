@@ -5,7 +5,7 @@
       "name": "Emerald Expanse",
       "duration": 10.85,
       "observed": {
-        "text": "THE MISSING NOTE   /   EMERALD EXPANSE\nSIGNAL RECOVERED\n\nA voice cuts through the static. “Idris, the water is running uphill.” The recording ends with the sound of a foghorn.\n\nNEXT LEAD   /   MISTWATCH · MEET SENA AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE MISSING NOTE   ·   J\nMeet Sena at the gate\nMistwatch   /   607 m   ·   Tab map\nLV 3   95 / 100 HP\nRaycaster · Kestrel\n35 / 100 XP · Dash ready\n+4 PTS   I Armory\n▲\nHIGH AUREL\nTab Map   ◇ 1 / 45\n11 KM/H   ·   191 M\n‹ 606 m\nE Swing   C Air dash   Tab Map\nA voice cuts through the static. “Idris, the water is running uphill.” The recording ends with the sound of a foghorn.",
         "slot": {
           "version": 2,
           "region": 0,
@@ -42,7 +42,7 @@
             0
           ],
           "won": false,
-          "elapsed": 10.80833333333336,
+          "elapsed": 10.833333333333359,
           "falls": 0
         },
         "index": 1
@@ -52,7 +52,7 @@
       "name": "Ribbon Falls",
       "duration": 11.05,
       "observed": {
-        "text": "THE MISSING NOTE   /   RIBBON FALLS\nSIGNAL RECOVERED\n\nA chain of white roots climbs the waterfall. Someone has spliced the roots into a power line.\n\nNEXT LEAD   /   VERDANT COURT · MEET TAVI IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE MISSING NOTE   ·   J\nMeet Tavi in the market\nVerdant Court   /   676 m   ·   Tab map\nLV 4   100 / 100 HP\nRaycaster · Kestrel\n50 / 100 XP · Dash ready\n+6 PTS   I Armory\n▲\nMISTWATCH\nTab Map   ◇ 1 / 45\n4 KM/H   ·   191 M\n› 675 m\nW + E Hold to swing   Space Jump   Shift Sprint\nA chain of white roots climbs the waterfall. Someone has spliced the roots into a power line.",
         "slot": {
           "version": 2,
           "region": 0,
@@ -89,7 +89,7 @@
             0
           ],
           "won": false,
-          "elapsed": 21.81666666666607,
+          "elapsed": 21.841666666666068,
           "falls": 0
         },
         "index": 2
@@ -99,7 +99,7 @@
       "name": "Canopy Run",
       "duration": 13.2,
       "observed": {
-        "text": "THE MISSING NOTE   /   CANOPY RUN\nSIGNAL RECOVERED\n\nThe roots are carrying a distress call. A second signal is drowning it out, a heartbeat beneath the gardens.\n\nNEXT LEAD   /   VERDANT COURT · MEET NEVE AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE MISSING NOTE   ·   J\nMeet Neve at the gate\nVerdant Court   /   274 m\nLV 5   100 / 100 HP\nRaycaster · Kestrel\n65 / 100 XP · Dash ready\n+8 PTS   I Armory\n▲\nVERDANT COURT\nTab Map   ◇ 1 / 45\n1 KM/H   ·   194 M\n◇ 273 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThe roots are carrying a distress call. A second signal is drowning it out, a heartbeat beneath the gardens.",
         "slot": {
           "version": 2,
           "region": 0,
@@ -136,7 +136,7 @@
             0
           ],
           "won": false,
-          "elapsed": 34.97499999999866,
+          "elapsed": 34.99999999999866,
           "falls": 0
         },
         "index": 3
@@ -146,7 +146,7 @@
       "name": "Sunstep Gardens",
       "duration": 12.75,
       "observed": {
-        "text": "THE MISSING NOTE   /   SUNSTEP GARDENS\nSIGNAL RECOVERED\n\nA memory blooms in the seal. Ily is alive. She is closing the gates herself.\n\nNEXT LEAD   /   DAWNMARKET · MEET MEERA AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE MISSING NOTE   ·   J\nMeet Meera at the gate\nDawnmarket   /   1044 m   ·   Tab map\nLV 6   100 / 100 HP\nRaycaster · Kestrel\n40 / 100 XP · Dash ready\n+10 PTS   I Armory\n▲\nVERDANT COURT\nTab Map   ◇ 1 / 45\n3 KM/H   ·   198 M\n› 1043 m\nW + E Hold to swing   Space Jump   Shift Sprint\nA memory blooms in the seal. Ily is alive. She is closing the gates herself.",
         "slot": {
           "version": 2,
           "region": 0,
@@ -183,7 +183,7 @@
             0
           ],
           "won": false,
-          "elapsed": 47.68333333333127,
+          "elapsed": 47.70833333333127,
           "falls": 0
         },
         "index": 4
@@ -193,7 +193,7 @@
       "name": "The Orchard Keep",
       "duration": 17,
       "observed": {
-        "text": "THE MISSING NOTE   /   THE ORCHARD KEEP\nSIGNAL RECOVERED\n\nThe gatekeeper carried a cargo tag for nine empty engines. The signature is Ily’s.\n\nNEXT LEAD   /   COPPER REACH · MEET JUNO AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   A STOLEN SKY   ·   J\nMeet Juno at the gate\nCopper Reach   /   311 m   ·   Tab map\nLV 7   100 / 100 HP\nRaycaster · Kestrel\n55 / 100 XP · Dash ready\n+12 PTS   I Armory\n▲\nDAWNMARKET\nTab Map   ◇ 1 / 45\n9 KM/H   ·   196 M\n◇ 311 m\nE Swing   C Air dash   Tab Map\nThe gatekeeper carried a cargo tag for nine empty engines. The signature is Ily’s.",
         "slot": {
           "version": 2,
           "region": 1,
@@ -230,7 +230,7 @@
             0
           ],
           "won": false,
-          "elapsed": 64.64166666666418,
+          "elapsed": 64.6666666666642,
           "falls": 0
         },
         "index": 5
@@ -238,9 +238,9 @@
     },
     {
       "name": "Ironhaven",
-      "duration": 12.2,
+      "duration": 12.4,
       "observed": {
-        "text": "A STOLEN SKY   /   IRONHAVEN\nSIGNAL RECOVERED\n\nThe recorder plays Ily’s order in her own voice. “Move every engine to the Crown before dawn.”\n\nNEXT LEAD   /   COPPER REACH · MEET ARIN IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   A STOLEN SKY   ·   J\nMeet Arin in the market\nCopper Reach   /   221 m\nLV 8   100 / 100 HP\nRaycaster · Kestrel\n70 / 100 XP · Dash ready\n+14 PTS   I Armory\n▲\nCOPPER REACH\nTab Map   ◇ 1 / 45\n10 KM/H   ·   192 M\n◇ 221 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThe recorder plays Ily’s order in her own voice. “Move every engine to the Crown before dawn.”",
         "slot": {
           "version": 2,
           "region": 1,
@@ -277,7 +277,7 @@
             0
           ],
           "won": false,
-          "elapsed": 76.80000000000719,
+          "elapsed": 77.02500000000737,
           "falls": 0
         },
         "index": 6
@@ -285,9 +285,9 @@
     },
     {
       "name": "Crane Alley",
-      "duration": 13,
+      "duration": 13.15,
       "observed": {
-        "text": "A STOLEN SKY   /   CRANE ALLEY\nSIGNAL RECOVERED\n\nInside the crane housing you find nine tuning forks. Each one answers to a different island.\n\nNEXT LEAD   /   EMBER QUAY · MEET BRAN AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   A STOLEN SKY   ·   J\nMeet Bran at the gate\nEmber Quay   /   1462 m   ·   Tab map\nLV 9   100 / 100 HP\nRaycaster · Kestrel\n45 / 100 XP · Dash ready\n+16 PTS   I Armory\n▲\nCOPPER REACH\nTab Map   ◇ 1 / 45\n5 KM/H   ·   192 M\n‹ 1461 m\nW + E Hold to swing   Space Jump   Shift Sprint\nInside the crane housing you find nine tuning forks. Each one answers to a different island.",
         "slot": {
           "version": 2,
           "region": 1,
@@ -324,7 +324,7 @@
             0
           ],
           "won": false,
-          "elapsed": 89.75833333335083,
+          "elapsed": 90.13333333335113,
           "falls": 0
         },
         "index": 7
@@ -334,7 +334,7 @@
       "name": "Smelter Row",
       "duration": 11.4,
       "observed": {
-        "text": "A STOLEN SKY   /   SMELTER ROW\nSIGNAL RECOVERED\n\nThe workers heard Ily arguing with the admiral. One of them hid a duplicate manifest in Dawnmarket.\n\nNEXT LEAD   /   DAWNMARKET · MEET ARIN IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   A STOLEN SKY   ·   J\nMeet Arin in the market\nDawnmarket   /   773 m   ·   Tab map\nLV 10   100 / 100 HP\nRaycaster · Kestrel\n60 / 100 XP · Dash ready\n+18 PTS   I Armory\n▲\nEMBER QUAY\nTab Map   ◇ 1 / 45\n11 KM/H   ·   192 M\n◇ 773 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThe workers heard Ily arguing with the admiral. One of them hid a duplicate manifest in Dawnmarket.",
         "slot": {
           "version": 2,
           "region": 1,
@@ -371,7 +371,7 @@
             0
           ],
           "won": false,
-          "elapsed": 101.1166666666932,
+          "elapsed": 101.4916666666935,
           "falls": 0
         },
         "index": 8
@@ -379,9 +379,9 @@
     },
     {
       "name": "Freight Exchange",
-      "duration": 18.25,
+      "duration": 16.2,
       "observed": {
-        "text": "A STOLEN SKY   /   FREIGHT EXCHANGE\nSIGNAL RECOVERED\n\nTwo manifests, one signature. The admiral copied Ily’s orders and added a tenth destination. The Leviathan.\n\nNEXT LEAD   /   EMBER QUAY · MEET IDRIS IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   A STOLEN SKY   ·   J\nMeet Idris in the market\nEmber Quay   /   931 m   ·   Tab map\nLV 11   100 / 100 HP\nRaycaster · Kestrel\n35 / 100 XP · Dash ready\n+20 PTS   I Armory\n▲\nDAWNMARKET\nTab Map   ◇ 1 / 45\n0 KM/H   ·   194 M\n› 930 m\nE Swing   C Air dash   Tab Map\nTwo manifests, one signature. The admiral copied Ily’s orders and added a tenth destination. The Leviathan.",
         "slot": {
           "version": 2,
           "region": 1,
@@ -418,8 +418,8 @@
             0
           ],
           "won": false,
-          "elapsed": 118.51666666670705,
-          "falls": 1
+          "elapsed": 117.6500000000397,
+          "falls": 0
         },
         "index": 9
       }
@@ -428,7 +428,7 @@
       "name": "Blockade Breaker",
       "duration": 19.3,
       "observed": {
-        "text": "A STOLEN SKY   /   BLOCKADE BREAKER\nSIGNAL RECOVERED\n\nThe air clears. Below the clouds a great metal spine coils around the islands’ anchor chains.\n\nNEXT LEAD   /   STARFALL ABBEY · MEET ELIO AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE KEEPER’S LIE   ·   J\nMeet Elio at the gate\nStarfall Abbey   /   807 m   ·   Tab map\nLV 12   100 / 100 HP\nRaycaster · Kestrel\n10 / 100 XP · Dash ready\n+22 PTS   I Armory\n▲\nEMBER QUAY\nTab Map   ◇ 1 / 45\n20 KM/H   ·   196 M\n◇ 807 m\nE Swing   C Air dash   Tab Map\nThe air clears. Below the clouds a great metal spine coils around the islands’ anchor chains.",
         "slot": {
           "version": 2,
           "region": 2,
@@ -465,17 +465,17 @@
             0
           ],
           "won": false,
-          "elapsed": 137.77500000003903,
-          "falls": 1
+          "elapsed": 136.90833333337315,
+          "falls": 0
         },
         "index": 10
       }
     },
     {
       "name": "The Stormbelt",
-      "duration": 16.8,
+      "duration": 12.8,
       "observed": {
-        "text": "THE KEEPER’S LIE   /   THE STORMBELT\nSIGNAL RECOVERED\n\nThrough the conduit you hear a familiar voice counting the seconds between thunderclaps.\n\nNEXT LEAD   /   MISTWATCH · MEET MIREL IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE KEEPER’S LIE   ·   J\nMeet Mirel in the market\nMistwatch   /   532 m   ·   Tab map\nLV 13   100 / 100 HP\nRaycaster · Kestrel\n25 / 100 XP · Dash ready\n+24 PTS   I Armory\n▲\nSTARFALL ABBEY\nTab Map   ◇ 1 / 45\n2 KM/H   ·   194 M\n› 531 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThrough the conduit you hear a familiar voice counting the seconds between thunderclaps.",
         "slot": {
           "version": 2,
           "region": 2,
@@ -512,8 +512,8 @@
             0
           ],
           "won": false,
-          "elapsed": 153.72500000002452,
-          "falls": 2
+          "elapsed": 149.66666666669488,
+          "falls": 0
         },
         "index": 11
       }
@@ -522,7 +522,7 @@
       "name": "Thunder Narrows",
       "duration": 12,
       "observed": {
-        "text": "THE KEEPER’S LIE   /   THUNDER NARROWS\nSIGNAL RECOVERED\n\nThis time the message is clear. “I locked the bells so it couldn’t hear us.”\n\nNEXT LEAD   /   BLACKGLASS · MEET RUNE AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE KEEPER’S LIE   ·   J\nMeet Rune at the gate\nBlackglass   /   1301 m   ·   Tab map\nLV 14   100 / 100 HP\nRaycaster · Kestrel\n0 / 100 XP · Dash ready\n+26 PTS   I Armory\n▲\nMISTWATCH\nTab Map   ◇ 1 / 45\n11 KM/H   ·   191 M\n› 1301 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThis time the message is clear. “I locked the bells so it couldn’t hear us.”",
         "slot": {
           "version": 2,
           "region": 2,
@@ -559,17 +559,17 @@
             0
           ],
           "won": false,
-          "elapsed": 165.68333333334698,
-          "falls": 2
+          "elapsed": 161.62500000001734,
+          "falls": 0
         },
         "index": 12
       }
     },
     {
       "name": "Violet Rift",
-      "duration": 14.85,
+      "duration": 14.6,
       "observed": {
-        "text": "THE KEEPER’S LIE   /   VIOLET RIFT\nSIGNAL RECOVERED\n\nThe last conductor lights up a path down to the keel. There is a single set of footprints in the ash.\n\nNEXT LEAD   /   EMBER QUAY · MEET BRAN AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE KEEPER’S LIE   ·   J\nMeet Bran at the gate\nEmber Quay   /   676 m   ·   Tab map\nLV 15   100 / 100 HP\nRaycaster · Kestrel\n15 / 100 XP · Dash ready\n+28 PTS   I Armory\n▲\nBLACKGLASS\nTab Map   ◇ 1 / 45\n8 KM/H   ·   195 M\n‹ 676 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThe last conductor lights up a path down to the keel. There is a single set of footprints in the ash.",
         "slot": {
           "version": 2,
           "region": 2,
@@ -606,8 +606,8 @@
             0
           ],
           "won": false,
-          "elapsed": 180.49166666666684,
-          "falls": 2
+          "elapsed": 176.18333333333743,
+          "falls": 0
         },
         "index": 13
       }
@@ -616,7 +616,7 @@
       "name": "Ashfall Descent",
       "duration": 14.05,
       "observed": {
-        "text": "THE KEEPER’S LIE   /   ASHFALL DESCENT\nSIGNAL RECOVERED\n\nYou find Ily in the turbine room. She has been holding the regulator closed for three days. You carry her back to Rosewater.\n\nNEXT LEAD   /   ROSEWATER · MEET ORIN IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   THE KEEPER’S LIE   ·   J\nMeet Orin in the market\nRosewater   /   758 m   ·   Tab map\nLV 15   100 / 100 HP\nRaycaster · Kestrel\n90 / 100 XP · Dash ready\n+28 PTS   I Armory\n▲\nEMBER QUAY\nTab Map   ◇ 1 / 45\n1 KM/H   ·   192 M\n‹ 757 m\nW + E Hold to swing   Space Jump   Shift Sprint\nYou find Ily in the turbine room. She has been holding the regulator closed for three days. You carry her back to Rosewater.",
         "slot": {
           "version": 2,
           "region": 2,
@@ -653,8 +653,8 @@
             0
           ],
           "won": false,
-          "elapsed": 194.49999999998744,
-          "falls": 2
+          "elapsed": 190.19166666665802,
+          "falls": 0
         },
         "index": 14
       }
@@ -663,7 +663,7 @@
       "name": "Eye of the Tempest",
       "duration": 20.5,
       "observed": {
-        "text": "THE KEEPER’S LIE   /   EYE OF THE TEMPEST\nSIGNAL RECOVERED\n\nThe shields fall. Beneath them lies a brass plaque. The islands were built to share their power. The Crown has been taking it all.\n\nNEXT LEAD   /   ROSEWATER · MEET SORA AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   NINE VOICES   ·   J\nMeet Sora at the gate\nRosewater   /   307 m\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nROSEWATER\nTab Map   ◇ 1 / 45\n2 KM/H   ·   198 M\n◇ 306 m\nE Swing   C Air dash   Tab Map\nThe shields fall. Beneath them lies a brass plaque. The islands were built to share their power. The Crown has been taking it all.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -700,8 +700,8 @@
             0
           ],
           "won": false,
-          "elapsed": 214.95833333330216,
-          "falls": 2
+          "elapsed": 210.64999999997275,
+          "falls": 0
         },
         "index": 15
       }
@@ -710,7 +710,7 @@
       "name": "Ivory Causeway",
       "duration": 13.95,
       "observed": {
-        "text": "NINE VOICES   /   IVORY CAUSEWAY\nSIGNAL RECOVERED\n\nThe palace opens. Eight voices answer the first note. The ninth is a child humming in High Aurel.\n\nNEXT LEAD   /   HIGH AUREL · MEET MAE IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   NINE VOICES   ·   J\nMeet Mae in the market\nHigh Aurel   /   753 m   ·   Tab map\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nROSEWATER\nTab Map   ◇ 1 / 45\n4 KM/H   ·   195 M\n◇ 752 m\nW + E Hold to swing   Space Jump   Shift Sprint\nThe palace opens. Eight voices answer the first note. The ninth is a child humming in High Aurel.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -747,17 +747,17 @@
             0
           ],
           "won": false,
-          "elapsed": 228.86666666662285,
-          "falls": 2
+          "elapsed": 224.55833333329343,
+          "falls": 0
         },
         "index": 16
       }
     },
     {
       "name": "Gilded Ascent",
-      "duration": 15.75,
+      "duration": 15.85,
       "observed": {
-        "text": "NINE VOICES   /   GILDED ASCENT\nSIGNAL RECOVERED\n\nSunlight through the tower turns the stolen power into nine beams. Three are still trapped in glass.\n\nNEXT LEAD   /   STARFALL ABBEY · MEET NIMA IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   NINE VOICES   ·   J\nMeet Nima in the market\nStarfall Abbey   /   452 m   ·   Tab map\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nHIGH AUREL\nTab Map   ◇ 1 / 45\n3 KM/H   ·   202 M\n› 452 m\nE Swing   C Air dash   Tab Map\nSunlight through the tower turns the stolen power into nine beams. Three are still trapped in glass.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -794,17 +794,17 @@
             0
           ],
           "won": false,
-          "elapsed": 244.5749999999419,
-          "falls": 2
+          "elapsed": 240.3666666666124,
+          "falls": 0
         },
         "index": 17
       }
     },
     {
       "name": "Choir of Glass",
-      "duration": 17.35,
+      "duration": 17.45,
       "observed": {
-        "text": "NINE VOICES   /   CHOIR OF GLASS\nSIGNAL RECOVERED\n\nThe bells sing together. Beneath the noise you hear the admiral calling for help. His own guard has turned on him.\n\nNEXT LEAD   /   BLACKGLASS · MEET RANA IN THE MARKET\nRETURN TO THE NINE ISLES",
+        "text": "◆   NINE VOICES   ·   J\nMeet Rana in the market\nBlackglass   /   1404 m   ·   Tab map\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nSTARFALL ABBEY\nTab Map   ◇ 1 / 45\n4 KM/H   ·   196 M\n‹ 1403 m\nE Swing   C Air dash   Tab Map\nThe bells sing together. Beneath the noise you hear the admiral calling for help. His own guard has turned on him.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -841,8 +841,8 @@
             0
           ],
           "won": false,
-          "elapsed": 261.8833333332595,
-          "falls": 2
+          "elapsed": 257.7749999999299,
+          "falls": 0
         },
         "index": 18
       }
@@ -851,7 +851,7 @@
       "name": "Throne of Dawn",
       "duration": 20.75,
       "observed": {
-        "text": "NINE VOICES   /   THRONE OF DAWN\nSIGNAL RECOVERED\n\nThe admiral hands over the last fork. “I wanted one city that could never fall.” Outside, his city is falling with the rest.\n\nNEXT LEAD   /   HIGH AUREL · MEET IDRIS AT THE GATE\nRETURN TO THE NINE ISLES",
+        "text": "◆   NINE VOICES   ·   J\nMeet Idris at the gate\nHigh Aurel   /   551 m   ·   Tab map\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nBLACKGLASS\nTab Map   ◇ 1 / 45\n0 KM/H   ·   198 M\n‹ 550 m\nE Swing   C Air dash   Tab Map\nThe admiral hands over the last fork. “I wanted one city that could never fall.” Outside, his city is falling with the rest.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -888,8 +888,8 @@
             0
           ],
           "won": false,
-          "elapsed": 282.591666666574,
-          "falls": 2
+          "elapsed": 278.4833333332444,
+          "falls": 0
         },
         "index": 19
       }
@@ -898,7 +898,7 @@
       "name": "The Crown",
       "duration": 29.25,
       "observed": {
-        "text": "NINE VOICES   /   THE CROWN\nTHE ISLANDS RISE\n\nIly pulls the rope. Nine bells ring, one after another. The Leviathan unwinds and lifts the islands into the morning. For the first time in years the ferries leave without an escort.\n\nCREATED BY ADITYA ARORA · MUSIC BY SOUND · THREE.JS AND JOLT PHYSICS\nRETURN TO THE NINE ISLES",
+        "text": "LV 16   26 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nHIGH AUREL\nTab Map   ◇ 1 / 45\n10 KM/H   ·   207 M\n‹ 220 m\nE Swing   Q Dive   Space Glide\nIly pulls the rope. Nine bells ring, one after another. The Leviathan unwinds and lifts the islands into the morning. For the first time in years the ferries leave without an escort.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -941,8 +941,8 @@
             0
           ],
           "won": true,
-          "elapsed": 306.84999999988526,
-          "falls": 2
+          "elapsed": 302.74166666655566,
+          "falls": 0
         },
         "index": 20
       }

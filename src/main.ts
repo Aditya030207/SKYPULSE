@@ -8,13 +8,12 @@ import {
   compass,
 } from "./realm/interface";
 import { journal } from "./realm/journal";
-import { pages, chapterTitle, questLabel } from "./realm/story";
+
 import "./ui/style.css";
 import { World } from "./art/world";
 import { keys, dt, clamp } from "./game/movement";
-import { Game, clock } from "./game/game";
+
 import {
-  type Save,
   regions,
   preferences,
   abilities,
@@ -33,7 +32,6 @@ const menu = document.querySelector<HTMLElement>("#menu")!,
   audio = new Mix(o),
   k = keys();
 let world: World,
-  game: Game,
   screen = "home",
   binding = "",
   muted = read("muted") === "true",
@@ -52,45 +50,8 @@ const setOptions = () => {
   audio.update();
 };
 let realm: RealmView | undefined;
-// Keep the same world and pilot alive while an expedition owns the renderer.
-// The old slot remains untouched. The embedded route is part of the realm save.
-let expedition: RealmView | undefined;
-let originalPilot: World["hero"] | undefined;
 function save() {
-  (realm ?? expedition)?.g.save();
-}
-function embark() {
-  if (!realm || !pages[realm.g.data.story.index]) return;
-  const b = realm.g.data.story;
-  if (!b.away && !(realm.g.mission?.close && realm.g.mission.kind === "depart"))
-    return;
-  b.away = b.tracking = b.taken = true;
-  expedition = realm;
-  realm = undefined;
-  originalPilot = world.hero;
-  world.scene.remove(originalPilot.scene);
-  world.hero = expedition.heroes[expedition.g.data.hero];
-  world.hero.scene.visible = true;
-  world.scene.add(world.hero.scene);
-  launch(b.route);
-}
-function returnToCity() {
-  if (!expedition || !originalPilot) return;
-  save();
-  game.dispose();
-  realm = expedition;
-  expedition = undefined;
-  realm.scene.add(world.hero.scene);
-  world.hero = originalPilot;
-  world.scene.add(world.hero.scene);
-  originalPilot = undefined;
-  realm.snap = true;
-  k.yaw = realm.g.r.facing;
-  k.pitch = -0.14;
-  realm.g.ttl = 0;
-  realm.g.dialogue = 0;
-  realm.g.locals();
-  resume();
+  realm?.g.save();
 }
 const labels: Record<string, string> = {
   power: "Pulse ability",
@@ -164,7 +125,7 @@ function page(id: string) {
   audio.realm = undefined;
   audio.active = false;
   audio.update();
-  if (realm && ["offer", "depart", "journal"].includes(id)) {
+  if (realm && ["offer", "journal"].includes(id)) {
     menu.innerHTML = journal(realm.g, id);
     return;
   }
@@ -199,26 +160,7 @@ function page(id: string) {
     back = "back",
     note = "SKYPULSE &nbsp; / &nbsp; BEYOND THE STORM",
     wide = false;
-  if (id === "pause") {
-    submenu = "pause";
-    title = "Paused";
-    note = "Expedition · " + game.route.name;
-    body =
-      `<p><strong>${game.route.focus}</strong> · ${game.route.brief}</p>` +
-      "<nav>" +
-      action("resume", "Resume", "play", true) +
-      action(
-        "retry",
-        game.trial >= 0 ? "Leave trial" : "Restart checkpoint",
-        "restart",
-      ) +
-      action("gear", "Equipment", "bolt") +
-      action("controls", "Controls", "controls") +
-      action("settings", "Settings", "gear") +
-      action("returnCity", "Return to city", "back") +
-      "</nav>";
-    back = "";
-  } else if (id === "credits") {
+  if (id === "credits") {
     title = "Credits";
     body =
       "<h3>Created by Aditya Arora</h3><p>Original game and world design with AI-assisted development. Runners, the campaign city and machines built in Blender. Pilot and resident faces use adapted CC0 MakeHuman geometry and textures. Open World cities rendered with Three.js. Traversal inspiration from Swingverse by Thompson Labs. Game powered by Three.js and Jolt Physics.</p><p>Key art and cloud panorama created with OpenAI image generation. Original instrumental music and ambience created with Sound.</p><p>Orbitron, Barlow and Barlow Condensed under the SIL Open Font License.</p>";
@@ -226,7 +168,7 @@ function page(id: string) {
     title = "Controls";
     wide = true;
     body =
-      '<p>Move the mouse to look and aim. In Open World, hold Grapple to swing and release to launch. Run into a wall to climb. Use Pulse to dive, Equipment for the map and I for the Armory. Press J for your story journal. In expeditions, tap Grapple to latch or release. Click a binding to change it.</p><div class="grid">' +
+      '<p>Move the mouse to look and aim. In Open World, hold Grapple to swing and release to launch. Run into a wall to climb. Use Pulse to dive, Equipment for the map and I for the Armory. Press J for your story journal. On skyways, tap Grapple to latch or release. Click a binding to change it.</p><div class="grid">' +
       Object.entries(o.bindings)
         .map(([a, b]) =>
           chip(
@@ -265,7 +207,8 @@ function page(id: string) {
         .join("") +
       "</div>";
   } else if (id === "gear") {
-    const s = game.s;
+    const game = realm!.g.route!,
+      s = game.s;
     wide = true;
     note = s.shards + " FRAGMENTS  /  " + regions[s.region];
     title = "Equipment";
@@ -288,80 +231,28 @@ function page(id: string) {
         "</div>";
     body += small("skin", "Armor  /  " + ["Armory", "Ember", "Lagoon"][s.skin]);
     back = "resume";
-  } else if (id === "clear" || id === "ending" || id === "result") {
-    const s = game.s;
-    note = game.route.name + " &nbsp; / &nbsp; " + clock(s.elapsed);
-    if (id === "result") {
-      title =
-        (game.trial < 12 ? "Gold" : game.trial < 20 ? "Silver" : "Bronze") +
-        " · " +
-        clock(game.trial);
-      body =
-        "<p>Personal best &nbsp; " +
-        clock(s.bests[game.key]) +
-        "</p>" +
-        action("trial", "Run again", "restart", true) +
-        action("retry", "Return to story", "back");
-    } else {
-      const g = expedition!.g;
-      const index = game.index;
-      title = id === "ending" ? "The islands rise" : "Signal recovered";
-      note = chapterTitle(g.data.story) + " &nbsp; / &nbsp; " + game.route.name;
-      // Advance exactly once. Keep the ending visible until the player returns.
-      g.complete();
-      body =
-        "<p>" +
-        pages[index].discovery +
-        "</p>" +
-        (id === "ending"
-          ? "<h3>Created by Aditya Arora · Music by Sound · Three.js and Jolt Physics</h3>"
-          : "<h3>Next lead &nbsp; / &nbsp; " + questLabel(g) + "</h3>") +
-        action("returnCity", "Return to the Nine Isles", "back", true);
-    }
-    back = "";
   }
   menu.innerHTML = `<section class="panel ${wide ? "wide" : ""}"><div class="label">${note}</div><h1>${title}</h1>${body}${back ? '<div class="bottom">' + small(back, icon("back") + " Back") + '<span class="label">ESC</span></div>' : ""}</section>`;
 }
 function resume() {
-  if (!realm && (screen === "settings" || world.settings.quality !== quality))
-    world.load(game);
-  quality = o.quality;
   screen = "play";
   menu.hidden = true;
   overlay.hidden = false;
   reset();
   prev = performance.now();
   acc = 0;
-  audio.track = realm
-    ? "flight"
-    : ["flight", "forge", "storm", "home"][game.s.region];
+  audio.track = "flight";
   audio.realm = realm?.g;
   audio.active = true;
   audio.update();
   capture();
-}
-let quality = o.quality;
-function launch(s: Save) {
-  game = new Game(s, save, (name, p) => {
-    audio.play(name, p);
-    if (!["step", "warn", "miss", "empty", "jet"].includes(name))
-      world.emit(name, p);
-  });
-  game.fight.profile = expedition!.g.data.profile;
-  game.r.hp = health(game.fight.profile);
-  world.load(game);
-  quality = o.quality;
-  k.yaw = 0;
-  k.pitch = -0.144;
-  game.r.facing = 0;
-  save();
-  resume();
 }
 async function openKingdom(track: boolean) {
   page("loading");
   menu.innerHTML = '<div class="load">OPENING THE NINE ISLES…</div>';
   await new Promise((resolve) => setTimeout(resolve, 35));
   try {
+    await machines;
     const view = new RealmView(
       new Journey((name, p) => audio.play(name, p)),
       world,
@@ -375,6 +266,7 @@ async function openKingdom(track: boolean) {
     page("choose");
   } catch (error) {
     console.error(error);
+    if (!world.models) machines = world.loadMachines();
     realm?.g.r.physics.dispose();
     realm?.dispose();
     realm = undefined;
@@ -393,13 +285,17 @@ function go(id: string) {
     void openKingdom(cmd === "kingdom");
     return;
   }
-  if (cmd === "returnCity") {
-    returnToCity();
-    return;
-  }
-  if (realm) {
+  if (realm && cmd !== "key" && cmd !== "default") {
     const g = realm.g,
       book = g.data.story;
+    if (cmd === "settings" || cmd === "controls") {
+      page(cmd);
+      return;
+    }
+    if (cmd === "back" && (screen === "settings" || screen === "controls")) {
+      page("pause");
+      return;
+    }
     if (cmd === "journal") {
       page("journal");
       return;
@@ -420,19 +316,39 @@ function go(id: string) {
     }
     if (cmd === "toggleQuest") {
       book.tracking = !book.tracking;
+      if (!book.tracking) g.leavePath();
       g.ttl = 0;
       g.save();
       resume();
       return;
     }
-    if (
-      cmd === "embark" ||
-      (cmd === "roam" && screen === "choose" && book.away && book.tracking)
-    ) {
-      embark();
+    if (cmd === "roam" && screen === "choose" && book.away && book.tracking) {
+      g.restoreCheckpoint();
+      realm.snap = true;
+      k.pitch = -0.144;
+      k.yaw = 0;
+    }
+    if (cmd === "gear") {
+      page("gear");
       return;
     }
-
+    if (cmd === "retry" && g.route) {
+      g.route.trial = -1;
+      g.route.respawn();
+      k.yaw = 0;
+      k.pitch = -0.144;
+      resume();
+      return;
+    }
+    if (screen === "gear" && ["ability", "skin", "buy"].includes(cmd)) {
+      const s = book.route;
+      if (cmd === "buy") buy(s, i);
+      if (cmd === "ability" && i <= s.reach) s.ability = i;
+      if (cmd === "skin") s.skin = (s.skin + 1) % 3;
+      save();
+      page("gear");
+      return;
+    }
     if (cmd === "leave" || cmd === "home") {
       g.save();
       g.r.physics.dispose();
@@ -506,15 +422,6 @@ function go(id: string) {
     o.master = muted ? 0 : volume;
     setOptions();
     page("home");
-  } else if (cmd === "retry" || cmd === "trial") {
-    game.state = "play";
-    game.trial = -1;
-    game.finale = 0;
-    game.respawn();
-    k.yaw = 0;
-    k.pitch = -0.15;
-    resume();
-    if (cmd === "trial") k.hit.add("trial");
   } else if (cmd === "key") {
     page("controls");
     binding = param;
@@ -524,13 +431,6 @@ function go(id: string) {
     o.bindings = { ...defaults };
     setOptions();
     page("controls");
-  } else if (cmd === "ability" || cmd === "buy" || cmd === "skin") {
-    const s = game.s;
-    if (cmd === "buy") buy(s, i);
-    if (cmd === "ability" && i <= s.reach) s.ability = i;
-    if (cmd === "skin") s.skin = (s.skin + 1) % 3;
-    save();
-    page("gear");
   } else if (cmd === "back") {
     if (screen === "pause" || screen === "gear") resume();
     else page(submenu);
@@ -548,6 +448,7 @@ menu.oninput = (e) => {
     Object.assign(o, {
       [key]: el.type === "checkbox" ? el.checked : Number(el.value),
     });
+    if (key === "quality") world.resize();
     if (key === "master") {
       muted = !o.master;
       volume = o.master || 0.8;
@@ -577,7 +478,7 @@ function input(code: string, down: boolean) {
   }
   if (screen === "loading") return;
   if (down && code === "Escape") {
-    if (["journal", "offer", "depart"].includes(screen)) {
+    if (["journal", "offer"].includes(screen)) {
       resume();
       return;
     }
@@ -593,10 +494,10 @@ function input(code: string, down: boolean) {
   if (
     realm &&
     down &&
-    (screen === "offer" || screen === "depart") &&
+    screen === "offer" &&
     (act === "use" || code === "Enter")
   ) {
-    go(screen === "offer" ? "accept" : "embark");
+    go("accept");
     return;
   }
   if (realm && down && act === "KeyJ") {
@@ -610,7 +511,9 @@ function input(code: string, down: boolean) {
     return;
   }
   if (realm && down && (act === "gear" || act === "KeyM")) {
-    if (screen === "play" || screen === "forge") page("pause");
+    if (screen === "gear") resume();
+    else if (screen === "play" && realm.g.onPath) page("gear");
+    else if (screen === "play" || screen === "forge") page("pause");
     else if (screen === "pause") resume();
     return;
   }
@@ -738,7 +641,7 @@ function frame(now: number) {
         1.05,
       );
       if (realm) realm.g.tick(k, o.reduced);
-      else game.tick(k);
+
       k.hit.clear();
       acc -= dt;
       if (realm?.g.prompt) {
@@ -752,7 +655,12 @@ function frame(now: number) {
     if (realm) {
       realm.draw(k, t, acc / dt);
       if (now - uiTime > 65) {
-        overlay.innerHTML = compass(realm, k);
+        const run = realm.g.route;
+        overlay.innerHTML =
+          run && !realm.g.current
+            ? hud(run, k, world, realm.camera)
+            : compass(realm, k);
+        audio.track = run?.phase && !run.finale ? "leviathan" : "flight";
         uiTime = now;
         audio.yaw = k.yaw;
         audio.pos.copy(realm.g.r.p);
@@ -762,36 +670,16 @@ function frame(now: number) {
       requestAnimationFrame(frame);
       return;
     }
-    world.frame(game, k, t, acc / dt);
-    if (
-      game.s.region === 3 &&
-      game.phase > 0 &&
-      !game.finale &&
-      audio.track !== "leviathan"
-    ) {
-      audio.track = "leviathan";
-      audio.update();
-    }
-    if (game.finale && audio.track !== "home") {
-      audio.track = "home";
-      audio.update();
-    }
-    if (now - uiTime > 25) {
-      overlay.innerHTML = hud(game, k, world);
-      uiTime = now;
-      audio.yaw = k.yaw;
-      audio.pos.copy(game.r.p);
-      audio.wind = game.r.speed * 0.46;
-      audio.update();
-    }
-    if (game.state !== "play") page(game.state);
   }
   requestAnimationFrame(frame);
 }
+let machines: Promise<void>;
 try {
   world = new World(o);
-  await world.init();
   page("home");
+  machines = world.loadMachines();
+  machines.catch(() => {});
+  if (menu.dataset.intent) go(menu.dataset.intent);
   requestAnimationFrame(frame);
 } catch (err) {
   menu.innerHTML =

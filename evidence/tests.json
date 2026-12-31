@@ -1,5 +1,5 @@
 {
-  "passed": 137,
+  "passed": 139,
   "failed": 0,
   "tests": [
     {
@@ -548,6 +548,14 @@
     },
     {
       "name": "supports six local jobs in each city with one payout per trade, across reloads",
+      "result": "passed"
+    },
+    {
+      "name": "can leave a skyway on foot and fly back to the saved checkpoint in one world",
+      "result": "passed"
+    },
+    {
+      "name": "resumes a moving ship without a position or velocity spike after time in town",
       "result": "passed"
     }
   ]

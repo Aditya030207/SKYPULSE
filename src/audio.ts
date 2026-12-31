@@ -37,44 +37,41 @@ export class Mix {
   constructor(public o: typeof options) {}
   async start() {
     if (!this.ctx) {
-      const c = (this.ctx = new AudioContext());
-      for (const name of [
-        "home",
-        "flight",
-        "wind",
-        "storm",
-        "forge",
-        "leviathan",
-        "arc",
-        "blade",
-        "burst",
-      ]) {
-        fetch("./assets/" + name + ".mp3")
-          .then((r) => r.arrayBuffer())
-          .then((data) => c.decodeAudioData(data))
-          .then((buffer) => {
-            if (["arc", "blade", "burst"].includes(name)) {
-              this.buffers.set(name, buffer);
-              return;
-            }
-            const src = c.createBufferSource(),
-              gain = c.createGain();
-            src.buffer = buffer;
-            src.loop = true;
-            src.connect(gain).connect(c.destination);
-            gain.gain.value = 0;
-            src.start();
-            this.channels.set(name, gain);
-            this.update();
-          })
-          .catch(() => console.warn("Unavailable track", name));
-      }
+      this.ctx = new AudioContext();
+      for (const effect of ["arc", "blade", "burst"]) this.load(effect);
+      this.update();
     }
     if (this.ctx.state === "suspended") await this.ctx.resume();
+  }
+  private pending = new Set<string>();
+  private load(name: string) {
+    const c = this.ctx;
+    if (!c || this.pending.has(name)) return;
+    this.pending.add(name);
+    fetch("./assets/" + name + ".mp3")
+      .then((r) => r.arrayBuffer())
+      .then((data) => c.decodeAudioData(data))
+      .then((buffer) => {
+        if (["arc", "blade", "burst"].includes(name)) {
+          this.buffers.set(name, buffer);
+          return;
+        }
+        const src = c.createBufferSource(),
+          gain = c.createGain();
+        src.buffer = buffer;
+        src.loop = true;
+        src.connect(gain).connect(c.destination);
+        gain.gain.value = 0;
+        src.start();
+        this.channels.set(name, gain);
+        this.update();
+      })
+      .catch(() => console.warn("Unavailable track", name));
   }
   update() {
     const { o, ctx } = this;
     if (!ctx) return;
+    if (o.master * o.music > 0) this.load(this.track);
     const city = this.active ? this.realm : undefined;
     if (city) this.traversal ??= new TraversalAudio(ctx);
     this.traversal?.update(

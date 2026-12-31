@@ -1,3 +1,4 @@
+import { aerial } from "./aerial";
 import { wayfinder } from "./beacon";
 import { wake } from "./wake";
 import { REALISM_CONFIG as cfg } from "../realism";
@@ -49,6 +50,7 @@ export class RealmView {
       opacity: 0.88,
     }),
   );
+  aerial: ReturnType<typeof aerial>;
   city: ReturnType<typeof capital>;
   residents!: ReturnType<typeof cast>;
   effects: ReturnType<typeof combatView>;
@@ -85,6 +87,7 @@ export class RealmView {
     const edge = this.rim;
     edge.position.set(-0.5, 0.44, 1);
     scene.add(edge);
+    this.aerial = aerial(g, world, scene);
     this.city = capital(g.map, scene);
 
     this.effects = combatView(g, world, scene);
@@ -420,6 +423,7 @@ export class RealmView {
         );
       c.lookAt(origin);
     }
+    this.aerial(c.position);
     this.effects(preview, c.position);
     h.scene.visible = !pinned && clear > 0.85;
     this.city.clearSightline(p, c.position);
