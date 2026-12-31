@@ -501,11 +501,19 @@ kbd {
   border-radius: 50%;
   box-shadow: 0 0 3px #002548aa;
 }
+.aim > i {
+  position: absolute;
+  inset: -0.51rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--beam) var(--charge), #051b2f80 0);
+  mask: radial-gradient(closest-side, transparent 83%, black 87%);
+  filter: drop-shadow(0 1px 1px #142439);
+}
 .aim:after {
   content: "";
   position: absolute;
   inset: 40%;
-  background: white;
+  background: var(--beam, white);
   box-shadow: 0 0 3px black;
   border-radius: 50%;
 }

@@ -270,6 +270,7 @@ export class Game {
       return;
     }
     if (this.death > 0) {
+      r.prev.copy(r.p);
       if ((this.death -= dt) <= 0) {
         this.respawn();
         k.yaw = 0;
@@ -279,6 +280,7 @@ export class Game {
       return;
     }
     if (fight.freeze > 0) {
+      r.prev.copy(r.p);
       fight.freeze -= dt;
       return;
     }

@@ -100,6 +100,21 @@ export function performanceLayer(scene: Object3D, j: Rig) {
   const guard = ["armL", "armR", "foreL", "foreR", "hips", "chest"].map(
     (key) => ({ node: j[key], last: new Quaternion() }),
   );
+  const stable = [
+    "hips",
+    "chest",
+    "head",
+    "armL",
+    "armR",
+    "foreL",
+    "foreR",
+  ].map((key) => ({
+    node: j[key],
+    last: new Quaternion(),
+    arm: /arm|fore/.test(key),
+  }));
+  const waistHistory = new V();
+  let fresh = true;
   const saved = Object.entries(j)
     .filter(([name]) =>
       /^(hips|chest|head|blade|(?:thigh|shin|foot|arm|fore)[LR])$/.test(name),
@@ -122,6 +137,7 @@ export function performanceLayer(scene: Object3D, j: Rig) {
     grounded = false;
   function reset() {
     trip = -1;
+    fresh = true;
     phase = lean = unwind = 0;
     grounded = false;
     mode = "";
@@ -420,7 +436,7 @@ export function performanceLayer(scene: Object3D, j: Rig) {
           -shoulder * w,
           -bodyTilt * a.headBalance,
         );
-        if (on(1) && !fight.focus && !fight.shot) {
+        if (on(1) && !fight.focus && !fight.aiming) {
           for (const [i, s] of sideNames.entries()) {
             const u = cycle(phase + i * 0.5);
             j["arm" + s].rotation.set(
@@ -475,6 +491,47 @@ export function performanceLayer(scene: Object3D, j: Rig) {
       )
         transitions.apply(j, state, dt);
       else transitions.reset();
+      // Filter the final pose, before solving the planted feet. Never filter
+      // physics, contacts or the grip while it has a rope attached.
+      const soften =
+        !fresh &&
+        !g.roll &&
+        !g.death &&
+        !r.rope &&
+        state !== "vault" &&
+        state !== "wall" &&
+        state !== "strike" &&
+        state !== "guard" &&
+        state !== "jump";
+      if (soften && state !== "land") {
+        const step = waistHistory.distanceTo(j.hips.position);
+        j.hips.position.lerp(
+          waistHistory,
+          1 -
+            Math.min(
+              1 - Math.exp(-a.waistResponse * dt),
+              (a.waistSpeed * dt) / Math.max(1e-6, step),
+            ),
+        );
+      }
+      waistHistory.copy(j.hips.position);
+      for (const { node, last, arm } of stable) {
+        if (soften) {
+          const factor =
+            1 - Math.exp(-(arm ? a.armResponse : a.torsoResponse) * dt);
+          const angle = last.angleTo(node.quaternion);
+          node.quaternion.copy(
+            last.slerp(
+              node.quaternion,
+              arm
+                ? Math.min(factor, (a.armSpeed * dt) / Math.max(angle, 1e-6))
+                : factor,
+            ),
+          );
+        }
+        last.copy(node.quaternion);
+      }
+      fresh = false;
       for (const { node, last } of guard) {
         if (state === "strike" || state === "guard")
           node.quaternion.copy(

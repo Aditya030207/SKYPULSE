@@ -64,7 +64,11 @@ export const spreadAngles = [-0.21, 0, 0.21];
 export function blastRadius(m: Enemy) {
   return m.kind === "Core" ? 5 : m.species === "Shard drake" ? 4.7 : 3.8;
 }
+const arsenal = REALISM_CONFIG.arsenal;
 export interface Bolt {
+  weapon?: number;
+  target?: Enemy;
+  pierced?: Enemy[];
   p: V;
   v: V;
   damage: number;
@@ -87,6 +91,9 @@ export class Combat {
     this.zones = [];
     this.impacts = [];
     this.bolts = [];
+    this.sparks = [];
+    this.aimTime = 0;
+    this.shotAge = Infinity;
   }
   get framing() {
     const m = this.focus;
@@ -123,6 +130,17 @@ export class Combat {
     r.v.addScaledVector(normal, -Math.min(0, r.v.dot(normal)));
   }
   shot = 0;
+  aimTime = 0;
+  shotAge = Infinity;
+  lastWeapon = 0;
+  get aiming() {
+    return this.aimTime > 0 || this.shot > 0;
+  }
+  sparks: { p: V; weapon: number; age: number }[] = [];
+  private spark(b: Bolt) {
+    if (!b.bad)
+      this.sparks.push({ p: b.p.clone(), weapon: b.weapon ?? 0, age: 0 });
+  }
   confirm = 0;
   focus?: Enemy;
   private lostSight = 0;
@@ -311,8 +329,19 @@ export class Combat {
     this.zones.push({ p: p.clone(), damage, r, t: 1.45 });
     this.r.fx("warn", p);
   }
-  fire(p: V, dir: V, damage: number, bad: boolean) {
+  fire(
+    p: V,
+    dir: V,
+    damage: number,
+    bad: boolean,
+    target?: Enemy,
+    sound = true,
+  ) {
+    const weapon = bad ? undefined : (this.profile?.weapon ?? 0);
     this.bolts.push({
+      weapon,
+      target: weapon === 3 ? target : undefined,
+      pierced: weapon === 2 ? [] : undefined,
       p: p.clone(),
       v: dir
         .normalize()
@@ -321,9 +350,14 @@ export class Combat {
       bad,
       time: bad ? 3 : 0.8,
     });
-    this.r.fx(bad ? "enemy" : "fire", p);
+    if (sound) this.r.fx(bad ? "enemy" : "fire", p);
   }
   tick(k: Keys) {
+    this.shotAge += dt;
+    this.aimTime = Math.max(0, this.aimTime - dt);
+    for (const s of this.sparks) s.age += dt;
+    if (this.sparks.length)
+      this.sparks = this.sparks.filter((s) => s.age < arsenal.sparkTime);
     for (const m of this.map.mobs) {
       m.impactAge += dt;
       if (
@@ -354,7 +388,7 @@ export class Combat {
       this[key] = Math.max(0, this[key] - dt);
     if (!this.life) this.anchor = undefined;
     if (
-      (this.focus || down.has("shoot") || this.slash > 0) &&
+      (this.focus || down.has("shoot") || this.aiming || this.slash > 0) &&
       !r.rope &&
       r.dash < 0.33
     )
@@ -391,18 +425,49 @@ export class Combat {
       const id = this.profile?.weapon ?? 0,
         weapon = weapons[id];
       this.shot = weapon.gap;
+      this.shotAge = 0;
+      this.lastWeapon = id;
+      this.aimTime = weapon.gap + arsenal.aimHold;
       r.facing = k.yaw;
       const target = this.nearest(k);
-      const direction = target ? target.p.clone().sub(c) : dir.clone();
-      for (const angle of id === 1 ? [-0.16, 0, 0.16] : [0]) {
-        this.fire(
-          c.clone().add(new V(0, 0.17, 0)),
-          angle
-            ? direction.clone().applyAxisAngle(new V(0, 1, 0), angle)
-            : direction,
-          light(r.skills.includes("Barrel") ? 30 : weapon.damage, this.profile),
-          false,
-        );
+      const muzzle = c.clone().add(new V(0, 0.17, 0));
+      const direction = target
+        ? target.p.clone().sub(muzzle).normalize()
+        : dir.clone();
+      const used = new Set([target]);
+      const damage = light(
+        weapon.damage *
+          (r.skills.includes("Barrel") ? arsenal.barrelMultiplier : 1),
+        this.profile,
+      );
+      for (const angle of id === 1
+        ? [0, -arsenal.fanAngle, arsenal.fanAngle]
+        : [0]) {
+        const ray = direction.clone().applyAxisAngle(new V(0, 1, 0), angle);
+        if (angle) {
+          // Each outer ray may catch a different nearby enemy within its own cone.
+          let best = Math.cos(arsenal.fanAssist),
+            pick: Enemy | undefined;
+          for (const m of this.enemies) {
+            if (used.has(m)) continue;
+            const delta = m.p.clone().sub(muzzle),
+              distance = delta.length(),
+              score = delta.normalize().dot(ray);
+            if (
+              score > best &&
+              distance < weapon.speed * 0.8 &&
+              r.physics.clearance(muzzle, m.p) >= distance - 0.01
+            ) {
+              pick = m;
+              best = score;
+            }
+          }
+          if (pick) {
+            used.add(pick);
+            ray.subVectors(pick.p, muzzle);
+          }
+        }
+        this.fire(muzzle, ray, damage, false, target, !angle);
       }
     }
     if (
@@ -440,24 +505,70 @@ export class Combat {
     for (const m of this.enemies) if (!m.shield) this.ai(m);
     for (const b of this.bolts) {
       b.time -= dt;
-      const old = b.p.clone();
-      b.p.addScaledVector(b.v, dt);
-      if (this.r.physics.clearance(old, b.p) < old.distanceTo(b.p) - 0.001) {
-        b.time = 0;
-        continue;
+      const old = b.p.clone(),
+        target = b.target;
+      if (target && target.active && target.hp > 0) {
+        const delta = target.p.clone().sub(old),
+          dist = delta.length(),
+          speed = b.v.length();
+        if (
+          delta.normalize().dot(b.v) > speed * arsenal.guidanceCone &&
+          r.physics.clearance(old, target.p) >= dist - 0.01
+        )
+          b.v
+            .lerp(
+              delta.multiplyScalar(speed),
+              1 - Math.exp(-arsenal.guidance * dt),
+            )
+            .setLength(speed);
+        else b.target = undefined;
       }
+      b.p.addScaledVector(b.v, dt);
+      const length = old.distanceTo(b.p),
+        clear = r.physics.clearance(old, b.p);
+      const wall = clear < length - 0.001;
+      if (wall) b.p.lerpVectors(old, b.p, clear / length);
       if (b.bad) {
-        if (b.p.distanceTo(c) < 0.97) {
+        if (!wall && b.p.distanceTo(c) < 0.97) {
           this.damage(b.damage, old.sub(b.v));
           b.time = 0;
         }
-      } else
-        for (const m of this.enemies)
-          if (m.p.distanceTo(b.p) < m.radius + 0.38) {
-            this.hit(m, b.damage, false, b.v);
+      } else {
+        // Test the segment in travel order. Never pierce scenery or hit a
+        // second time while the previous target still encloses the bolt.
+        const dir = b.v.clone().normalize();
+        const hits = [];
+        for (const m of this.enemies) {
+          if (b.pierced?.includes(m)) continue;
+          const delta = m.p.clone().sub(old),
+            along = delta.dot(dir),
+            radius = m.radius + 0.38;
+          const disc = radius * radius - delta.lengthSq() + along * along;
+          if (disc < 0 || along + Math.sqrt(disc) < 0) continue;
+          const d = Math.max(0, along - Math.sqrt(disc));
+          if (d <= clear && (!wall || along <= clear)) hits.push({ m, d });
+        }
+        for (const { m, d } of hits.sort((a, b) => a.d - b.d)) {
+          const end = b.p.clone();
+          b.p.copy(old).addScaledVector(dir, d);
+          this.hit(m, b.damage, false, b.v);
+          this.spark(b);
+          b.pierced?.push(m);
+          if (
+            !b.pierced ||
+            m.shield ||
+            b.pierced.length >= arsenal.lanceTargets
+          ) {
             b.time = 0;
             break;
           }
+          b.p.copy(end);
+        }
+      }
+      if (wall && b.time > 0) {
+        this.spark(b);
+        b.time = 0;
+      }
     }
     this.bolts = this.bolts.filter((b) => b.time > 0);
     for (const z of this.impacts) z.t -= dt;

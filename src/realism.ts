@@ -165,6 +165,11 @@ export const REALISM_CONFIG = {
   },
   // Switches 1–15 follow the animation brief in order. Index 0 is unused.
   animation: {
+    torsoResponse: 25,
+    armResponse: 28,
+    armSpeed: 12,
+    waistSpeed: 1.35,
+    waistResponse: 26,
     // gait, foot lock, twist, cloth, bend, sprint, leap, hang, recover,
     // vault, wall, hands, transitions, strike, active fall
     enabled: [
@@ -412,7 +417,32 @@ export const REALISM_CONFIG = {
     grain: 0.016,
     grainRate: 24,
   },
+  arsenal: {
+    barrelMultiplier: 1.5,
+    fanAngle: 0.16,
+    fanAssist: 0.13,
+    lanceTargets: 3,
+    guidance: 5,
+    guidanceCone: 0.8,
+    aimHold: 0.14,
+    flashTime: 0.085,
+    sparkTime: 0.17,
+    kick: [0.1, 0.16, 0.28, 0.055],
+    length: [0.53, 0.55, 0.91, 0.62],
+    tones: [
+      [764, 84, 0.18],
+      [1060, 370, 0.24],
+      [312, 43, 0.34],
+      [1240, 495, 0.09],
+    ],
+    tracer: [2.3, 1.75, 4.4, 1.48],
+  },
   camera: {
+    hideDistance: 0.85,
+    revealDistance: 1.14,
+    pinDistance: 1.24,
+    unpinDistance: 1.58,
+    obstructionRecovery: 8,
     fovScale: 0.36,
     maxFovBoost: 23,
     fovResponse: 5,

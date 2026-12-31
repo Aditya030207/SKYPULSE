@@ -802,9 +802,9 @@
     },
     {
       "name": "Choir of Glass",
-      "duration": 17.45,
+      "duration": 17.4,
       "observed": {
-        "text": "◆   NINE VOICES   ·   J\nMeet Rana in the market\nBlackglass   /   1404 m   ·   Tab map\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nSTARFALL ABBEY\nTab Map   ◇ 1 / 45\n4 KM/H   ·   196 M\n‹ 1403 m\nE Swing   C Air dash   Tab Map\nThe bells sing together. Beneath the noise you hear the admiral calling for help. His own guard has turned on him.",
+        "text": "◆   NINE VOICES   ·   J\nMeet Rana in the market\nBlackglass   /   1404 m   ·   Tab map\nLV 16   100 / 100 HP\nRaycaster · Kestrel\nMAX LV · Dash ready\n+30 PTS   I Armory\n▲\nSTARFALL ABBEY\nTab Map   ◇ 1 / 45\n11 KM/H   ·   196 M\n‹ 1403 m\nE Swing   C Air dash   Tab Map\nThe bells sing together. Beneath the noise you hear the admiral calling for help. His own guard has turned on him.",
         "slot": {
           "version": 2,
           "region": 3,
@@ -841,7 +841,7 @@
             0
           ],
           "won": false,
-          "elapsed": 257.7749999999299,
+          "elapsed": 257.72499999992993,
           "falls": 0
         },
         "index": 18
@@ -888,7 +888,7 @@
             0
           ],
           "won": false,
-          "elapsed": 278.4833333332444,
+          "elapsed": 278.43333333324443,
           "falls": 0
         },
         "index": 19
@@ -941,7 +941,7 @@
             0
           ],
           "won": true,
-          "elapsed": 302.74166666655566,
+          "elapsed": 302.6916666665557,
           "falls": 0
         },
         "index": 20

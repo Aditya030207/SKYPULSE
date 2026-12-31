@@ -1,5 +1,5 @@
 {
-  "passed": 139,
+  "passed": 147,
   "failed": 0,
   "tests": [
     {
@@ -556,6 +556,38 @@
     },
     {
       "name": "resumes a moving ship without a position or velocity spike after time in town",
+      "result": "passed"
+    },
+    {
+      "name": "Barrel improves every light weapon without replacing its base damage",
+      "result": "passed"
+    },
+    {
+      "name": "Prism Fan assigns three different targets and keeps its color through a gear swap",
+      "result": "passed"
+    },
+    {
+      "name": "Sun Lance pierces in range order and hits each body only once",
+      "result": "passed"
+    },
+    {
+      "name": "Starweaver leads a moving enemy and releases it after death",
+      "result": "passed"
+    },
+    {
+      "name": "holding aim after a shot prevents a sideways snap when stopping",
+      "result": "passed"
+    },
+    {
+      "name": "hitstop keeps both interpolation endpoints on the same frame",
+      "result": "passed"
+    },
+    {
+      "name": "stops a lance at a shield, preserving enemies behind it",
+      "result": "passed"
+    },
+    {
+      "name": "clips a lance at solid cover before the next enemy",
       "result": "passed"
     }
   ]

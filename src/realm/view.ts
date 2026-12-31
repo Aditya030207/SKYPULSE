@@ -57,6 +57,9 @@ export class RealmView {
   heroes: Awaited<ReturnType<typeof character>>[] = [];
   focus = new V();
   boom = 4.3;
+  private lensDistance = 0;
+  private pinned = false;
+  private obscured = false;
   framing = 0;
   snap = true;
   relics: T.Group[] = [];
@@ -391,7 +394,7 @@ export class RealmView {
       1.1,
     );
     const direction = aim({ ...k, pitch });
-    const shoulder = r.chest,
+    const shoulder = r.chest.sub(r.p).add(p),
       across = this.focus.clone().sub(shoulder);
     const gap = r.physics.clearance(shoulder, this.focus);
     const origin =
@@ -404,8 +407,17 @@ export class RealmView {
     const clear = r.physics.clearance(origin, end);
     // The shop fronts extend beyond the Jolt walls. When backing into one
     // during a dash, raise the lens and look out from the runner's side.
-    const pinned = g.fight.focus && clear < 1.24;
+    // Enter cover immediately, but require extra clearance before returning.
+    // Sample both ends of the sightline at the same interpolated instant.
+    this.pinned =
+      !!g.fight.focus &&
+      clear < (this.pinned && !this.snap ? C.unpinDistance : C.pinDistance);
+    this.obscured =
+      this.pinned ||
+      clear < (this.obscured && !this.snap ? C.revealDistance : C.hideDistance);
+    const pinned = this.pinned;
     if (pinned) {
+      this.lensDistance = 0;
       c.position.copy(shoulder).y += 0.49;
       const to = g.fight.focus!.p.clone().sub(c.position).normalize();
       if (to.dot(direction) > 0.65) direction.lerp(to, 0.74).normalize();
@@ -415,17 +427,22 @@ export class RealmView {
       c.lookAt(c.position.clone().add(direction));
     } else {
       const margin = g.fight.focus ? 0.76 : 0.29;
-      c.position
-        .copy(origin)
-        .addScaledVector(
-          direction,
-          -Math.max(0.16, Math.min(this.boom, clear - margin)),
-        );
+      const allowed = Math.max(0.16, Math.min(this.boom, clear - margin));
+      this.lensDistance =
+        this.snap || !this.lensDistance || allowed < this.lensDistance
+          ? allowed
+          : T.MathUtils.damp(
+              this.lensDistance,
+              allowed,
+              C.obstructionRecovery,
+              delta,
+            );
+      c.position.copy(origin).addScaledVector(direction, -this.lensDistance);
       c.lookAt(origin);
     }
     this.aerial(c.position);
     this.effects(preview, c.position);
-    h.scene.visible = !pinned && clear > 0.85;
+    h.scene.visible = !this.obscured;
     this.city.clearSightline(p, c.position);
     this.beacon(g, q.reduced ? 0 : t, c.position);
     this.street.update(d, q.reduced ? 0 : t, p, c.position);

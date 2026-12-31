@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "./realism";
 import { TraversalAudio } from "./realm/acoustics";
 import type { Journey } from "./realm/journey";
 import type { options } from "./game/progress";
@@ -100,7 +101,10 @@ export class Mix {
   play(id: string, p?: V) {
     const { ctx: c, o } = this;
     if (!c || o.master * o.effects === 0) return;
-    const [a, b, d] = tones[id] || [190, 54, 0.47],
+    const [a, b, d] =
+        id === "fire"
+          ? REALISM_CONFIG.arsenal.tones[this.realm?.fight.lastWeapon ?? 0]
+          : tones[id] || [190, 54, 0.47],
       t = c.currentTime,
       amp = c.createGain(),
       osc = c.createOscillator(),

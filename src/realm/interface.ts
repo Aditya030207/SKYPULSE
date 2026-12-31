@@ -19,7 +19,7 @@ import {
 import type { RealmView } from "./view";
 import { names } from "./kingdom";
 import { clamp, type Keys } from "../game/movement";
-import { display } from "../ui/hud";
+import { display, reticle } from "../ui/hud";
 export const heroes = ["Lyra", "Cael"];
 export function selection(view: RealmView) {
   const i = view.g.data.hero;
@@ -290,6 +290,6 @@ function combatHud(view: RealmView, yaw: number) {
     `<div class="vitals"><b>LV ${level(p)}</b> &nbsp; ${g.r.hp} / ${hp} HP <div><i style="width:${(100 * g.r.hp) / hp}%"></i></div><small>${weapons[p.weapon].name} · ${wings[p.wing].name}</small><small class="xpLine">${level(p) === 16 ? "MAX LV" : (p.xp % 100) + " / 100 XP"} · ${g.r.dash ? "Dash " + g.r.dash.toFixed(1) + "s" : "Dash ready"}</small></div>
  <div class="loadKey">${available(p) > 0 ? "+" + available(p) + " PTS &nbsp; " : ""}<kbd>I</kbd> Armory</div>
  ${f.hurt ? '<div class="hitFlare"></div>' : ""}
- ${!g.r.rope ? '<div class="aim' + (f.confirm ? " confirmed" : "") + '"></div>' : ""}`
+ ${!g.r.rope ? reticle(f) : ""}`
   );
 }

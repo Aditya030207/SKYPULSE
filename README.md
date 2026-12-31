@@ -77,6 +77,17 @@ A single raised gauntlet leads a shot. Watch the Guardian’s shoulders twist be
 
 Try a dive at High Aurel. Sprint off the launch tower, hold Q until the street is about 50 metres below, then hold E while looking down the avenue. The line takes time to reach a wall or roof. Release as the line pulls you upward, or keep holding to seek another anchor after you pass it. The speedometer, wind and camera respond to vertical and horizontal speed. For a free swing, keep E held and release movement. Press forward to engage the reel again. Hold Space on the descent and look down to gain speed or up to trade speed for height. A fast Q dive into the ground ends in a shoulder roll. Reduced motion disables the brief impact pause, camera kick, rolls, speed optics and trails.
 
+### Light weapons
+
+Press **I** for the Armory. Both runners share unlocks. Hold the right mouse button to fire. The colored arc around the reticle shows the time until the next shot. The Barrel upgrade multiplies each weapon’s base damage by 1.5 before stat and enemy modifiers.
+
+| Unlock | Weapon | Best use |
+| --- | --- | --- |
+| 1 | Raycaster | A single, steady bolt for aimed shots |
+| 2 | Prism Fan | Keep a group in the cone to split three rays across visible targets |
+| 4 | Sun Lance | Line up as many as three enemies. A shield or solid wall stops the bolt |
+| 6 | Starweaver | Rapid shots follow a moving target while it stays in sight and within the steering cone |
+
 ### Runner motion
 
 Start in High Aurel and hold Shift while moving to stretch the stride. Turn while sprinting to bank, jump again in the air to flip, or jump from a wall for a sideways kick. A blade finisher can send a Guardian or Sentinel tumbling. Both pilots use [retargeted human movement](public/licenses/motion.txt). The existing loadouts, controls and level layouts are unchanged.
@@ -92,6 +103,7 @@ Edit [REALISM_CONFIG](src/realism.ts) and reload the game. The `portrait` sectio
 | `reflection`, `atmosphere` | District probes, glass and wet roof finishes, fog and shafts |
 | `camera`, `optics` | FOV boost, roll and edge effects |
 | `actors` | Crowd stride and reactions, heavy and creature movement, strike timing, impact and recovery poses |
+| `arsenal` | Weapon spread, guidance, piercing, muzzle flashes, recoil, tracers and sound |
 | `animation` | 15 independent switches and gait, cloth, jump, strike and fall parameters |
 | `skyways` | Route altitude, lane spacing, visibility, lift speed and checkpoint approach |
 | `life` | Dialogue and gate distances, glass lighting, city detail range, exchanges and story rewards |

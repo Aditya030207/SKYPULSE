@@ -1,5 +1,5 @@
-import { health } from "../realm/loadout";
-import { evade, waveETA } from "../game/combat";
+import { health, weapons } from "../realm/loadout";
+import { evade, waveETA, type Combat } from "../game/combat";
 import { icon } from "./icons";
 import { clock, type Game } from "../game/game";
 import { abilities, costs, defaults } from "../game/progress";
@@ -13,6 +13,23 @@ export const display = (key: string) =>
     ShiftLeft: "Shift",
     ShiftRight: "R Shift",
   })[key] || key.replace(/^Key|^Digit/, "");
+export function reticle(f: Combat) {
+  const weapon = weapons[f.profile?.weapon ?? 0];
+  const color = "#" + weapon.color.toString(16).padStart(6, "0");
+  const charge = clamp(1 - f.shot / weapons[f.lastWeapon].gap, 0, 1);
+  const ring = f.aiming
+    ? '<i style="--charge:' + Math.round(charge * 360) + 'deg"></i>'
+    : "";
+  return (
+    '<div class="aim' +
+    (f.focus ? " tracking" : f.confirm ? " confirmed" : "") +
+    '" style="--beam:' +
+    color +
+    '">' +
+    ring +
+    "</div>"
+  );
+}
 export function hud(
   g: Game,
   k: Keys,
@@ -57,9 +74,8 @@ export function hud(
           : costs[ab] * (s.skills.includes("Circuit") ? 0.8 : 1)) + " Pulse") +
     "</small></div> &nbsp; " +
     key("gear") +
-    ' Gear</div><div class="aim' +
-    (f.focus ? " tracking" : f.confirm ? " confirmed" : "") +
-    '"></div>';
+    " Gear</div>" +
+    reticle(f);
   function mark(p: V, str: string, cls = "", edge = false) {
     const v = p.clone().project(camera);
     if (!edge && (v.z > 1 || v.y > 0.76)) return;

@@ -85,3 +85,9 @@ Run `CHECKDIR=/tmp/portraits node scripts/portraits.mjs` for WebGL inspections i
 - Compare [Lyra](../evidence/48-lyra.jpg) and [Cael](../evidence/49-cael.jpg) at both camera distances, then rotate with visors up and down. Check for exposed scalp, detached shoulder trim and hair passing through the lenses.
 - In the [street lineup](../evidence/50-street.jpg) check the glasses, hairline, coat seams and belt. Use the plaza and walk scenes in `scripts/actors.mjs` for moving arms, foot contact and brace reactions.
 - Both GLBs retain their earlier joint hierarchy, pivots and orientations. Head widths changed with the face sculpts. The two rigs remain the bases for the crowd’s near faces. Larger groups use a simpler head beyond the configured camera distance.
+
+## Hero motion and light weapons
+
+Run `node scripts/motion-check.mjs` with Chrome installed. This drives both pilots at alternating 13, 21, 14 and 19 ms frame intervals in an isolated 1080 × 608 WebGL view. The reported head and forearm values are peak absolute changes in vertical pixel displacement between successive frames. They measure abrupt motion in this replay. A separate synthetic clearance sequence checks that crossing the camera hide threshold repeatedly produces just one hide and one reveal. No instrumentation ships with the game.
+
+Run `npx vitest run tests/arsenal.test.ts` to check upgrades, spread, penetration, shields, solid cover, tracking, stopping after fire and hitstop interpolation.

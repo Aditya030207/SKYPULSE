@@ -210,7 +210,12 @@ export async function character(male = false, sky?: T.Texture) {
     const profile = fight.profile;
     const skin = skins[profile?.skin ?? 0],
       cloth = !profile?.skin && male ? 0x199c9b : skin.cloth;
-    equipment(profile?.weapon ?? 0, !!profile && fight.shot > 0);
+    const weapon = profile?.weapon ?? 0;
+    const flash =
+      weapon === fight.lastWeapon
+        ? Math.max(0, 1 - fight.shotAge / cfg.arsenal.flashTime)
+        : 0;
+    equipment(weapon, flash, fight.slash > 0 || g.death > 0, time);
     if (profile) {
       for (const [name, value] of Object.entries({
         porcelain: profile.skin ? skin.plate : male ? 0x798889 : 0xcbbca1,
@@ -243,8 +248,8 @@ export async function character(male = false, sky?: T.Texture) {
     const realm = "data" in g ? g : undefined;
     const landing = clamp(r.land / (realm ? cfg.motion.landTime : 0.25), 0, 1);
     const squash = realm?.compression ?? 0;
-    const shooting = fight.shot > 0 || !!fight.focus;
-    const recoil = clamp((fight.shot - 0.12) / 0.09, 0, 1);
+    const shooting = fight.aiming || !!fight.focus;
+    const recoil = flash * cfg.arsenal.kick[weapon];
     const cycle = (time + (male ? 0.27 : 0)) % 6.78;
     const blink = Math.max(
       0,
@@ -299,7 +304,7 @@ export async function character(male = false, sky?: T.Texture) {
     );
     pose(
       "chest",
-      -0.035 - run * 0.17 - landing * 0.24 + recoil * 0.12,
+      -0.035 - run * 0.17 - landing * 0.24 + recoil * 0.46,
       attack >= 0
         ? 1.4 - attack * 8
         : shooting
@@ -367,7 +372,7 @@ export async function character(male = false, sky?: T.Texture) {
           : arm
             ? r.rope
               ? 2.49
-              : 1.46 + recoil * 0.16
+              : 1.46 + recoil
             : fly
               ? -0.2
               : air

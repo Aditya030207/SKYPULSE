@@ -62,7 +62,7 @@ export const weapons = [
     gap: 0.21,
     speed: 68,
     color: 0x5fffff,
-    detail: "Quick bolts",
+    detail: "Precision bolts",
   },
   {
     name: "Prism Fan",
@@ -71,7 +71,7 @@ export const weapons = [
     gap: 0.34,
     speed: 72,
     color: 0xff83e6,
-    detail: "Three rays",
+    detail: "3 rays · split targeting",
   },
   {
     name: "Sun Lance",
@@ -80,7 +80,7 @@ export const weapons = [
     gap: 0.58,
     speed: 108,
     color: 0xffce50,
-    detail: "Heavy shot",
+    detail: "Pierces up to 3 foes",
   },
   {
     name: "Starweaver",
@@ -89,7 +89,7 @@ export const weapons = [
     gap: 0.108,
     speed: 91,
     color: 0xb79aff,
-    detail: "Rapid fire",
+    detail: "Rapid tracking bolts",
   },
 ];
 export const wings = [
