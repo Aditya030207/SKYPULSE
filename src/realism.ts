@@ -1,6 +1,7 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  streaming: { timeoutMs: 8000, retries: 2, parallelPerModel: 2 },
   skyways: {
     enterDetail: 85,
     exitDetail: 118,

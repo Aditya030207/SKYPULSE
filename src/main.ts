@@ -1,3 +1,4 @@
+import { modelProgress } from "./art/model";
 import { spendPoint, equip, health } from "./realm/loadout";
 import { RealmView } from "./realm/view";
 import { Journey } from "./realm/journey";
@@ -612,6 +613,19 @@ let prev = 0,
   acc = 0,
   uiTime = 0;
 function frame(now: number) {
+  if (screen === "loading") {
+    const label = menu.querySelector(".load"),
+      [ready, total] = modelProgress();
+    if (label && total) {
+      const title =
+        ready === total
+          ? "ASSEMBLING THE KINGDOM…"
+          : "OPENING THE NINE ISLES · " +
+            Math.floor((ready * 100) / total) +
+            "%";
+      if (label.textContent !== title) label.textContent = title;
+    }
+  }
   if (
     screen === "choose" &&
     realm &&
