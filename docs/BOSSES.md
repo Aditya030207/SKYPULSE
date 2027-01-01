@@ -59,4 +59,4 @@ The armor families above describe the combat rules. Each Guardian now has a sepa
 | Dawn Marshal | Caped lancer | Winds up a two-edged polearm for a descending strike. |
 | Storm Leviathan | Winged sea serpent | Extends twin rails from the split lower jaw as the core opens. |
 
-The glowing core and amber warning arcs are the combat references. Ornamental parts and extended weapons do not enlarge the damage volumes.
+Guardian bolts and blade strikes test animated body and weapon surfaces at the simulation step. Open space between limbs is safe. During a sweep the amber rim shows maximum reach. The moving bright strip and the physical weapon can each connect, with a shared limit of one hit per swing. Solid cover blocks the strike. The Leviathan takes damage through its exposed turbine and core disks. Lock-on leads their movement during projectile travel.

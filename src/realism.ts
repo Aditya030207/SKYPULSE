@@ -2,6 +2,38 @@
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
   bosses: {
+    contact: {
+      // Separation at ground level and maximum reach of the emitted sweep in metres.
+      profiles: {
+        Tidewatch: [1.93, 4.05],
+        Orrery: [1.8, 3.38],
+        Gearlord: [2.19, 3.72],
+        "Briar King": [2.22, 4.34],
+        "Sun Regent": [1.91, 4.25],
+        Silkblade: [2.03, 4.15],
+        "Onyx Spire": [1.75, 3.65],
+        Furnace: [2.12, 4.1],
+        "Pearl Empress": [1.97, 3.69],
+        Aegis: [2.42, 3.71],
+        "Orchard Knight": [2.21, 4.66],
+        "Iron Admiral": [2.53, 3.86],
+        Tempest: [1.95, 3.82],
+        "Dawn Marshal": [1.89, 4.18],
+      } as Record<string, [number, number]>,
+      maxDrift: 16,
+      lead: 0.37,
+      active: 0.112,
+      edgeInner: 0.48,
+      runnerHeight: 1.86,
+      samples: [0.36, 0.94, 1.5],
+      broadPhase: 6.2,
+      runnerRadius: 0.37,
+      core: [2.06, 0.64],
+      siphon: [2.18, 0.76],
+      bladeReach: 4.1,
+      bladeBonus: 0.4,
+      projectileMargin: 0.015,
+    },
     bodies: {
       rate: 1.34,
       metal: 0.39,

@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "../realism";
 import { health } from "../realm/loadout";
 import { routes, indexOfRoute, recordKey } from "./routes";
 import { Runner, V, dt, type Keys } from "./movement";
@@ -249,7 +250,7 @@ export class Game {
     this.flag("relay");
     this.say("Relay awake   /   A guardian is draining the islands.");
   }
-  tick(k: Keys) {
+  tick(k: Keys, reduced = false) {
     const { r, s, map, fight } = this;
     if (this.state !== "play") return;
     if (this.finale) {
@@ -304,7 +305,7 @@ export class Game {
       ),
       this.track,
     );
-    if (this.trial < 0) fight.tick(k);
+    if (this.trial < 0) fight.tick(k, reduced);
     if (
       r.p.y < -14 ||
       r.hp <= 0 ||
@@ -463,9 +464,17 @@ export class Game {
       for (const m of map.mobs.slice(2)) {
         const core = m.kind === "Core";
         m.active = !!active && (core ? this.phase === 2 : this.phase === 1);
+        const drift = (m.portVelocity ??= new V());
+        drift.copy(m.p);
         m.p
           .copy(this.boss)
           .add(new V(m.start.x, core ? -0.6 : 0, core ? 4.7 : 3.6));
+        drift.subVectors(m.p, drift).multiplyScalar(1 / dt);
+        if (
+          !m.active ||
+          drift.length() > REALISM_CONFIG.bosses.contact.maxDrift
+        )
+          drift.setScalar(0);
       }
     }
     if (this.trial < 0)

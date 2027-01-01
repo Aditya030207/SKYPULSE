@@ -21,11 +21,15 @@ function circle(inner: number, color: number, arc = TAU) {
 export function slashTrail() {
   const pivot = new T.Group();
   const S = REALISM_CONFIG.actors.strike;
-  // A complete damage edge with a moving bright leading segment. Local +Z
+  // The rim marks reach. The bright moving segment deals damage. Local +Z
   // is forward, and the attack warning uses this same half-disc.
   const rim = circle(0.97, 0xfff4bd, Math.PI);
   const flare = circle(0.88, 0xff682a, Math.PI);
-  const blade = circle(0.48, 0xffd270, S.edgeTravel);
+  const blade = circle(
+    REALISM_CONFIG.bosses.contact.edgeInner,
+    0xffd270,
+    S.edgeTravel,
+  );
   const tip = glow(0xffac48, 1);
   pivot.add(rim, flare, blade, tip);
   pivot.rotation.y = Math.PI;
@@ -37,20 +41,21 @@ export function slashTrail() {
       sign: number,
       scale: number,
       height: number,
+      radius?: number,
     ) {
       pivot.visible = power > 0;
       if (!power) return;
-      pivot.scale.setScalar(S.sweepRadius / scale);
+      pivot.scale.setScalar((radius ?? S.sweepRadius) / scale);
       pivot.position.y = (S.sweepHeight - height) / scale;
       const p = clamp(phase, 0, 1);
       const angle = (sign > 0 ? 1 - p : p) * (Math.PI - S.edgeTravel);
       blade.rotation.z = angle;
-      blade.material.opacity = power * 0.46;
+      blade.material.opacity = power * (radius ? 0.74 : 0.46);
       const head = angle + S.edgeTravel / 2;
       tip.position.set(Math.cos(head), 0, -Math.sin(head));
       tip.scale.setScalar(power * S.armDrive);
-      rim.material.opacity = power;
-      flare.material.opacity = 0.8 * power;
+      rim.material.opacity = power * (radius ? 0.22 : 1);
+      flare.material.opacity = (radius ? 0.12 : 0.8) * power;
     },
   };
 }

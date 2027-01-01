@@ -17,6 +17,14 @@ export type Kind = keyof typeof types;
 export type Attack = "shot" | "volley" | "dive" | "blast" | "sweep" | "slam";
 export class Enemy {
   style?: BossStyle;
+  rig?: import("../art/guardian").RigMotion;
+  portVelocity?: V;
+  sweepSpent = false;
+  get contactProfile() {
+    return this.kind === "Guardian" && this.style
+      ? REALISM_CONFIG.bosses.contact.profiles[this.style.name]
+      : undefined;
+  }
   specialTime = 0;
   level = 1;
   attack: Attack = "shot";

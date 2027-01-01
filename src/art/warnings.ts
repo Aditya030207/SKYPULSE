@@ -38,7 +38,9 @@ export function warning() {
       dir.subVectors(m.mark, m.p);
       if (sweep) {
         arc.rotation.set(-Math.PI / 2, 0, Math.atan2(-dir.x, -dir.z), "YXZ");
-        arc.scale.setScalar(REALISM_CONFIG.actors.strike.sweepRadius);
+        arc.scale.setScalar(
+          m.contactProfile?.[1] ?? REALISM_CONFIG.actors.strike.sweepRadius,
+        );
         arc.position.copy(m.p).setY(m.base.p.y + 0.09);
       } else if (blast) {
         ring.rotation.x = -Math.PI / 2;

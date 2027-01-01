@@ -185,7 +185,9 @@ export function glowTexture() {
   c.fillRect(0, 0, 128, 128);
   return new T.CanvasTexture(canvas);
 }
-export const halo = glowTexture();
+// CPU-only contact probes construct the same joint tree without a canvas.
+export const halo =
+  typeof document === "undefined" ? new T.Texture() : glowTexture();
 export function glow(c: number, w: number) {
   const s = new T.Sprite(
     new T.SpriteMaterial({

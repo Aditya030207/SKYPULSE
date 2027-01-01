@@ -365,6 +365,8 @@ export class Journey {
       enemy.vel.setScalar(0);
       enemy.phase = "idle";
       enemy.specialTime = 0;
+      enemy.rig = undefined;
+      enemy.sweepSpent = false;
       enemy.clock = enemy.falling = enemy.stagger = 0;
       enemy.impactAge = enemy.released = Infinity;
       enemy.impact.setScalar(0);
@@ -744,7 +746,7 @@ export class Journey {
     if (this.route) {
       const game = this.route;
       this.cityTime += dt;
-      game.tick(k);
+      game.tick(k, reduced);
       if (r.rope)
         this.cable.step(r.chest, r.rope, r.length, 1, this.hookSide, 1);
       if (game.state === "clear" || game.state === "ending") {
@@ -1118,7 +1120,7 @@ export class Journey {
       );
     }
     const previousSlash = this.fight.slash;
-    this.fight.tick(k);
+    this.fight.tick(k, reduced);
     this.contain();
     if (this.fight.slash > previousSlash) {
       this.strikeAt = r.time;

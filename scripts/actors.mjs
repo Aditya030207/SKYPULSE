@@ -23,7 +23,7 @@ const scenes = [
   ["dodge", 4, 6, 13, 180],
   ["siphon", 0, 2, 0, 264],
   ["core", 0, 4, 0, 264],
-  ["storm", 0, 4, 0, 600],
+  ["storm", 0, 4, 0, 864],
 ];
 let frameNumber = 0;
 await inScene(async (page, snap) => {
@@ -218,7 +218,8 @@ await inScene(async (page, snap) => {
           Buffer.from(image, "base64"),
         );
       if (
-        (name === "storm" && [320, 360, 400, 440, 480, 520].includes(tick)) ||
+        (name === "storm" &&
+          [320, 360, 400, 440, 480, 520, 604, 680, 760].includes(tick)) ||
         [20, 64, 80, 88, 100, 132, 188, 204, 240, 292].includes(tick)
       )
         await snap(name + "-" + tick);

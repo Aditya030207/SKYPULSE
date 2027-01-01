@@ -16,7 +16,15 @@ export function attackPose(m: Enemy) {
   const lift = winding ? ease(1 + time / (m.warning || 1), 0, S.chamber) : 0;
   const echo = impulse(m.impactAge - I.recoilDelay) * m.impact.length();
   const drive = ease(time, -S.contactLead, S.contactDelay);
-  const cut = swingChannels(time);
+  // Keep the charged hand back until the warning expires. The full
+  // bright arc then travels during the actual fixed-step damage window.
+  const swept = m.contactProfile && m.attack === "sweep";
+  const cut = swingChannels(
+    swept
+      ? (time * (S.start + S.finish)) / REALISM_CONFIG.bosses.contact.active -
+          S.start
+      : time,
+  );
   const settle =
     1 - ease(time, S.follow, m.attack === "slam" ? S.slamRecover : S.recover);
   const down = m.hp > 0 ? 0 : 1 - m.falling;

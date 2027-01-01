@@ -620,7 +620,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 29624,
+      "bytesInSharedFile": 30755,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1793,7 +1793,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5063,
+      "bytesInSharedFile": 5208,
       "status": "integrated",
       "dependencies": [
         "three",

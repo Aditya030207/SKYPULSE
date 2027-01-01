@@ -112,3 +112,6 @@ Run `node scripts/boss-run.mjs` for the nine city courts. The script stages an e
 ## Guardian geometry
 
 Run `ALL_POSES=1 CHECKDIR=/tmp/guardian-poses node scripts/guardian-check.mjs`. This renders idle, sweep contact, slam contact and hit poses on the same city proxy in a separate headless browser. The camera is staged and the hero is hidden for inspection. Each model must have a distinct geometry and part count pair, finite joint matrices, different transforms for each pose and no vertex deeper than 8 cm below the floor at the sampled instants. This samples 56 poses, not continuous collision detection. Use the court fights and campaign tests above to exercise the gameplay camera and real damage timing.
+
+## Boss contact
+Run `node scripts/contact-check.mjs` in the WebGL test environment to compare standing and dashing through each of the 14 Guardian sweeps in a common plaza. Expect one contact while standing and full health after a timed dash. Use `node scripts/boss-run.mjs` for the nine court fights and `node scripts/actors.mjs` for Storm Eye. The Vitest boss-contact suite covers misses between limbs, projecting weapons, fast bolts, disk edges, sweep limits and paired open and obstructed contacts.

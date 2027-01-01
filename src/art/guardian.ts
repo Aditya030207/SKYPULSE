@@ -278,6 +278,7 @@ function build(style: BossStyle) {
           barrel(k, 0, 0, -0.86, 0.24, 1.8);
           blade(k, new V(0, 0, 0.85), new V(0, 0, 2.21), 0.24);
         });
+        spear.userData.weapon = true;
         muzzle(spear, 0, 0, 2.21);
         joints.push((a) => {
           wing.rotation.z =
@@ -320,6 +321,7 @@ function build(style: BossStyle) {
             blade(k, new V(s * r, 0, 0), new V(s * (r + 0.64), 0, 0), 0.17);
           }
         });
+        orbit.userData.weapon = true;
         joints.push((a) => {
           orbit.rotation.set(
             i * 0.94 + a.t * 0.31,
@@ -340,6 +342,7 @@ function build(style: BossStyle) {
         const mortar = part(body, s * 0.74, 0.44, -0.38, (k) => {
           barrel(k, 0, 0, -0.37, 0.45, 1.96);
         });
+        mortar.userData.weapon = true;
         muzzle(mortar, 0, 0, 1.61);
         const gear = part(body, 1.37 * s, -0.14, 0.81, (k) => {
           k.ring(copper, 0, 0, 0, 0.61, 0.18);
@@ -348,6 +351,7 @@ function build(style: BossStyle) {
             k.box(gold, 0.8 * cos(u), 0.8 * sin(u), 0, 0.28, 0.17, 0.24, u);
           }
         });
+        gear.userData.weapon = true;
         joints.push((a) => {
           gear.rotation.z = s * (a.t + a.swing * 2);
           gear.position.z = 0.81 + a.reach * 1.3;
@@ -392,6 +396,7 @@ function build(style: BossStyle) {
             );
         }
       });
+      neck.userData.weapon = true;
       heart(body, 0, -0.18, 1.36, 0.37);
       joints.push((a) => {
         neck.rotation.x =
@@ -427,6 +432,7 @@ function build(style: BossStyle) {
             k.ring(c, 1.36 * s, 0, 0, 0.47, 0.08);
             k.ring(gold, 1.36 * s, 0, 0, 0.56, 0.05);
           });
+          disc.userData.weapon = true;
           joints.push((a) => {
             disc.rotation.z =
               s * ((1 - i) * 0.68 + sin(a.t + i) * 0.1 + a.wind * 0.32);
@@ -464,6 +470,7 @@ function build(style: BossStyle) {
               0.1,
             );
         });
+        scythe.userData.weapon = true;
         joints.push((a) => {
           elbow.rotation.y = -s * a.reach;
           elbow.rotation.z =
@@ -496,6 +503,7 @@ function build(style: BossStyle) {
           k.cyl(c, 0, -0.48, 0, 0.02, 0.78, 15, 4);
           k.ring(gold, 0, 0, 0, 0.34, 0.05, half);
         });
+        shard.userData.weapon = true;
         joints.push((a) => {
           orbit.rotation.y = (i * TAU) / 7 + a.t * 0.54 + a.cutAcross;
           const near = T.MathUtils.smoothstep(
@@ -538,6 +546,7 @@ function build(style: BossStyle) {
           for (let i = 0; i < 3; i++)
             k.box(c, 0, i * 0.31 - 0.32, 1.41, 0.86, 0.11, 0.1);
         });
+        piston.userData.weapon = true;
         muzzle(piston, 0, 0, 1.43);
         joints.push((a) => {
           const f = s === a.side ? 1 : 0.35;
@@ -585,6 +594,7 @@ function build(style: BossStyle) {
           k.rock(white, 0, -0.88, 0, 0.16, 0.19, 0.16, 1);
           blade(k, new V(0, -0.91, 0), new V(0, -1.84, 0.27), 0.16);
         });
+        tentacle.userData.weapon = true;
         joints.push((a) => {
           tentacle.rotation.z = cos(u) * (0.34 + 0.17 * sin(a.t + i) + a.wind);
           tentacle.rotation.x = -sin(u) * 0.46 - a.reach * 1.41;
@@ -605,6 +615,7 @@ function build(style: BossStyle) {
           k.rock(c, 0, 0, 0.24, 0.42, 0.42, 0.29);
           blade(k, new V(0, 0.48, 0), new V(s * 0.72, 1.63, -0.38), 0.21);
         });
+        shield.userData.weapon = true;
         joints.push((a) => {
           shield.position.x = s * (1.23 - 0.37 * a.wind + 0.31 * a.slump);
           shield.position.z = 1 + a.reach * 1.14 - a.echo * 0.37;
@@ -649,6 +660,7 @@ function build(style: BossStyle) {
         k.beam(gold, new V(0, 0, -1.93), new V(0, 0, 1.51), 0.08);
         blade(k, new V(0, 0, 1.4), new V(0, 0, 3.12), 0.28);
       });
+      lance.userData.weapon = true;
       muzzle(lance, 0, 0, 3.12);
       joints.push((a) => {
         lance.rotation.x =
@@ -686,6 +698,7 @@ function build(style: BossStyle) {
           for (let j = 0; j < 3; j++)
             barrel(k, s * j * 0.41, j * 0.22, -0.51 - j * 0.32, 0.22, 1.93);
         });
+        guns.userData.weapon = true;
         for (let j = 0; j < 3; j++)
           muzzle(guns, s * j * 0.41, j * 0.22, 1.42 - j * 0.32);
         joints.push((a) => {
@@ -709,6 +722,7 @@ function build(style: BossStyle) {
             blade(k, u, new V(u.x + s * 0.2, u.y, 2.16 - j * 0.21), 0.22);
           }
         });
+        fork.userData.weapon = true;
         muzzle(fork, s * 1.3, 0.67, 2.16);
         joints.push((a) => {
           fork.rotation.z = s * (a.wind - a.reach + sin(a.t * 2) * 0.16);
@@ -763,6 +777,7 @@ function build(style: BossStyle) {
         for (const s of sides)
           blade(k, new V(0, 1.34, 0), new V(s * 0.86, 2.31, 0), 0.34);
       });
+      axe.userData.weapon = true;
       muzzle(axe, 0, 2.96, 0);
       joints.push((a) => {
         axe.rotation.set(
@@ -793,6 +808,7 @@ function build(style: BossStyle) {
   );
   shadow.rotation.x = -half;
   shadow.position.y = 0.06;
+  shadow.userData.decorative = true;
   root.add(shadow);
   return {
     root,
@@ -829,21 +845,40 @@ function build(style: BossStyle) {
   };
 }
 
+// These are simulation values. The renderer cannot advance the stride or
+// change attack facing between collision samples, including at 30 Hz.
+export class RigMotion {
+  walk = new ActorTravel();
+  time = -Infinity;
+  yaw = 0;
+  reduced = false;
+  sample(m: Enemy, time: number, target: T.Vector3) {
+    const dt = time - this.time;
+    this.time = time;
+    const committed =
+      m.phase === "alert" || m.released < REALISM_CONFIG.bosses.contact.active;
+    const aim = committed && m.attack !== "slam" ? m.mark : target;
+    const dir = Math.atan2(aim.x - m.p.x, aim.z - m.p.z);
+    if (dt > travel.reset || dt < 0 || committed) this.yaw = dir;
+    else if (m.hp)
+      this.yaw +=
+        Math.atan2(sin(dir - this.yaw), cos(dir - this.yaw)) *
+        (1 - Math.exp(-dt * travel.turn));
+    this.walk.sample(m, time, this.yaw);
+  }
+}
 export function guardian(m: Enemy) {
   const obj = new T.Group(),
     sweep = slashTrail(),
-    walk = new ActorTravel(),
-    aim = new V();
+    fallback = new RigMotion();
   obj.add(sweep.pivot);
   // Only build bodies encountered in this scene. Reuse the same geometry on revisits.
   const cache = new Map<string, ReturnType<typeof build>>();
-  let current: ReturnType<typeof build> | undefined,
-    last = -Infinity,
-    yaw = 0;
+  let current: ReturnType<typeof build> | undefined;
   function animate(
     time: number,
     target: T.Vector3,
-    lens: T.Vector3,
+    lens: T.Vector3 | null,
     reduced = false,
   ) {
     const style = m.style ?? keepers[0];
@@ -856,27 +891,24 @@ export function guardian(m: Enemy) {
         obj.add(current.root);
       }
       current.root.visible = true;
-      last = -Infinity;
+      fallback.time = -Infinity;
     }
-    const dt = time - last;
-    last = time;
+    if (!m.rig) fallback.sample(m, time, target);
+    const { walk, yaw } = m.rig ?? fallback;
+    if (m.rig) time = m.rig.time;
     const a = attackPose(m);
-    const attack =
-      m.phase === "alert" || m.released < REALISM_CONFIG.actors.strike.follow;
-    aim.copy(attack && m.attack !== "slam" ? m.mark : target).sub(m.p);
-    const dir = Math.atan2(aim.x, aim.z);
-    if (dt > travel.reset || dt < 0 || (attack && m.hp && m.clock < 0.18))
-      yaw = dir;
-    else if (m.hp)
-      yaw +=
-        Math.atan2(sin(dir - yaw), cos(dir - yaw)) *
-        (1 - Math.exp(-dt * travel.turn));
-    walk.sample(m, time, yaw);
     obj.position.copy(m.p).setY(m.base.p.y);
     obj.rotation.y = yaw;
-    obj.scale.setScalar(a.scale * lensScale(m, lens, target));
+    obj.scale.setScalar(lens ? a.scale * lensScale(m, lens, target) : 1);
     const slash = m.attack === "sweep";
-    sweep.update(a.sweep, slash ? a.trail : 0, a.side, 1, 0);
+    sweep.update(
+      a.sweep,
+      slash ? a.trail : 0,
+      a.side,
+      1,
+      0,
+      m.contactProfile?.[1],
+    );
     current.pose(
       {
         ...a,
@@ -894,6 +926,7 @@ export function guardian(m: Enemy) {
       m,
       recoil(m, yaw),
     );
+    return current.root;
   }
   return { obj, animate };
 }

@@ -1,3 +1,10 @@
+import {
+  advanceBoss,
+  bossRay,
+  bossNear,
+  isBossTarget,
+  sweepContact,
+} from "./bossContact";
 import { stage, signature } from "./bosses";
 import { REALISM_CONFIG } from "../realism";
 import {
@@ -20,7 +27,7 @@ export function intent(m: Enemy, dist: number): Attack {
       return "slam";
     if (
       m.kind === "Guardian" &&
-      dist < 4.5 &&
+      dist < (m.contactProfile?.[1] ?? 4.5) &&
       (phase === 1 || m.hits % 3 !== 2)
     )
       return "sweep";
@@ -146,7 +153,7 @@ export class Combat {
       r.rope
     )
       return;
-    const gap = m.radius + 0.85;
+    const gap = m.contactProfile?.[0] ?? m.radius + 0.85;
     const normal = r.p.clone().sub(m.p).setY(0);
     const d = normal.length();
     if (d >= gap) return;
@@ -292,7 +299,7 @@ export class Combat {
     m.hp = Math.max(0, m.hp - Math.round(n * (r.over ? 1.65 : 1)));
     if (m.style && m.hp > 0 && stage(m) > previous) this.special(m);
     // Keep the actual incoming trajectory when the shooter has already
-    // moved. This impulse only feeds articulation, never the hit volume.
+    // moved. The animated recoil carries the contact surfaces with it.
     const cfg = REALISM_CONFIG.actors.impact;
     m.impactAge = 0;
     if (incoming) m.impact.copy(incoming);
@@ -413,7 +420,7 @@ export class Combat {
     });
     if (sound) this.r.fx(bad ? "enemy" : "fire", p);
   }
-  tick(k: Keys) {
+  tick(k: Keys, reduced = false) {
     this.shotAge += dt;
     this.aimTime = Math.max(0, this.aimTime - dt);
     for (const s of this.sparks) s.age += dt;
@@ -433,6 +440,7 @@ export class Combat {
       m.released += dt;
       m.stagger = Math.max(0, m.stagger - dt);
       this.separate(m);
+      if (m.contactProfile) advanceBoss(m, this.r.time, this.r.chest, reduced);
     }
     const { r, save, map } = this,
       { down, hit } = k,
@@ -462,11 +470,18 @@ export class Combat {
       r.facing = k.yaw;
       r.fx("slash", c);
       for (const m of this.enemies) {
-        const v = m.p.clone().sub(c);
+        const cfg = REALISM_CONFIG.bosses.contact;
+        const reach =
+          cfg.bladeReach + (this.profile?.stats[0] ?? 0) * cfg.bladeBonus;
+        const boss = isBossTarget(m);
+        const point = boss ? bossNear(m, c, reach, false, dir) : m.p;
+        if (!point) continue;
+        const v = point.clone().sub(c);
         if (
-          v.length() < 4.1 + m.radius + (this.profile?.stats[0] ?? 0) * 0.4 &&
-          v.normalize().dot(dir) > -0.3 &&
-          this.r.physics.clearance(c, m.p) >= m.p.distanceTo(c) - 0.3
+          (boss ||
+            (v.length() < reach + m.radius && v.normalize().dot(dir) > -0.3)) &&
+          r.physics.clearance(c, point) >=
+            point.distanceTo(c) - (boss ? cfg.projectileMargin : 0.3)
         ) {
           this.hit(
             m,
@@ -493,9 +508,18 @@ export class Combat {
       r.facing = k.yaw;
       const target = this.nearest(k);
       const muzzle = c.clone().add(new V(0, 0.17, 0));
-      const direction = target
-        ? target.p.clone().sub(muzzle).normalize()
-        : dir.clone();
+      const direction = target ? target.p.clone().sub(muzzle) : dir.clone();
+      if (target && target === this.focus && target.portVelocity) {
+        // Predict once at trigger time. The bolt still has to cross the disk.
+        direction.addScaledVector(
+          target.portVelocity,
+          Math.min(
+            REALISM_CONFIG.bosses.contact.lead,
+            direction.length() / weapon.speed,
+          ),
+        );
+      }
+      direction.normalize();
       const used = new Set([target]);
       const damage = light(
         weapon.damage *
@@ -564,7 +588,26 @@ export class Combat {
           }
       } else r.fx("empty", r.p);
     }
-    for (const m of this.enemies) if (!m.shield) this.ai(m);
+    for (const m of this.enemies)
+      if (!m.shield) {
+        this.ai(m);
+        if (!m.contactProfile) continue;
+        advanceBoss(m, r.time, c, reduced);
+        const contact = sweepContact(m, r.p);
+        if (
+          contact &&
+          r.physics.clearance(m.p, contact) >=
+            m.p.distanceTo(contact) -
+              REALISM_CONFIG.bosses.contact.projectileMargin
+        ) {
+          // A successful dodge consumes the swing even if immunity ends mid-arc.
+          m.sweepSpent = true;
+          this.damage(
+            Math.round(types[m.kind][1] * (1 + 0.025 * (m.level - 1))),
+            m.p,
+          );
+        }
+      }
     for (const b of this.bolts) {
       b.time -= dt;
       const old = b.p.clone(),
@@ -613,6 +656,16 @@ export class Combat {
         const hits = [];
         for (const m of this.enemies) {
           if (b.pierced?.includes(m)) continue;
+          if (isBossTarget(m)) {
+            const d = bossRay(m, old, dir, Math.min(clear, length), c);
+            if (
+              Number.isFinite(d) &&
+              (!wall ||
+                d < clear - REALISM_CONFIG.bosses.contact.projectileMargin)
+            )
+              hits.push({ m, d });
+            continue;
+          }
           const delta = m.p.clone().sub(old),
             along = delta.dot(dir),
             radius = m.radius + 0.38;
@@ -784,6 +837,7 @@ export class Combat {
       if (m.clock > 0) return;
       m.hits++;
       m.released = 0;
+      m.sweepSpent = false;
       m.cool =
         delay *
         (m.style && stage(m) === 3
@@ -811,6 +865,7 @@ export class Combat {
       } else if (m.attack === "sweep") {
         const forward = m.mark.clone().sub(m.p).setY(0).normalize();
         if (
+          !m.contactProfile &&
           dist < REALISM_CONFIG.actors.strike.sweepRadius &&
           forward.dot(dir) >= 0 &&
           r.physics.clearance(m.p, r.chest) >= dist - 0.001
