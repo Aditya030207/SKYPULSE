@@ -1,6 +1,6 @@
 import { REALISM_CONFIG } from "../realism";
 import initJolt from "jolt-physics/wasm-compat";
-import { Vector3, type Box3 } from "three";
+import { Vector3, Box3 } from "three";
 import type { Deck } from "./movement";
 
 // This build embeds WASM so the standalone game also works on file://.
@@ -163,6 +163,26 @@ export class Physics extends TerrainWorld {
         return false;
     }
     return true;
+  }
+
+  /** Fill a reusable local list, including walls and this tick's moving decks. */
+  boxesNear(point: Vector3, reach: number, pool: Box3[]) {
+    let count = 0;
+    for (const b of this.platforms.values()) {
+      const { x, y, z } = b.p;
+      const bottom = y - (b.thickness ?? thickness);
+      if (
+        Math.abs(point.x - x) > reach + b.w ||
+        Math.abs(point.z - z) > reach + b.d ||
+        point.y - y > reach ||
+        bottom - point.y > reach
+      )
+        continue;
+      const box = (pool[count++] ??= new Box3());
+      box.min.set(x - b.w, bottom, z - b.d);
+      box.max.set(x + b.w, y, z + b.d);
+    }
+    return count;
   }
 
   clearance(from: Vector3, to: Vector3) {

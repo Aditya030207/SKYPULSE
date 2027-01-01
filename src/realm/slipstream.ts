@@ -10,7 +10,7 @@ import type { Journey } from "./journey";
 // grapnel catches. Draw both a thin core and a soft outer sheath in one batch.
 export function tether(scene: T.Scene) {
   const P = cfg.particles;
-  const steps = 42,
+  const steps = 3 * (clamp(Math.round(cfg.rope.nodes), 12, 16) - 1),
     width = 5;
   const xyz = new T.BufferAttribute(
     new Float32Array((steps + 1) * width * 3),
@@ -40,6 +40,7 @@ export function tether(scene: T.Scene) {
       depthWrite: false,
     }),
   );
+  cable.name = "Grapple cable";
   cable.frustumCulled = false;
   const spark = glow(0xf2ffff, 1);
   const grapple = new T.Mesh(
@@ -64,10 +65,10 @@ export function tether(scene: T.Scene) {
     cable.visible = grapple.visible = spark.visible = !!a;
     ring.visible = false;
     if (!a) return;
-    const from = hand.localToWorld(new V(0, -0.285, 0));
-    const nodes = g.cable.points,
+    const grip = hand.localToWorld(new V(0, -cfg.animation.palmReach, 0));
+    const nodes = g.cable.renderPath(g.r.physics, grip, reduced),
+      from = nodes[0],
       last = nodes.length - 1;
-    const offset = from.clone().sub(nodes[0]);
     tip.copy(nodes[last]);
     axis.subVectors(tip, from);
     const len = axis.length();
@@ -77,11 +78,7 @@ export function tether(scene: T.Scene) {
       const u = i / steps,
         sample = u * last,
         n = Math.min(Math.floor(sample), last - 1);
-      if (reduced) center.lerpVectors(from, tip, u);
-      else
-        center
-          .lerpVectors(nodes[n], nodes[n + 1], sample - n)
-          .addScaledVector(offset, 1 - u);
+      center.lerpVectors(nodes[n], nodes[n + 1], sample - n);
       const w = cfg.rope.cableWidth + u * len * cfg.rope.distanceWidth;
       for (let j = 0; j < width; j++) {
         const d = [-3.4, -0.8, 0, 0.8, 3.4][j] * w;

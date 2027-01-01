@@ -16,6 +16,8 @@ import type { World } from "../art/world";
 import { Journey } from "./journey";
 import { cast } from "./citizens";
 import { avenue } from "./avenue";
+import { fitLimbs } from "./kinematics";
+import { CameraArm } from "./camera-arm";
 import { capital } from "./capital";
 
 const { camera: C, atmosphere: A, motion: M } = cfg;
@@ -34,7 +36,7 @@ export class RealmView {
   street = avenue(this.scene);
   sky = skies(this.scene);
   wake = wake(this.scene);
-  camera = new T.PerspectiveCamera(63, 1, 0.075, 1550);
+  camera = new T.PerspectiveCamera(63, 1, C.nearPlane, 1550);
   skyTint = new T.Color();
   sunTint = new T.Color();
   rim = new T.DirectionalLight(0xffe5c4, 1.85);
@@ -60,7 +62,7 @@ export class RealmView {
   heroes: Awaited<ReturnType<typeof character>>[] = [];
   focus = new V();
   boom = 4.3;
-  private lensDistance = 0;
+  private arm = new CameraArm();
   private pinned = false;
   private obscured = false;
   framing = 0;
@@ -432,52 +434,35 @@ export class RealmView {
       1.1,
     );
     const direction = aim({ ...k, pitch });
-    const shoulder = r.chest.sub(r.p).add(p),
-      across = this.focus.clone().sub(shoulder);
-    const gap = r.physics.clearance(shoulder, this.focus);
-    const origin =
-      gap < across.length()
-        ? shoulder
-            .clone()
-            .addScaledVector(across.normalize(), Math.max(0, gap - 0.38))
-        : this.focus;
-    const end = origin.clone().addScaledVector(direction, -this.boom);
-    const clear = r.physics.clearance(origin, end);
-    // The shop fronts extend beyond the Jolt walls. When backing into one
-    // during a dash, raise the lens and look out from the runner's side.
-    // Enter cover immediately, but require extra clearance before returning.
-    // Sample both ends of the sightline at the same interpolated instant.
+    const shoulder = r.chest.sub(r.p).add(p);
+    c.position.copy(this.focus).addScaledVector(direction, -this.boom);
+    this.arm.place(r.physics, shoulder, r.v, c.position, delta, this.snap);
+    const origin = this.arm.local.constrain(shoulder, this.focus.clone());
+    const clear = this.contact.subVectors(shoulder, c.position).dot(direction);
     this.pinned =
       !!g.fight.focus &&
       clear < (this.pinned && !this.snap ? C.unpinDistance : C.pinDistance);
     this.obscured =
       this.pinned ||
       clear < (this.obscured && !this.snap ? C.revealDistance : C.hideDistance);
-    const pinned = this.pinned;
-    if (pinned) {
-      this.lensDistance = 0;
+    if (this.pinned) {
       c.position.copy(shoulder).y += 0.49;
       const to = g.fight.focus!.p.clone().sub(c.position).normalize();
       if (to.dot(direction) > 0.65) direction.lerp(to, 0.74).normalize();
-      const ahead = c.position.clone().addScaledVector(direction, 0.82);
-      const room = r.physics.clearance(c.position, ahead);
-      c.position.addScaledVector(direction, Math.max(0, room - 0.19));
+      c.position.addScaledVector(direction, 0.82);
+      this.arm.local.constrain(shoulder, c.position);
+      c.lookAt(c.position.clone().add(direction));
+    } else if (
+      this.obscured ||
+      origin.clone().sub(c.position).dot(direction) <= 0
+    ) {
       c.lookAt(c.position.clone().add(direction));
     } else {
-      const margin = g.fight.focus ? 0.76 : 0.29;
-      const allowed = Math.max(0.16, Math.min(this.boom, clear - margin));
-      this.lensDistance =
-        this.snap || !this.lensDistance || allowed < this.lensDistance
-          ? allowed
-          : T.MathUtils.damp(
-              this.lensDistance,
-              allowed,
-              C.obstructionRecovery,
-              delta,
-            );
-      c.position.copy(origin).addScaledVector(direction, -this.lensDistance);
       c.lookAt(origin);
     }
+    if (!g.death)
+      fitLimbs(h.joints, shoulder, this.arm.local, delta, r.ground?.p.y);
+    h.commitPose();
     this.aerial(c.position);
     this.effects(
       preview,

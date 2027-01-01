@@ -1,5 +1,6 @@
 import { MathUtils, Quaternion, Object3D, Vector3 as V } from "three";
 import { REALISM_CONFIG as cfg } from "../realism";
+import type { LocalGeometry } from "./camera-arm";
 import { clamp } from "../game/movement";
 export type Rig = Record<string, Object3D>;
 const a = cfg.animation;
@@ -69,6 +70,83 @@ export function soleRotation(angle: number, pitch: number) {
     .setFromAxisAngle(yAxis, angle)
     .multiply(q.setFromAxisAngle(xAxis, pitch));
 }
+const target = new V(),
+  bend = new V(),
+  desired = new V(),
+  pole = new V(),
+  prior = new Quaternion(),
+  solved = new Quaternion();
+// Retain the authored bends until a wrist, elbow, ankle or knee is about to
+// enter the scenery. Move the contact along the surface and solve the chain
+// in place, without changing bone lengths, controller position or grip input.
+export function fitLimbs(
+  j: Rig,
+  centre: V,
+  solids: LocalGeometry,
+  dt: number,
+  floor?: number,
+) {
+  // The ground solver already plants the sole on the supporting deck.
+  function fit(
+    upper: Object3D,
+    lower: Object3D,
+    length: number,
+    hand: boolean,
+  ) {
+    const radius = hand ? cfg.motion.handRadius : cfg.motion.bootHeight;
+    upper.getWorldPosition(root);
+    lower.getWorldPosition(bend);
+    lower.localToWorld(target.set(0, -length, 0));
+    desired.copy(target);
+    solids.constrain(centre, target, radius, floor);
+    // At an outside corner the chest and shoulder can see different
+    // faces. Reserve the length of the limb from its own pivot too.
+    solids.constrain(root, target, radius, floor);
+    pole.copy(bend);
+    solids.constrain(centre, pole, cfg.motion.elbowRadius, floor);
+    if (pole.equals(bend) && target.equals(desired)) return;
+    prior.copy(lower.quaternion);
+    pole.sub(root);
+    reach(upper, lower, target, pole, length);
+    // A shortened reach can bend the elbow outward. Rotate the bend plane
+    // toward the open side while keeping the same wrist or ankle target.
+    lower.getWorldPosition(bend);
+    solids.constrain(centre, desired.copy(bend), cfg.motion.elbowRadius, floor);
+    if (!desired.equals(bend)) {
+      // Remove the component of the bend pointing into the surface,
+      // measured perpendicular to the fixed shoulder-to-hand axis.
+      axis.subVectors(target, root).normalize();
+      desired.sub(bend);
+      desired.addScaledVector(axis, -desired.dot(axis));
+      pole.subVectors(bend, root);
+      const sq = desired.lengthSq();
+      if (sq > 1e-12) {
+        pole.addScaledVector(desired, Math.max(1, -pole.dot(desired) / sq));
+        reach(upper, lower, target, pole, length);
+      }
+    }
+    // A grazing contact can fold a nearly straight arm very quickly. Keep
+    // the slower wrist rotation whenever the palm still clears the surface.
+    if (hand && prior.angleTo(lower.quaternion) > a.reachSpeed * dt) {
+      solved.copy(lower.quaternion);
+      lower.quaternion.copy(prior.rotateTowards(solved, a.reachSpeed * dt));
+      lower.localToWorld(target.set(0, -length, 0));
+      solids.constrain(centre, desired.copy(target), 0, floor);
+      solids.constrain(root, desired, 0, floor);
+      if (!desired.equals(target)) lower.quaternion.copy(solved);
+    }
+  }
+  for (const side of ["L", "R"]) {
+    fit(j["arm" + side], j["fore" + side], a.palmReach, true);
+    fit(
+      j["thigh" + side],
+      j["shin" + side],
+      j["foot" + side].position.length(),
+      false,
+    );
+  }
+}
+
 // A transition carries the previous angle and its velocity until the offset
 // decays. Store independent histories for each pilot, never in save data.
 export class Transitions {

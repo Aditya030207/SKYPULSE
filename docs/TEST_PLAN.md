@@ -121,3 +121,19 @@ Run `node scripts/minion-check.mjs` for three staged headless Chrome encounters 
 
 ## City traversal
 Run `CHECKDIR=/tmp/city-routes node scripts/city-parkour.mjs` to replay 20 staged traversal routes in each of the nine districts. Chrome runs headless, with pointer capture disabled and enemies removed from the test encounters. Alternate heroes by city. Routes cover the gate flight, three street swings, five roof styles, diagonal entries, chimney and skyway access, kick, dash, street corner, overhang escape and tower jump. The harness checks the physical capsule against nearby building boxes every simulation tick and samples the rendered head on selected frames. It records screenshots and measurements in runs.json. A blocked latched rope, a stall of 20 consecutive ticks, a capsule overlap of 5 mm or a sampled head overlap of 4 cm fails the check. These checks exclude ornamental mesh triangles and do not certify every camera angle.
+
+## Tight turns and underpasses
+Run the headless Chrome probes from the project root. Each run stages 18 approaches in each of the nine districts. Use `IDS=1,4` to isolate two districts.
+
+```sh
+for fps in 30 60 120; do
+  FPS=$fps CHECKDIR=/tmp/angles-$fps node scripts/tight-angles.mjs || exit 1
+done
+node scripts/motion-check.mjs
+```
+
+The harness selects the shortest gallery in each district and tests both axes of the intercity bridges. It sets an initial pose and velocity, disables enemy interference and drives the game through its existing input state. Scenarios include 70 m/s grapple entries, skimming a low deck, crossing a facade at an angle, turning along the opposite wall, climbing into an overhang and kicking away from a pier. The pier impact must register contact. Adjacent lanes must stay open. The grapple routes must latch and the escape routes must make progress past the obstruction.
+
+Physics runs at 120 Hz. The FPS setting groups ticks for animation and camera updates. WebGL rasterizes selected frames. This checks timing at different update intervals. Hardware throughput needs a separate benchmark. The test checks the capsule every tick and samples the head, joints, full cable centreline, camera position, four near-plane corners and chest-to-lens visibility at each display update. It compares pixels around the hips with and without the hero on tick 40 of every run. The output directory contains JPEGs and `runs.json`. Positions in `end` are relative to the tested bridge. `pop` measures the largest single-frame drop in chest-to-lens distance in metres. Decorative triangles, hair, cloth and effects are outside the collision measurements.
+
+The motion check separately exercises both pilots through two grapples, wall entry, combat, consecutive blade swings, and a moving camera obstruction. The unit tests in `tests/tight-angles.test.ts` cover missed corner rays, a combined wall and ceiling, cover recovery, moving decks, the visible cable, interrupted shots, and the 72 intercity piers.

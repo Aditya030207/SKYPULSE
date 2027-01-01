@@ -76,6 +76,7 @@ function turretHeight(
 export function buildKingdom() {
   const decks: Deck[] = [],
     bridges: Deck[] = [],
+    piers: { shaft: Deck; cap: Deck }[] = [],
     skyways: Deck[] = [],
     districts: District[] = [];
   function solid(
@@ -361,7 +362,37 @@ export function buildKingdom() {
       seals,
     });
   }
-  return { decks, districts, bridges, skyways };
+  // The bridge deck leaves the space below it open. Only its six piers
+  // are solid, each with a smaller landing on the lantern at the top.
+  const B = cfg.bridges;
+  for (const bridge of bridges) {
+    const alongX = bridge.w > bridge.d;
+    for (const side of [-1, 1])
+      for (const along of [-B.bay, 0, B.bay]) {
+        const x = bridge.p.x + (alongX ? along : side * B.bank),
+          z = bridge.p.z + (alongX ? side * B.bank : along);
+        const shaft = solid(
+          x,
+          B.top,
+          z,
+          B.pier,
+          B.pier,
+          B.top - B.bottom,
+          "pier",
+        );
+        const cap = solid(
+          x,
+          B.top + B.lanternHeight,
+          z,
+          B.lantern,
+          B.lantern,
+          B.lanternHeight,
+          "lantern",
+        );
+        piers.push({ shaft, cap });
+      }
+  }
+  return { decks, districts, bridges, skyways, piers };
 }
 export type Kingdom = ReturnType<typeof buildKingdom>;
 export type Citizen = {

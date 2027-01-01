@@ -272,20 +272,28 @@ try {
       );
     }
     // Force the camera's rear clearance across the near threshold repeatedly.
-    const shown = await p.evaluate(() => {
+    const shown = await p.evaluate(async () => {
       const [view, k] = window.testKit(),
         g = view.g;
+      const { REALISM_CONFIG: cfg } = await import("/src/realism.ts");
+
       g.travel(4);
-      k.yaw = 0;
-      k.pitch = -0.142;
+      k.yaw = k.pitch = 0;
       view.snap = true;
       view.draw(k, 1 / 60, 1);
-      const original = g.r.physics.clearance.bind(g.r.physics);
+      // Move a flat test wall behind the lens. Include the sweep radius so
+      // each gap is the usable boom distance after reserving the near plane.
+      const original = g.r.physics.boxesNear.bind(g.r.physics);
       let gap = 1.5;
-      g.r.physics.clearance = (start, end) =>
-        start.distanceTo(end) > 2 && end.z > start.z + 2
-          ? gap
-          : original(start, end);
+      const wall = { min: g.r.p.clone(), max: g.r.p.clone() };
+      g.r.physics.boxesNear = (point, reach, boxes) => {
+        const n = original(point, reach, boxes);
+        const z = point.z + gap + cfg.camera.lensRadius;
+        wall.min.set(point.x - 8, point.y - 8, z);
+        wall.max.set(point.x + 8, point.y + 8, z + 1);
+        boxes[n] = wall;
+        return n + 1;
+      };
       return [1.5, 0.83, 0.88, 0.82, 0.9, 1.2].map((n) => {
         gap = n;
         view.draw(k, 1 / 60, 1);

@@ -710,10 +710,12 @@ export function performanceLayer(scene: Object3D, j: Rig) {
           reach(arm, fore, target, forward.clone().negate(), a.palmReach);
         }
       }
-      // Record the final solved pose, including guard and contact adjustments.
+    },
+    // Carry the displayed pose into the next frame's angular limits.
+    commitPose() {
+      fresh = false;
       for (const list of [guard, stable, legs])
         for (const { node, last } of list) last.copy(node.quaternion);
-      fresh = false;
     },
   };
 }

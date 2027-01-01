@@ -641,15 +641,17 @@ export class Journey {
     }
     options.sort((a, b) => a.cost - b.cost);
     const clear = (start: V, end: V) =>
-      r.physics.clearance(start, end) >= start.distanceTo(end) - 0.32;
+      r.physics.clearance(start, end) >=
+      start.distanceTo(end) - cfg.rope.obstructionMargin;
     // Check the cable at the predicted catch and as the shoulder moves
     // around a corner. Keep a short visible line as fallback in tight alleys.
     let choice: V | undefined;
     const sweep = future
       .clone()
       .addScaledVector(dir, Math.min(6, r.speed * 0.12));
+    const middle = eye.clone().lerp(future, 0.5);
     for (const { a } of options) {
-      if (!clear(eye, a) || !clear(future, a)) continue;
+      if (!clear(eye, a) || !clear(future, a) || !clear(middle, a)) continue;
       choice ??= a;
       if (clear(sweep, a)) {
         choice = a;
@@ -972,7 +974,7 @@ export class Journey {
       if (this.shotProgress < 1 && this.shotAge + dt >= this.shotTime) {
         if (
           r.physics.clearance(r.chest, r.rope) <
-          r.chest.distanceTo(r.rope) - 0.5
+          r.chest.distanceTo(r.rope) - C.obstructionMargin
         )
           this.unhook(false);
         else {
@@ -1045,17 +1047,23 @@ export class Journey {
     const original = v.clone();
     r.ground = r.physics.move(p, v, dt, false, was);
     this.contain();
-    if (
-      r.rope &&
-      this.shotProgress === 1 &&
-      // Check after the Jolt sweep, before the line can pull around a corner.
-      (r.physics.wallContact ||
-        r.physics.ceiling ||
-        r.chest.distanceTo(r.rope) > r.length + C.maxStretch ||
-        r.physics.clearance(r.chest, r.rope) <
-          r.chest.distanceTo(r.rope) - C.obstructionMargin)
-    )
-      this.unhook(false);
+    // A fast turn can put a bridge in the path of a shot mid-flight even
+    // when both the launch and predicted catch have clear sightlines.
+    if (r.rope) {
+      const eye = r.chest,
+        distance = eye.distanceTo(r.rope),
+        shot = this.shotProgress;
+      const limit =
+        shot === 1 ? distance - C.obstructionMargin : distance * shot;
+      if (
+        r.physics.clearance(eye, r.rope) < limit ||
+        (shot === 1 &&
+          (r.physics.wallContact ||
+            r.physics.ceiling ||
+            distance > r.length + C.maxStretch))
+      )
+        this.unhook(false);
+    }
     if (!moving || this.blockedWall !== r.physics.wallDeck)
       this.blockedWall = undefined;
     if (r.physics.ceiling || (mantling && this.mantle.blocked(p))) {

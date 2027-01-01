@@ -52,7 +52,16 @@ export function capital(map: Kingdom, scene: T.Scene) {
   const corridor = {
     value: new T.Vector2(cfg.camera.sightRadius, cfg.camera.edgeFade),
   };
+  // Don't punch sightline holes through a real wall or the underside of a
+  // bridge. The camera arm already prevents these solids from hiding the hero.
+  const solid = new Set<T.Material>([
+    ...stonework.facades,
+    stonework.plaza,
+    stonework.roof,
+    stonework.slate,
+  ]);
   function softenForeground(mat: T.Material) {
+    if (solid.has(mat)) return;
     if (patched.has(mat)) return;
     patched.add(mat);
     const original = mat.onBeforeCompile.bind(mat),
@@ -830,43 +839,53 @@ export function capital(map: Kingdom, scene: T.Scene) {
         add(box, metal, gold, X, Y - 0.22, edge, span, 0.24, 0.35);
         add(box, brick, ink, X, Y - 1.04, edge, span, 0.44, 0.29);
         add(box, light, 0xffd87a, X, Y - 0.82, edge, span, 0.07, 0.32);
-        for (const end of [-1, 1]) {
+        // Keep the truss and marker lights on the fascia. The full
+        // opening below the deck and the landing above it are traversable.
+        const bays = Math.ceil(span / 2),
+          bay = span / bays;
+        for (let j = 0; j < bays; j++) {
+          const X0 = X - span / 2 + (j + 0.5) * bay;
           add(
             box,
             metal,
             brass,
-            X + end * span * 0.37,
-            Y - 2.6,
-            edge,
-            span * 0.4,
-            0.59,
-            0.38,
+            X0,
+            Y - 0.62,
+            edge + sign * 0.11,
+            Math.hypot(bay, 0.66),
+            0.13,
+            0.1,
             0,
             0,
-            -end * 0.73,
+            (j % 2 ? 1 : -1) * Math.atan2(0.66, bay),
           );
-          add(
-            drum,
-            metal,
-            gold,
-            X + end * span * 0.42,
-            Y + 0.44,
-            edge,
-            0.14,
-            0.89,
-            0.14,
-          );
-          add(
-            orb,
-            light,
-            0xffcc87,
-            X + end * span * 0.42,
-            Y + 1,
-            edge,
-            0.22,
-            0.3,
-            0.22,
-          );
+          if (!j || j === bays - 1) {
+            add(
+              box,
+              metal,
+              gold,
+              X0,
+              Y - 0.62,
+              edge + sign * 0.14,
+              0.53,
+              0.53,
+              0.1,
+              0,
+              0,
+              Math.PI / 4,
+            );
+            add(
+              orb,
+              light,
+              0xffcc87,
+              X0,
+              Y - 0.62,
+              edge + sign * 0.2,
+              0.205,
+              0.205,
+              0.065,
+            );
+          }
         }
       }
     }
@@ -1943,24 +1962,69 @@ export function capital(map: Kingdom, scene: T.Scene) {
       horizontal = bridge.w > bridge.d;
     add(box, stonework.plaza, cream, x, -2, z, bridge.w * 2, 4, bridge.d * 2);
     for (const s of [-1, 1]) {
+      const X = x + (horizontal ? 0 : s * bridge.w),
+        Z = z + (horizontal ? s * bridge.d : 0);
       add(
         box,
         metal,
         gold,
-        x + (horizontal ? 0 : s * 6.8),
-        0.23,
-        z + (horizontal ? s * 6.8 : 0),
-        horizontal ? 78 : 0.45,
-        0.53,
-        horizontal ? 0.45 : 78,
+        X,
+        -0.31,
+        Z,
+        horizontal ? 2 * bridge.w : 0.18,
+        0.49,
+        horizontal ? 0.18 : 2 * bridge.d,
       );
-      for (const i of [-29, 0, 29]) {
-        const X = x + (horizontal ? i : s * 6.5),
-          Z = z + (horizontal ? s * 6.5 : i);
-        add(drum, brick, cream, X, -12, Z, 2, 43, 2);
-        add(spire, metal, gold, X, 12, Z, 2, 5, 2);
-      }
+      add(
+        box,
+        light,
+        0xffd87a,
+        X,
+        -3.64,
+        Z,
+        horizontal ? 2 * bridge.w : 0.13,
+        0.12,
+        horizontal ? 0.13 : 2 * bridge.d,
+      );
     }
+  }
+  for (const { shaft, cap } of map.piers) {
+    const { x, y, z } = shaft.p,
+      h = shaft.thickness!,
+      w = 2 * shaft.w,
+      crown = cap.thickness!,
+      lamp = cap.w * 2;
+    add(box, stonework.slate, cream, x, y - h / 2, z, w, h, w);
+    for (const at of [y - h + 0.4, -4.35, y - 0.36]) {
+      add(box, metal, ink, x, at, z, w + 0.09, 0.66, w + 0.09);
+      add(box, metal, gold, x, at, z, w + 0.13, 0.19, w + 0.13);
+    }
+    add(box, stonework.slate, ink, x, y + crown / 2, z, lamp, crown, lamp);
+    for (const sign of [-1, 1]) {
+      add(
+        box,
+        light,
+        0xffd87a,
+        x + sign * cap.w,
+        y + crown / 2,
+        z,
+        0.04,
+        crown * 0.74,
+        lamp * 0.41,
+      );
+      add(
+        box,
+        light,
+        0xffd87a,
+        x,
+        y + crown / 2,
+        z + sign * cap.w,
+        lamp * 0.41,
+        crown * 0.74,
+        0.04,
+      );
+    }
+    add(box, metal, gold, x, cap.p.y - 0.18, z, lamp + 0.06, 0.36, lamp + 0.06);
   }
   for (let i = 0; i < 170; i++) {
     const a = r() * TAU,

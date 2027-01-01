@@ -517,6 +517,7 @@ export async function character(male = false, sky?: T.Texture) {
     joints,
     perform: (g: Journey, t: number, reduced: boolean) =>
       motion.perform(g, t, reduced, secondary),
+    commitPose: motion.commitPose,
     previewWind: () => secondary?.(),
   };
 }

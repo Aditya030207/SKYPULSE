@@ -1,5 +1,6 @@
 import { REALISM_CONFIG } from "../realism";
 import { V, dt, clamp } from "../game/movement";
+import type { Physics } from "../game/physics";
 
 const C = REALISM_CONFIG.rope;
 
@@ -102,11 +103,58 @@ export class Cable {
     () => new V(),
   );
   private history = this.points.map(() => new V());
+  private visible = this.points.map(() => new V());
   private diff = new V();
   private tip = new V();
   private lateral = new V();
   private line = new V();
   tension = 0;
+  // The rendered hand and the slack curve can cross a corner even though
+  // the straight, load-bearing line from the harness has room. Take up the
+  // visible slack first, then draw in the grip only as far as necessary.
+  renderPath(physics: Physics, grip: V, straight: boolean) {
+    const nodes = this.points,
+      path = this.visible,
+      last = nodes.length - 1;
+    const from = nodes[0],
+      tip = nodes[last];
+    const clear = (a: V, b: V, margin = 0.0001) =>
+      physics.clearance(a, b) >= a.distanceTo(b) - margin;
+    const offset = this.diff.subVectors(grip, from);
+    if (!straight && clear(from, grip)) {
+      let free = true;
+      for (let i = 0; i <= last; i++) {
+        path[i].copy(nodes[i]).addScaledVector(offset, 1 - i / last);
+        if (
+          i &&
+          !clear(
+            path[i - 1],
+            path[i],
+            i === last ? C.obstructionMargin : undefined,
+          )
+        ) {
+          free = false;
+          break;
+        }
+      }
+      if (free) return path;
+    }
+    const start = path[0].copy(grip);
+    if (!clear(from, start) || !clear(start, tip, C.obstructionMargin)) {
+      let lo = 0,
+        hi = 1;
+      for (let i = 0; i < C.gripSearchSteps; i++) {
+        const u = (lo + hi) / 2;
+        start.lerpVectors(from, grip, u);
+        if (clear(from, start) && clear(start, tip, C.obstructionMargin))
+          lo = u;
+        else hi = u;
+      }
+      start.lerpVectors(from, grip, lo);
+    }
+    for (let i = 1; i <= last; i++) path[i].lerpVectors(start, tip, i / last);
+    return path;
+  }
   reset(from: V) {
     this.tension = 0;
     this.points.forEach((p, i) => {
