@@ -420,7 +420,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 18991,
+      "bytesInSharedFile": 19318,
       "status": "integrated",
       "dependencies": [
         "public/assets/runner.glb"
@@ -448,7 +448,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 18991,
+      "bytesInSharedFile": 19318,
       "status": "shared or simplified",
       "dependencies": [
         "public/assets/runner.glb"

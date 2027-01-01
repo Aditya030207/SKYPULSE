@@ -1,7 +1,7 @@
 import type * as T from "three";
 import { REALISM_CONFIG as cfg } from "../realism";
 import { customs } from "./customs";
-import type { House } from "./kingdom";
+import { turretProfile, type House } from "./kingdom";
 
 type Add = (
   shape: T.BufferGeometry,
@@ -40,8 +40,7 @@ export function architecture(
       { x, y: H, z } = b.p,
       w = b.w,
       d = b.d;
-    const { trim, tree } = customs[id],
-      tower = h.style === 0 || h.style === 7;
+    const { trim, tree } = customs[id];
     const ring = (y: number, depth: number, height: number, col: number) =>
       add(
         box,
@@ -349,15 +348,26 @@ export function architecture(
         const inset = cfg.parkour.turretInset;
         const cx = x + (w - inset) * e,
           cz = z + (d - inset) * side;
-        const top = tower ? H + 4 : H - 1.49;
+        const profile = turretProfile(h, e === side);
+        const top = H + profile.rise;
         if (id === 0) {
           add(drum, brick, white, cx, top * 0.49, cz, 1.38, top * 0.98, 1.38);
           for (const level of [0.45, 0.85, 0.93, 1])
             add(drum, metal, tile, cx, top * level, cz, 1.47, 1.36, 1.47);
           add(drum, light, trim, cx, top + 1.14, cz, 1.1, 1.58, 1.1);
-          add(spire, metal, tile, cx, top + 2.5, cz, 1.81, 1.49, 1.81);
+          add(
+            spire,
+            metal,
+            tile,
+            cx,
+            top + 2.5,
+            cz,
+            profile.radius,
+            1.49,
+            profile.radius,
+          );
         } else if (id === 1 || id === 6) {
-          const rise = (tower ? 11 : 4) + (e === side ? 1 : 4);
+          const rise = profile.spike - 1;
           add(
             box,
             metal,
@@ -369,11 +379,21 @@ export function architecture(
             top,
             1.49,
           );
-          add(spire, metal, tile, cx, top + rise * 0.5, cz, 1.32, rise, 1.32);
+          add(
+            spire,
+            metal,
+            tile,
+            cx,
+            top + rise * 0.5,
+            cz,
+            profile.radius,
+            rise,
+            profile.radius,
+          );
           add(spire, metal, trim, cx, top + rise, cz, 0.24, 2, 0.24);
         } else if (id === 2 || id === 7) {
-          const y = top + (id === 7 && e === side ? 5 : 0.55),
-            radius = id === 2 ? 0.83 : 1.31;
+          const y = H + profile.shaft - 0.28,
+            radius = profile.radius - 0.21;
           add(
             drum,
             metal,

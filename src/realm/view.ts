@@ -438,13 +438,25 @@ export class RealmView {
     c.position.copy(this.focus).addScaledVector(direction, -this.boom);
     this.arm.place(r.physics, shoulder, r.v, c.position, delta, this.snap);
     const origin = this.arm.local.constrain(shoulder, this.focus.clone());
+    const shift =
+      g.fight.focus || preview
+        ? 0
+        : this.arm.frameTurn(
+            shoulder,
+            c.position,
+            direction,
+            q.offset,
+            this.snap,
+          );
+    if (shift) origin.lerp(shoulder, shift);
     const clear = this.contact.subVectors(shoulder, c.position).dot(direction);
     this.pinned =
       !!g.fight.focus &&
       clear < (this.pinned && !this.snap ? C.unpinDistance : C.pinDistance);
     this.obscured =
       this.pinned ||
-      clear < (this.obscured && !this.snap ? C.revealDistance : C.hideDistance);
+      (shift ? shoulder.distanceTo(c.position) : clear) <
+        (this.obscured && !this.snap ? C.revealDistance : C.hideDistance);
     if (this.pinned) {
       c.position.copy(shoulder).y += 0.49;
       const to = g.fight.focus!.p.clone().sub(c.position).normalize();
@@ -454,7 +466,7 @@ export class RealmView {
       c.lookAt(c.position.clone().add(direction));
     } else if (
       this.obscured ||
-      origin.clone().sub(c.position).dot(direction) <= 0
+      (!shift && origin.clone().sub(c.position).dot(direction) <= 0)
     ) {
       c.lookAt(c.position.clone().add(direction));
     } else {

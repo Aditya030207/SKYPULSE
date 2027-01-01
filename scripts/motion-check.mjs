@@ -284,23 +284,47 @@ try {
       // Move a flat test wall behind the lens. Include the sweep radius so
       // each gap is the usable boom distance after reserving the near plane.
       const original = g.r.physics.boxesNear.bind(g.r.physics);
-      let gap = 1.5;
-      const wall = { min: g.r.p.clone(), max: g.r.p.clone() };
+      let gap = 1.5,
+        enclosed = false;
+      const slab = () => ({ min: g.r.p.clone(), max: g.r.p.clone() });
+      const rear = slab(),
+        top = slab(),
+        sides = [slab(), slab()];
       g.r.physics.boxesNear = (point, reach, boxes) => {
-        const n = original(point, reach, boxes);
-        const z = point.z + gap + cfg.camera.lensRadius;
-        wall.min.set(point.x - 8, point.y - 8, z);
-        wall.max.set(point.x + 8, point.y + 8, z + 1);
-        boxes[n] = wall;
-        return n + 1;
+        let n = original(point, reach, boxes);
+        const radius = cfg.camera.lensRadius;
+        const z = point.z + gap + radius;
+        rear.min.set(point.x - 8, point.y - 8, z);
+        rear.max.set(point.x + 8, point.y + 8, z + 1);
+        boxes[n++] = rear;
+        if (enclosed) {
+          // Only a tight recess blocks both shoulders. Keep the old
+          // near-plane hysteresis check for this last-resort camera.
+          top.min.set(point.x - 8, point.y + radius + 0.12, point.z - 2);
+          top.max.set(point.x + 8, point.y + 3, point.z + 5);
+          boxes[n++] = top;
+          for (const [i, side] of sides.entries()) {
+            const x = point.x + (i ? 1 : -1) * (radius + 0.06);
+            side.min.set(x - (i ? 0 : 1), point.y - 8, point.z - 2);
+            side.max.set(x + (i ? 1 : 0), point.y + 8, point.z + 5);
+            boxes[n++] = side;
+          }
+        }
+        return n;
       };
-      return [1.5, 0.83, 0.88, 0.82, 0.9, 1.2].map((n) => {
-        gap = n;
-        view.draw(k, 1 / 60, 1);
-        return view.heroes[g.data.hero].scene.visible;
-      });
+      const sweep = (narrow) => {
+        enclosed = narrow;
+        view.snap = true;
+        return [1.5, 0.83, 0.88, 0.82, 0.9, 1.2].map((n) => {
+          gap = n;
+          view.draw(k, 1 / 60, 1);
+          return view.heroes[g.data.hero].scene.visible;
+        });
+      };
+      return { open: sweep(false), tight: sweep(true) };
     });
-    assert.deepEqual(shown, [true, false, false, false, false, true]);
+    assert.deepEqual(shown.open, [true, true, true, true, true, true]);
+    assert.deepEqual(shown.tight, [true, false, false, false, false, true]);
     assert.equal(await p.evaluate(() => window.testKit()[0].g.data.hero), hero);
   }
   assert.deepEqual(errors, []);

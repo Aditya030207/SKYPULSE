@@ -33,6 +33,21 @@ export function landmark(
     soften(wheel.material);
     wheel.position.copy(offset);
     group.add(wheel);
+    // Keep even the lowest sail or cog clear of a summit landing. The
+    // base is fixed, so bound the whole rotation once in rotor space.
+    const pos = wheel.geometry.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      const low =
+        axis === "z" && speed
+          ? -Math.hypot(pos.getX(i), pos.getY(i))
+          : id === 1
+            ? -Math.hypot(pos.getX(i), pos.getY(i), pos.getZ(i))
+            : pos.getY(i) - (id === 6 || id === 8 ? 1 : 0);
+      group.position.y = Math.max(
+        group.position.y,
+        y - (offset.y + low) * size,
+      );
+    }
     movement.push((t) => (wheel.rotation[axis] = t * speed + phase));
     return wheel;
   }

@@ -64,7 +64,62 @@ export async function inScene(run) {
           if (i % 2 === 1) frame();
         }
       };
-      window.probe = { world, g, settings, view, k, cfg, advance, frame };
+      const draw = view.film.draw;
+      // Compare actual pixels. Visibility flags and terrain probes alone
+      // cannot detect occlusion by decorative meshes.
+      let rendered;
+      const raster = (...args) => {
+        rendered = args;
+        draw.apply(view.film, args);
+      };
+      function visibility(hero) {
+        const gl = world.renderer.getContext(),
+          size = 80;
+        const pos = hero.joints.hips
+          .getWorldPosition(g.r.p.clone())
+          .project(view.camera);
+        const read = () => {
+          const pixels = new Uint8Array(size * size * 4);
+          gl.readPixels(
+            Math.floor(((pos.x + 1) * gl.drawingBufferWidth) / 2 - size / 2),
+            Math.floor(((pos.y + 1) * gl.drawingBufferHeight) / 2 - size / 2),
+            size,
+            size,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixels,
+          );
+          return pixels;
+        };
+        const before = read(),
+          visible = hero.scene.visible;
+        hero.scene.visible = false;
+        draw.apply(view.film, rendered);
+        const after = read();
+        hero.scene.visible = visible;
+        let changed = 0;
+        for (let i = 0; i < before.length; i += 4)
+          if (
+            Math.abs(before[i] - after[i]) +
+              Math.abs(before[i + 1] - after[i + 1]) +
+              Math.abs(before[i + 2] - after[i + 2]) >
+            65
+          )
+            changed++;
+        return changed;
+      }
+      const pixels = { draw, raster, visibility };
+      window.probe = {
+        world,
+        g,
+        settings,
+        view,
+        k,
+        cfg,
+        advance,
+        frame,
+        pixels,
+      };
     });
     async function snap(name) {
       if (!output) return;

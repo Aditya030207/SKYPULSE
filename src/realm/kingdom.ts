@@ -42,36 +42,43 @@ export type District = {
   ground: Deck;
   spire: Deck;
   gate: Deck;
+  terraces: Deck[];
+  gardens: { bed: Deck; shrubs: Deck[] }[];
   houses: House[];
   parks: V[];
   anchors: V[];
   seals: V[];
 };
-function turretHeight(
-  id: number,
-  tower: boolean,
-  diagonal: boolean,
-  height: number,
-) {
-  const rise = tower ? 4 : -1.49;
-  switch (id) {
-    case 0:
-      return rise + 1.93;
-    case 1:
-    case 6:
-      return tower ? 5 : 0;
-    case 2:
-      return rise + 0.83;
-    case 4:
-    case 8:
-      return tower ? height * 0.065 : 0;
-    case 5:
-      return rise + 3;
-    case 7:
-      return rise + (diagonal ? 5 : 0.55) + 0.28;
-    default:
-      return 0;
+const P = cfg.parkour;
+
+// Dimensions shared by the roof instancer and Jolt. A tapered finial
+// has a wide shoulder and a narrower tip. Keep the gap beside it open.
+export function turretProfile(h: House, diagonal: boolean) {
+  const { ward: id, base: b } = h;
+  const tower = h.style === 0 || h.style === 7;
+  const rise = tower ? P.turretBase : -P.turretRecess;
+  let shaft = rise,
+    spike = 0,
+    radius = 0;
+  if (id === 0) {
+    shaft += 1.93;
+    spike = 1.315;
+    radius = 1.48;
+  } else if (id === 1 || id === 6) {
+    spike = (tower ? 11 : 4) + (diagonal ? 1 : 4) + 1;
+    radius = 1.32;
+  } else if (id === 2 || id === 7) {
+    shaft += (id === 7 && diagonal ? 5 : 0.55) + 0.28;
+    radius = id === 2 ? 1.04 : 1.52;
+  } else if ((id === 4 || id === 8) && tower) {
+    shaft = b.p.y * P.turretSlope;
+    spike = 7.85;
+    radius = 1.65;
+  } else if (id === 5) {
+    shaft += 3.005;
+    radius = 1.18;
   }
+  return { rise, shaft, spike, radius };
 }
 export function buildKingdom() {
   const decks: Deck[] = [],
@@ -112,6 +119,8 @@ export function buildKingdom() {
       rand = rng(id + 1997);
     const ground = solid(x, 0, z, half, half, 33, "island"),
       houses: House[] = [],
+      terraces: Deck[] = [],
+      gardens: District["gardens"] = [],
       parks: V[] = [],
       anchors: V[] = [],
       seals: V[] = [];
@@ -182,7 +191,46 @@ export function buildKingdom() {
       building(x + side * 18, z + 16, 6, 6, spire.p.y * 0.46, 0, 17);
       building(x + side * 33, z - 32, 6, 6, spire.p.y * 0.81, 0, 21);
     }
+    // Keep the plants out of the landing lanes. Use a separate seed so
+    // horticulture cannot change the district, seals or mission layout.
+    const plant = rng(651 + id);
+    function garden(
+      b: Deck,
+      dx: number,
+      dz: number,
+      w: number,
+      depth: number,
+      alongZ: boolean,
+      count: number,
+      radius: number,
+      height: number,
+    ) {
+      const bed = solid(
+        b.p.x + dx,
+        b.p.y + P.planterHeight,
+        b.p.z + dz,
+        w,
+        depth,
+        P.planterHeight,
+        "planter",
+      );
+      const shrubs = Array.from({ length: count }, (_, i) => {
+        const u = ((i + 0.5) * 2) / count - 1;
+        const size = height * (0.85 + 0.15 * plant());
+        return solid(
+          bed.p.x + (alongZ ? 0 : u * w),
+          bed.p.y + size,
+          bed.p.z + (alongZ ? u * depth : 0),
+          radius,
+          radius,
+          size,
+          "topiary",
+        );
+      });
+      gardens.push({ bed, shrubs });
+    }
     for (const sign of [-1, 1]) {
+      garden(gate, sign * 5.6, 0, 1.16, 6.18, true, 5, P.gateTreeRadius, 2.68);
       const balcony = solid(
         x + sign * 21,
         spire.p.y * 0.39,
@@ -191,6 +239,29 @@ export function buildKingdom() {
         13,
         4,
         "terrace",
+      );
+      terraces.push(balcony);
+      garden(
+        balcony,
+        sign * 8,
+        P.gardenZ - 4,
+        8.4,
+        1.15,
+        false,
+        4,
+        P.roofTreeRadius,
+        4.9,
+      );
+      garden(
+        balcony,
+        -sign * 13,
+        P.gardenZ - 4,
+        3.25,
+        1.15,
+        false,
+        2,
+        P.roofTreeRadius,
+        4.3,
       );
       for (const q of [-1, 1])
         anchors.push(
@@ -256,11 +327,27 @@ export function buildKingdom() {
           X + b.w * cfg.parkour.chimneyX,
           H + 2.795,
           Z + b.d * cfg.parkour.chimneyZ,
-          0.65,
-          0.63,
+          P.chimneyRadius,
+          P.chimneyRadius,
           2.795,
           "chimney",
         );
+        // Keep the whole skyway landing lane clear, including a margin for
+        // the capsule. A continuous trough here forced a climb on arrival.
+        if (h.style === 4 || id === 3)
+          for (const side of [-1, 1])
+            for (const end of [-1, 1])
+              garden(
+                b,
+                side * b.w * P.planterLane,
+                end * (P.galleryWidth + P.roofClearance + P.planterWidth),
+                P.planterWidth,
+                P.planterWidth,
+                true,
+                1,
+                P.roofTreeRadius,
+                3.6,
+              );
         if ([1, 3, 4].includes(id) && [2, 3].includes(h.style))
           for (const side of [-1, 1])
             for (const t of [-1, 1])
@@ -268,26 +355,29 @@ export function buildKingdom() {
                 X + side * (b.w - cfg.parkour.dormerInset),
                 H + 3.53,
                 Z + b.d * t * 0.58,
-                1.55,
-                1.45,
+                P.dormerWidth,
+                P.dormerDepth,
                 3.53,
                 "dormer",
               );
       }
-      const tower = h.style === 0 || h.style === 7;
       for (const side of [-1, 1])
         for (const e of [-1, 1]) {
-          const height = turretHeight(id, tower, side === e, H);
-          if (height > 0)
-            solid(
-              X + (b.w - cfg.parkour.turretInset) * e,
-              H + height,
-              Z + (b.d - cfg.parkour.turretInset) * side,
-              1,
-              1,
-              height,
-              "turret",
-            );
+          const { shaft, spike, radius } = turretProfile(h, side === e);
+          const height = shaft + spike;
+          if (!radius || height <= 0) continue;
+          const tx = X + (b.w - P.turretInset) * e,
+            tz = Z + (b.d - P.turretInset) * side;
+          const shoulder =
+            spike > P.headroom
+              ? Math.max(0, shaft + spike * P.taperFraction)
+              : height;
+          if (shoulder > 0)
+            solid(tx, H + shoulder, tz, radius, radius, shoulder, "turret");
+          if (shoulder < height) {
+            const tip = radius * (1 - P.taperFraction);
+            solid(tx, H + height, tz, tip, tip, height - shoulder, "finial");
+          }
         }
     }
     // High galleries give aerial shortcuts above the outer streets. Each
@@ -315,7 +405,7 @@ export function buildKingdom() {
           Math.min(a.p.y, b.p.y),
           a.p.z,
           (hi - lo) / 2,
-          2.35,
+          P.galleryWidth,
           1.3,
           "skyway",
         );
@@ -357,6 +447,8 @@ export function buildKingdom() {
       spire,
       gate,
       houses,
+      terraces,
+      gardens,
       parks,
       anchors,
       seals,

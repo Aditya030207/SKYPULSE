@@ -4,7 +4,14 @@ import { customs } from "./customs";
 import { landmark } from "./landmarks";
 import * as T from "three";
 import { V } from "../game/movement";
-import { half, rng, span, type Kingdom } from "./kingdom";
+import {
+  half,
+  rng,
+  span,
+  turretProfile,
+  type Kingdom,
+  type House,
+} from "./kingdom";
 import { foliage, stone } from "./materials";
 import { glow, TAU, noise } from "../art/mesh";
 import { waterfall } from "../art/world";
@@ -32,6 +39,13 @@ export function capital(map: Kingdom, scene: T.Scene) {
       metalness: 0.35,
       roughness: 0.36,
     }),
+    glass = new T.MeshStandardMaterial({
+      metalness: 0.22,
+      roughness: 0.19,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    }),
     light = new T.MeshBasicMaterial({ toneMapped: false });
   const gold = 0xe4ad56,
     cream = 0xffedce,
@@ -45,8 +59,8 @@ export function capital(map: Kingdom, scene: T.Scene) {
   const hidden = new T.Matrix4().makeScale(0, 0, 0),
     ray = new T.Ray(),
     hit = new V();
-  // Decorative spires and columns have no collision hull. Cut a corridor
-  // through the foreground only. Preserve solid floors and shadow casters.
+  // Soften foreground foliage and moving ornaments. Structural pieces
+  // are protected by the same solids as the character and camera.
   const runner = { value: new V() },
     patched = new Set<T.Material>();
   const corridor = {
@@ -59,6 +73,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
     stonework.plaza,
     stonework.roof,
     stonework.slate,
+    glass,
   ]);
   function softenForeground(mat: T.Material) {
     if (solid.has(mat)) return;
@@ -120,6 +135,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
   // surface within the capsule clearance. Fit rotated pieces in world axes
   // once at batch creation, leaving walkable decks and bridges untouched.
   let facade: import("../game/movement").Deck | undefined;
+  let lantern: House | undefined;
   const bounds = new T.Box3();
   function fitTrim(
     matrix: T.Matrix4,
@@ -134,14 +150,18 @@ export function capital(map: Kingdom, scene: T.Scene) {
         span = axis === "x" ? b.w : b.d;
       const lo = bounds.min[axis] - centre,
         hi = bounds.max[axis] - centre;
-      if ((lo >= -span && hi <= span) || hi - lo < 1e-7) continue;
+      // Keep the relief *inside* the physical face. A millimetre of
+      // overhang is enough to swallow a cable running parallel to a wall.
+      const depth = Math.min(cfg.parkour.facadeDepth, span);
+      const inner = span - depth;
+      if ((lo >= -inner && hi <= inner) || hi - lo < 1e-7) continue;
       const fit = (n: number) =>
-        Math.abs(n) <= span
+        Math.abs(n) <= inner
           ? n
           : Math.sign(n) *
-            (span +
-              cfg.parkour.facadeDepth *
-                (1 - Math.exp((span - Math.abs(n)) / cfg.parkour.trimFalloff)));
+            (span -
+              depth *
+                Math.exp((inner - Math.abs(n)) / cfg.parkour.trimFalloff));
       const scale = (fit(hi) - fit(lo)) / (hi - lo),
         j = axis === "x" ? 0 : 2;
       e[j] *= scale;
@@ -173,6 +193,31 @@ export function capital(map: Kingdom, scene: T.Scene) {
       .scale(new V(w, h, d))
       .setPosition(x, y, z);
     if (facade) fitTrim(matrix, geo, facade);
+    if (lantern?.top && lantern.crown) {
+      // Project the ornament onto the tier it reaches. Fit the rotated
+      // instance once, keeping walkable lips and the summit clear.
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      bounds.copy(geo.boundingBox!).applyMatrix4(matrix);
+      const [first, summit] = lantern.crown;
+      const high = bounds.max.y,
+        low = bounds.min.y;
+      if (high > summit.p.y) {
+        const floor = Math.min(low, summit.p.y - cfg.parkour.facadeDepth);
+        const scale = (summit.p.y - floor) / (high - low);
+        const e = matrix.elements;
+        e[1] *= scale;
+        e[5] *= scale;
+        e[9] *= scale;
+        e[13] = floor + (e[13] - low) * scale;
+      }
+      const tier =
+        high > first.p.y
+          ? summit
+          : high > lantern.top.p.y
+            ? first
+            : lantern.top;
+      fitTrim(matrix, geo, tier);
+    }
     m.get(mat)!.push({ matrix, color, prop });
   }
   const dress = architecture(add, {
@@ -373,7 +418,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
     }
     // The court is the first sight on foot. Build a layered fanlight, carved
     // arch and lanterns into the wall so the central run-up stays unobstructed.
-    const front = z + 2.03;
+    facade = d.spire;
+    // Give the entrance priority over the ordinary wall panels in fitTrim.
+    const front = d.spire.p.z + d.spire.d + 1.65;
     add(box, brick, 0x181827, x, 3.85, front, 10.6, 7.7, 0.07);
     add(drum, metal, roof, x, 7.7, front, 5.3, 0.12, 5.3, Math.PI / 2);
     for (let j = 0; j < 32; j++) {
@@ -483,6 +530,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       Math.PI / 4,
     );
     for (const side of [-1, 1]) {
+      facade = d.spire;
       const sx = x + side * 5.76;
       add(drum, brick, cream, sx, 3.88, front, 0.54, 7.76, 0.54);
       for (const y of [0.24, 0.66, 6.84, 7.51])
@@ -513,6 +561,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
         7.52,
         0.062,
       );
+      facade = undefined;
       for (let i = 0; i < 4; i++) {
         const X = x + side * (8.26 + i * 1.79),
           Z = z + 23 - i * 0.52;
@@ -645,33 +694,48 @@ export function capital(map: Kingdom, scene: T.Scene) {
       }
     }
     // Garden arcades, running water, fruit sellers and overhanging trees.
-    for (const sign of [-1, 1]) {
-      const X = x + sign * 21,
-        H = d.spire.p.y * 0.39,
-        Z = z + 4;
-      add(box, stonework.slate, cream, X, H - 2, Z, 36, 4, 26);
-      add(box, metal, gold, X, H - 1, Z, 36.54, 0.54, 26.4);
-      add(box, brick, 0x38573d, X, H + 0.05, Z + 9, 33, 0.13, 7);
-      for (let i = 0; i < 6; i++) {
-        tree(
-          X - 14 + i * 5,
-          Z + 9,
-          5 + r() * 6,
-          i % 2 ? 0x264d3c : 0x5b7d36,
-          H,
-        );
+    for (const terrace of d.terraces) {
+      const { x: X, y: H, z: Z } = terrace.p;
+      const sign = Math.sign(X - x),
+        thickness = terrace.thickness!;
+      facade = terrace;
+      add(
+        box,
+        stonework.slate,
+        cream,
+        X,
+        H - thickness / 2,
+        Z,
+        2 * terrace.w,
+        thickness,
+        2 * terrace.d,
+      );
+      add(
+        box,
+        metal,
+        gold,
+        X,
+        H - 1,
+        Z,
+        2 * terrace.w + 0.54,
+        0.54,
+        2 * terrace.d + 0.4,
+      );
+      add(box, brick, 0x38573d, X, H - 0.04, Z + 9, 33, 0.13, 7);
+      // Project the masonry relief onto the fascia, not into the underpass.
+      for (let i = 0; i < 6; i++)
         add(
           rock,
           brick,
           0x6d6170,
-          X - 14 + i * 5,
-          H - 5,
-          Z + 10,
-          4,
-          3 + r() * 4,
-          4,
+          X - 15 + i * 6,
+          H - thickness / 2,
+          Z + terrace.d - 0.47,
+          3,
+          thickness * 0.45,
+          0.78,
         );
-      }
+      facade = undefined;
       const cascade = waterfall(8);
       cascade.position.set(X + sign * 10, H * 0.5, z + 18.5);
       cascade.scale.y = H / 48;
@@ -833,9 +897,10 @@ export function capital(map: Kingdom, scene: T.Scene) {
       const { x: X, y: Y, z: Z } = path.p;
       if (Math.abs(X - x) > half || Math.abs(Z - z) > half) continue;
       const span = path.w * 2;
-      add(box, stonework.roof, cream, X, Y - 0.65, Z, span, 1.3, 4.7);
+      facade = path;
+      add(box, stonework.roof, cream, X, Y - 0.65, Z, span, 1.3, path.d * 2);
       for (const sign of [-1, 1]) {
-        const edge = Z + sign * 2.29;
+        const edge = Z + sign * (path.d - 0.06);
         add(box, metal, gold, X, Y - 0.22, edge, span, 0.24, 0.35);
         add(box, brick, ink, X, Y - 1.04, edge, span, 0.44, 0.29);
         add(box, light, 0xffd87a, X, Y - 0.82, edge, span, 0.07, 0.32);
@@ -888,6 +953,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
           }
         }
       }
+      facade = undefined;
     }
     for (const h of d.houses) {
       const b = h.base,
@@ -963,7 +1029,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
                   metal,
                   gold,
                   px + t * 0.96,
-                  H + 1.69,
+                  H - 1.73,
                   pz,
                   0.42,
                   3.45,
@@ -1117,8 +1183,12 @@ export function capital(map: Kingdom, scene: T.Scene) {
           new T.TorusGeometry(7, 0.45, 10, 64),
           new T.MeshStandardMaterial({ color: gold, emissive: 0x93521a }),
         );
-        disc.position.set(X, H * 0.63, Z + l * 0.5 + 0.135);
-        disc.scale.z = 0.085;
+        disc.position.set(
+          X,
+          H * 0.63,
+          Z + l * 0.5 - cfg.parkour.facadeDepth * 0.05,
+        );
+        disc.scale.z = cfg.parkour.facadeDepth * 0.1;
         softenForeground(disc.material);
         scene.add(disc);
         add(
@@ -1156,23 +1226,12 @@ export function capital(map: Kingdom, scene: T.Scene) {
         }
       }
       if (h.style === 6) {
-        for (const sign of [-1, 1]) {
-          add(box, brick, cream, X + 5.6 * sign, H + 0.29, Z, 2.4, 0.59, 13);
-          for (let j = 0; j < 6; j++)
-            tree(
-              X + 4.85 * sign,
-              Z + 5 - j * 2.01,
-              2.9 + 0.7 * r(),
-              local.tree,
-              H + 0.28,
-            );
-        }
         for (const sign of [-1, 1])
           for (let n = 0; n < 4; n++) {
             const px = X + sign * (w / 2 - 0.35),
               pz = Z + 5 - n * 3.1;
-            add(drum, metal, gold, px, H + 0.48, pz, 0.24, 1, 0.24);
-            add(orb, light, 0x8ffaff, px, H + 1.02, pz, 0.21, 0.27, 0.21);
+            add(drum, metal, gold, px, H + 0.19, pz, 0.24, 0.39, 0.24);
+            add(orb, light, 0x8ffaff, px, H + 0.46, pz, 0.21, 0.12, 0.21);
             add(
               box,
               metal,
@@ -1226,13 +1285,15 @@ export function capital(map: Kingdom, scene: T.Scene) {
           const ax = X + sign * (w * 0.5 - 0.24),
             az = Z + end * (l * 0.5 - 0.24);
           add(box, brick, id === 4 ? cream : tile, ax, H / 2, az, 1, H, 1);
-          add(box, metal, gold, ax, H - 0.4, az, 1.28, 1.26, 1.28);
+          add(box, metal, gold, ax, H - 0.63, az, 1.28, 1.26, 1.28);
           if ((id === 4 || id === 8) && (h.style === 7 || h.style === 0)) {
             const tx = X + sign * (b.w - cfg.parkour.turretInset),
               tz = Z + end * (b.d - cfg.parkour.turretInset);
-            add(drum, brick, cream, tx, H * 0.53, tz, 1.22, H * 1.07, 1.22);
-            add(spire, metal, tile, tx, H * 1.065 + 3.45, tz, 1.65, 7, 1.65);
-            add(spire, metal, gold, tx, H * 1.065 + 6.85, tz, 0.4, 2, 0.4);
+            const { shaft, radius, spike } = turretProfile(h, sign === end),
+              shoulder = H + shaft;
+            add(drum, brick, cream, tx, shoulder / 2, tz, 1.22, shoulder, 1.22);
+            add(spire, metal, tile, tx, shoulder + 3.45, tz, radius, 7, radius);
+            add(spire, metal, gold, tx, shoulder + spike - 1, tz, 0.4, 2, 0.4);
           }
         }
         // The east and west faces frame the long avenues. Quarter colours
@@ -1426,6 +1487,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       if (h.top) {
         const R = h.top.w,
           high = H + h.roof * 0.62;
+        facade = h.top;
         // Solid square stairwell inside the lantern, including its walkable corners.
         add(
           box,
@@ -1439,7 +1501,50 @@ export function capital(map: Kingdom, scene: T.Scene) {
           R * 2,
         );
         for (const step of h.crown ?? []) {
+          facade = step;
           const height = step.thickness!;
+          // Recess the core so the different domes, vents and boughs
+          // remain visible between the gallery posts. The cornice is a
+          // continuous landing, supported at all four physical corners.
+          const width = step.w,
+            cy = step.p.y - height / 2;
+          add(box, glass, 0x78bace, X, cy, Z, step.w * 2, height, step.d * 2);
+          for (const sx of [-1, 1])
+            for (const sz of [-1, 1]) {
+              add(
+                box,
+                metal,
+                tile,
+                X + sx * width * 0.91,
+                cy,
+                Z + sz * width * 0.91,
+                width * 0.18,
+                height,
+                width * 0.18,
+              );
+              add(
+                box,
+                metal,
+                gold,
+                X + sx * width * 0.91,
+                step.p.y - 0.36,
+                Z + sz * width * 0.91,
+                width * 0.24,
+                0.29,
+                width * 0.24,
+              );
+            }
+          add(
+            box,
+            metal,
+            tile,
+            X,
+            step.p.y - 0.19,
+            Z,
+            step.w * 2,
+            0.38,
+            step.d * 2,
+          );
           add(
             box,
             metal,
@@ -1447,9 +1552,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
             X,
             step.p.y - height / 2,
             Z,
-            step.w * 2,
+            step.w * 1.3,
             height,
-            step.d * 2,
+            step.d * 1.3,
           );
           add(
             box,
@@ -1463,42 +1568,54 @@ export function capital(map: Kingdom, scene: T.Scene) {
             step.d * 2 + 0.08,
           );
         }
-        add(drum, brick, cream, X, H + h.roof * 0.31, Z, R, h.roof * 0.62, R);
-        for (let i = 0; i < 10; i++) {
-          const a = (i * TAU) / 10;
-          add(
-            box,
-            brick,
-            ink,
-            X + R * Math.cos(a),
-            H + h.roof * 0.33,
-            Z + R * Math.sin(a),
-            0.36,
-            h.roof * 0.47,
-            1.25,
-            0,
-            -a,
-          );
-          add(
-            box,
-            light,
-            0xffc579,
-            X + (R + 0.2) * Math.cos(a),
-            H + h.roof * 0.37,
-            Z + (R + 0.2) * Math.sin(a),
-            0.11,
-            h.roof * 0.31,
-            0.45,
-            0,
-            -a,
-          );
+        // Inlay the windows on all four stairwell faces. A radial ring of
+        // windows disappears into the corners of a square tower.
+        facade = h.top;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * TAU) / 4;
+          for (const lane of [-1, 0, 1]) {
+            const offset = lane * R * 0.57;
+            const pane = (
+              mat: T.Material,
+              color: number,
+              depth: number,
+              width: number,
+              height: number,
+            ) =>
+              add(
+                box,
+                mat,
+                color,
+                X + (R + depth) * Math.cos(a) - offset * Math.sin(a),
+                H + h.roof * 0.32,
+                Z + (R + depth) * Math.sin(a) + offset * Math.cos(a),
+                0.12,
+                h.roof * height,
+                R * width,
+                0,
+                -a,
+              );
+            pane(brick, ink, 0, 0.32, 0.49);
+            pane(metal, gold, 0.13, 0.23, 0.4);
+            pane(light, local.trim, 0.26, 0.14, 0.37);
+          }
         }
-        add(drum, metal, gold, X, high - 0.17, Z, R * 1.19, 0.56, R * 1.19);
+        facade = undefined;
+        lantern = h;
+        add(drum, metal, gold, X, high - 0.28, Z, R * 1.19, 0.56, R * 1.19);
         const landmarkSite =
           palace || (Math.abs(X - x) === 22 && Z - z === 110);
         if (landmarkSite && id !== 3 && (palace || id !== 4))
           animation.push(
-            landmark(scene, id, X, high, Z, palace, softenForeground),
+            landmark(
+              scene,
+              id,
+              X,
+              h.crown![1].p.y + cfg.parkour.landmarkClearance,
+              Z,
+              palace,
+              softenForeground,
+            ),
           );
         // Vary the silhouette from street to skyline, leaving the walkable
         // strip and the terrace around every central lantern unobstructed.
@@ -1772,6 +1889,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
           );
         if (id !== 3 && id !== 7)
           add(spire, metal, gold, X, H + h.roof, Z, 0.72, 6, 0.72);
+        lantern = undefined;
         if (palace) {
           const g = glow(local.trim, 30);
           g.position.set(X, H + 27, Z);
@@ -1830,29 +1948,6 @@ export function capital(map: Kingdom, scene: T.Scene) {
             }
           }
         }
-        if (h.style === 4 || id === 3) {
-          for (const side of [-1, 1]) {
-            add(
-              box,
-              brick,
-              0x506838,
-              X + w * 0.32 * side,
-              H + 0.25,
-              Z,
-              3.6,
-              0.53,
-              l * 0.77,
-            );
-            for (let n = -1; n <= 1; n++)
-              tree(
-                X + w * 0.32 * side,
-                Z + n * l * 0.25,
-                4.2 + r() * 4,
-                id === 8 ? 0xb95376 : 0x43703a,
-                H + 0.28,
-              );
-          }
-        }
         // Inlaid slate at deck height leaves the whole perimeter runnable.
         for (const side of [-1, 1]) {
           add(
@@ -1900,6 +1995,89 @@ export function capital(map: Kingdom, scene: T.Scene) {
           0.29,
           1.5,
         );
+      }
+    }
+    // Walkable stone troughs with clipped evergreens. The same bounds
+    // drive foot support, camera obstruction and the extents of the foliage.
+    for (const { bed, shrubs } of d.gardens) {
+      const { x: X, y: H, z: Z } = bed.p;
+      const height = bed.thickness!;
+      add(
+        box,
+        brick,
+        cream,
+        X,
+        H - height / 2,
+        Z,
+        2 * bed.w,
+        height,
+        2 * bed.d,
+      );
+      add(
+        box,
+        brick,
+        0x38573d,
+        X,
+        H - 0.016,
+        Z,
+        2 * bed.w - 0.21,
+        0.06,
+        2 * bed.d - 0.21,
+      );
+      add(
+        box,
+        metal,
+        gold,
+        X,
+        H - 0.12,
+        Z,
+        2 * bed.w + 0.04,
+        0.07,
+        2 * bed.d + 0.04,
+      );
+      for (const bush of shrubs) {
+        const { x: tx, z: tz } = bush.p;
+        const radius = bush.w,
+          size = bush.thickness!;
+        const tone = id === 8 ? 0xb95376 : local.tree;
+        add(
+          drum,
+          brick,
+          0x53352b,
+          tx,
+          H + size * 0.24,
+          tz,
+          radius * 0.45,
+          size * 0.48,
+          radius * 0.45,
+        );
+        add(
+          crown,
+          brick,
+          tone,
+          tx,
+          H + size * 0.6,
+          tz,
+          radius,
+          size * 0.4,
+          radius,
+        );
+        for (let j = 0; j < 8; j++) {
+          const angle = (j * TAU) / 8;
+          add(
+            leafCard,
+            leaves,
+            j % 3 ? tone : 0x86a449,
+            tx + radius * 0.6 * Math.cos(angle),
+            H + size * 0.6,
+            tz + radius * 0.6 * Math.sin(angle),
+            radius * 1.33,
+            size * 0.74,
+            1,
+            0,
+            -angle + Math.PI / 2,
+          );
+        }
       }
     }
     for (let i = -4; i <= 4; i++)
@@ -2054,7 +2232,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
   return {
     clearSightline,
     reflect(map: T.Texture) {
-      for (const surface of [...stonework.facades, stonework.roof]) {
+      for (const surface of [...stonework.facades, stonework.roof, glass]) {
         if (surface.envMap === map) continue;
         surface.envMap = map;
         surface.needsUpdate = true;

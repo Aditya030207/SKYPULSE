@@ -86,6 +86,37 @@ export class CameraArm {
   private ideal = new V();
   private ahead = new V();
   private sample = new V();
+  private side = 0;
+  private alternate = new V();
+
+  // When the player turns out from under an overhang with their back
+  // against a wall, the chase arm has nowhere to retract. Slide sideways
+  // along the wall, trying the other shoulder only if the first is blocked.
+  frameTurn(shoulder: V, eye: V, forward: V, offset: number, snap: boolean) {
+    const clear = this.sample.subVectors(shoulder, eye).dot(forward);
+    const mix =
+      1 - MathUtils.smoothstep(clear, C.revealDistance, C.shoulderBlend);
+    if (snap || !mix) this.side = 0;
+    if (!mix) return 0;
+    const right = this.ahead.set(-forward.z, 0, forward.x).normalize();
+    const side = this.side || Math.sign(offset) || 1;
+    const shift = (sign: number) => {
+      const target = this.alternate.copy(eye);
+      const dist = this.sample.subVectors(target, shoulder).dot(right);
+      target.addScaledVector(right, (C.shoulderRoom * sign - dist) * mix);
+      target.y += C.shoulderLift * mix;
+      this.local.constrain(shoulder, target);
+      return target.distanceToSquared(shoulder);
+    };
+    const first = shift(side);
+    this.side = side;
+    if (first < C.revealDistance ** 2) {
+      if (shift(-side) > first) this.side = -side;
+      else shift(side);
+    }
+    eye.copy(this.alternate);
+    return mix;
+  }
 
   place(
     physics: Physics,
@@ -100,7 +131,11 @@ export class CameraArm {
     const count = this.local.gather(
       physics,
       shoulder,
-      Math.max(reach, REALISM_CONFIG.parkour.headroom),
+      Math.max(
+        reach,
+        REALISM_CONFIG.parkour.headroom,
+        C.shoulderRoom + C.lensRadius,
+      ),
     );
     this.ideal.copy(eye);
     if (snap) this.previous.setScalar(0);

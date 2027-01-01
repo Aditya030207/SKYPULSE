@@ -137,3 +137,22 @@ The harness selects the shortest gallery in each district and tests both axes of
 Physics runs at 120 Hz. The FPS setting groups ticks for animation and camera updates. WebGL rasterizes selected frames. This checks timing at different update intervals. Hardware throughput needs a separate benchmark. The test checks the capsule every tick and samples the head, joints, full cable centreline, camera position, four near-plane corners and chest-to-lens visibility at each display update. It compares pixels around the hips with and without the hero on tick 40 of every run. The output directory contains JPEGs and `runs.json`. Positions in `end` are relative to the tested bridge. `pop` measures the largest single-frame drop in chest-to-lens distance in metres. Decorative triangles, hair, cloth and effects are outside the collision measurements.
 
 The motion check separately exercises both pilots through two grapples, wall entry, combat, consecutive blade swings, and a moving camera obstruction. The unit tests in `tests/tight-angles.test.ts` cover missed corner rays, a combined wall and ceiling, cover recovery, moving decks, the visible cable, interrupted shots, and the 72 intercity piers.
+
+## Decorative masonry, balconies and roof details
+
+Run the scenery and regression passes sequentially in headless Chrome. The scene harness disables pointer capture and uses only its own input state.
+
+```sh
+for fps in 30 60 120; do
+  FPS=$fps CHECKDIR=/tmp/scenery-$fps node scripts/scenery-check.mjs || exit 1
+done
+CHECKDIR=/tmp/roof-routes node scripts/city-parkour.mjs
+CHECKDIR=/tmp/angles node scripts/tight-angles.mjs
+node scripts/motion-check.mjs
+```
+
+The scenery check stages 25 approaches per district and alternates heroes. It covers the court arch and columns, wall carving, overhang reversal, a glancing balcony swing, garden landings, roof edges, corner towers, lanterns, chimneys, dormers and raised planters. Enemy interference is disabled. Jolt runs at 120 Hz and the selected frequency controls camera and pose updates. Each approach starts from a specified position and velocity. The regular movement controller handles all subsequent contacts.
+
+At each display update, the test samples the torso, limbs, head, chest-to-camera line, near-plane corners and visible cable against the instanced geometry. It derives planes from the rendered boxes, cylinders, spheres and faceted stones and tests the segments in the local coordinates of each instance. A frame with an intersection, a hidden or off-screen hero, or 12 consecutive physics ticks without progress fails the run. The check also requires successful catches, climbs and vaults on designated routes. Each route rasterizes a sample with and without the hero and checks that the hip area changes by more than 100 pixels. The JSON reports offsets from the district centre in metres. Hook, wall and mantle counts measure physics ticks.
+
+The three replays use simulated display intervals. They do not measure rendering throughput. The checks sample the body and nearby rigid scenery. Flexible leaf cards, fabric, hair and particle effects are outside the intersection tests. The landmark test in `tests/scenery.test.ts` samples the animated rooftop assemblies separately. This suite also checks both ends of every elevated walkway, central and outer landing lanes, the terrace undersides and the camera escape beside a pillar.
