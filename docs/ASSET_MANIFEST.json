@@ -556,11 +556,11 @@
     },
     {
       "id": "enemies/drone",
-      "path": "src/art/utopia.ts",
+      "path": "src/art/machines.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13102,
+      "bytesInSharedFile": 10102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -571,11 +571,11 @@
     },
     {
       "id": "enemies/sentinel",
-      "path": "src/art/utopia.ts",
+      "path": "src/art/machines.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13102,
+      "bytesInSharedFile": 10102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -590,7 +590,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 10102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -605,7 +605,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 10102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -620,7 +620,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 30755,
+      "bytesInSharedFile": 31568,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -788,7 +788,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 10102,
       "status": "shared or simplified",
       "dependencies": [
         "three",
@@ -1466,7 +1466,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 10102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1502,7 +1502,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5463,
+      "bytesInSharedFile": 10102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1793,7 +1793,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 5208,
+      "bytesInSharedFile": 5283,
       "status": "integrated",
       "dependencies": [
         "three",

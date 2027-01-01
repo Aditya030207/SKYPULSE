@@ -2,6 +2,118 @@ import * as T from "three";
 import { Kit, navy, ivory, iron, gold, cyan, red, TAU, glow } from "./mesh";
 import { V } from "../game/movement";
 import type { Kind } from "../game/levels";
+// A ducted scout, a walking cleaver battery, a folding lance and a gravity spindle.
+// Every moving part uses the same pivot in the render and contact rigs.
+function chassis(type: Kind) {
+  const group = new T.Group(),
+    frame = new Kit(),
+    light = new Kit();
+  const heavy = type === "Sentinel";
+  const tint = heavy ? cyan : 0xff5122;
+  function limb(
+    part: Kit,
+    name: string,
+    x: number,
+    y: number,
+    z: number,
+    weapon = false,
+  ) {
+    const mesh = part.mesh();
+    mesh.position.set(x, y, z);
+    mesh.name = name;
+    mesh.userData.weapon = weapon;
+    group.add(mesh);
+  }
+  if (heavy) {
+    frame.rock(navy, 0, 0.25, 0, 0.83, 0.81, 0.52, 1);
+    frame.cyl(iron, 0, -0.27, 0, 0.45, 0.48, 1.23, 8);
+    frame.cyl(gold, 0, -0.35, 0, 0.49, 0.085, 1, 8);
+    frame.rock(ivory, 0, 1.03, -0.09, 0.45, 0.48, 0.47, 1);
+    frame.box(navy, 0, 1.04, 0.29, 0.67, 0.23, 0.22);
+    light.box(0xff4721, 0, 1.06, 0.41, 0.5, 0.064, 0.05);
+    frame.ring(gold, 0, 0.32, 0.49, 0.32, 0.06);
+    light.rock(tint, 0, 0.32, 0.48, 0.26, 0.26, 0.17, 1);
+  } else {
+    frame.rock(iron, 0, 0, 0, 0.56, 0.4, 0.98, 1);
+    frame.ring(ivory, 0, 0, 0.69, 0.39, 0.095);
+    frame.cyl(navy, 0, 0, 0.74, 0.34, 0.32, 0.87, 12, Math.PI / 2);
+    light.ring(gold, 0, 0, 0.92, 0.214, 0.035);
+    light.rock(tint, 0, 0, 0.91, 0.158, 0.158, 0.105, 1);
+  }
+  for (const s of [-1, 1]) {
+    const side = s > 0 ? "R" : "L";
+    if (heavy) {
+      frame.box(ivory, s * 0.44, 0.48, 0.34, 0.42, 0.63, 0.33, -s * 0.51);
+      frame.beam(
+        gold,
+        new V(0.33 * s, 0.73, 0),
+        new V(s * 0.85, 1.64, -0.33),
+        0.18,
+        0.05,
+      );
+      const leg = new Kit(),
+        arm = new Kit();
+      leg.cyl(navy, 0, -0.29, 0, 0.22, 0.74);
+      leg.rock(iron, 0, -0.61, 0.07, 0.28, 0.27, 0.28, 1);
+      leg.box(ivory, 0, -0.86, 0.02, 0.47, 0.51, 0.5);
+      leg.box(navy, 0, -1.05, 0.106, 0.54, 0.26, 0.846);
+      leg.box(gold, 0, -0.78, 0.293, 0.38, 0.08, 0.04);
+      limb(leg, "Greave" + side, s * 0.35, -0.47, 0);
+      arm.rock(ivory, 0, 0, 0, 0.51, 0.38, 0.6, 1);
+      arm.cyl(iron, 0, -0.47, 0, 0.197, 0.99);
+      arm.cyl(gold, 0, -0.7, 0, 0.32, 0.11);
+      arm.cyl(navy, 0, -1.1, 0, 0.34, 0.76, 1.12, 8);
+      arm.box(ivory, s * 0.28, -1.11, 0, 0.17, 0.76, 0.59);
+      arm.cyl(cyan, 0, -1.49, 0, 0.23, 0.05);
+      for (const x of [-1, 1])
+        arm.beam(
+          gold,
+          new V(x * 0.19, -1.26, 0.16),
+          new V(x * 0.14, -2.03, 0.41),
+          0.11,
+          0.14,
+        );
+      arm.tri(
+        new V(s * 0.25, -0.9, 0),
+        new V(s * 0.7, -1.78, 0.51),
+        new V(s * 0.22, -1.95, 0.4),
+        ivory,
+      );
+      limb(arm, "Gauntlet" + side, s * 0.89, 0.54, 0, true);
+    } else {
+      const x = s * 1.17;
+      frame.beam(iron, new V(0, 0, 0), new V(x, 0.25, -0.25), 0.2, 0.62);
+      frame.ring(navy, x, 0.19, -0.18, 0.61, 0.125, 1.57);
+      frame.ring(gold, x, 0.26, -0.18, 0.63, 0.038, 1.57);
+      frame.beam(
+        ivory,
+        new V(s * 0.27, 0.13, 0.37),
+        new V(s * 0.7, 0.61, -1.39),
+        0.22,
+        0.14,
+      );
+      const fan = new Kit();
+      fan.cyl(gold, 0, 0, 0, 0.12, 0.21);
+      for (let i = 0; i < 3; i++)
+        fan.box(iron, 0, 0, 0, 0.99, 0.039, 0.09, 0, (i * Math.PI) / 3, 0.24);
+      limb(fan, "Fan" + side, x, 0.19, -0.18);
+      frame.cyl(navy, s * 0.54, -0.24, 0.53, 0.145, 1.17, 0.82, 8, 1.57);
+      frame.cyl(gold, s * 0.54, -0.24, 0.86, 0.154, 0.13, 1, 8, 1.57);
+      light.cyl(tint, s * 0.54, -0.24, 1.12, 0.084, 0.055, 1, 8, 1.57);
+    }
+  }
+  const core = frame.mesh(),
+    lamp = glow(tint, 1.5);
+  lamp.position.set(0, heavy ? 0.32 : 0, heavy ? 0.68 : 1.06);
+  group.add(core, light.mesh(false), lamp);
+  return {
+    root: group,
+    material: core.material as T.MeshStandardMaterial,
+    lamp,
+  };
+}
+
+export { chassis };
 export function machine(type: Kind) {
   const k = new Kit(),
     group = new T.Group(),
@@ -74,7 +186,40 @@ export function machine(type: Kind) {
         );
       }
   }
+  if (type === "Ravager") {
+    // Forward fork, separate from the harmless trailing foils.
+    const lance = new Kit();
+    for (const s of [-1, 1]) {
+      lance.beam(
+        ivory,
+        new V(s * 0.46, 0, 0.24),
+        new V(s * 0.13, 0, 1.84),
+        0.17,
+        0.06,
+      );
+      lance.beam(
+        gold,
+        new V(s * 0.53, 0.04, 0.39),
+        new V(s * 0.12, 0.04, 1.75),
+        0.073,
+        0.15,
+      );
+    }
+    const prongs = lance.mesh();
+    prongs.userData.weapon = true;
+    group.add(prongs);
+  }
   if (orb) {
+    for (const s of [-1, 1]) {
+      k.beam(iron, new V(0, s * 0.49, 0), new V(0, s * 2.06, 0), 0.43, 0.04);
+      e.beam(
+        0xc695ff,
+        new V(0, s * 0.63, 0.32),
+        new V(0, s * 1.85, 0.085),
+        0.089,
+        0.07,
+      );
+    }
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2;
       k.ring(navy, 0, 0, 0, 1.33, 0.13, 0, 1.18, a + 0.19);

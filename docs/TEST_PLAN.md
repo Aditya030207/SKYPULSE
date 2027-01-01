@@ -115,3 +115,6 @@ Run `ALL_POSES=1 CHECKDIR=/tmp/guardian-poses node scripts/guardian-check.mjs`. 
 
 ## Boss contact
 Run `node scripts/contact-check.mjs` in the WebGL test environment to compare standing and dashing through each of the 14 Guardian sweeps in a common plaza. Expect one contact while standing and full health after a timed dash. Use `node scripts/boss-run.mjs` for the nine court fights and `node scripts/actors.mjs` for Storm Eye. The Vitest boss-contact suite covers misses between limbs, projecting weapons, fast bolts, disk edges, sweep limits and paired open and obstructed contacts.
+
+## Minions and climbing
+Run `node scripts/minion-check.mjs` for three staged headless Chrome encounters per minion type. Compare stationary damage with a timed sideways dash, then clear each fight with locked shots. Set `RECORD=1 CHECKDIR=/tmp/minions` to write numbered 30 fps fight frames and separate attack stills. The isolated test uses the street encounter in each species' own city and High Aurel for the four patrol machines. Run `node scripts/climb-check.mjs` to sprint up the east approach tower in each district and release movement at mantle start. The runner should finish grounded at 66 metres. The Vitest suite separately exercises each ranged sequence, attack gaps, kick release, the palace overhang and clear versus blocked mission catches.

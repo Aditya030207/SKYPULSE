@@ -17,7 +17,7 @@ function span(mesh: T.Mesh, a: V, b: V, d: V) {
   mesh.scale.y = d.length();
   mesh.quaternion.setFromUnitVectors(up, d.normalize());
 }
-function sculpture(id: number) {
+export function sculpture(id: number) {
   const { trim, roof } = customs[id];
   const dark = 0x211c36,
     skull = new Kit(),
@@ -29,6 +29,7 @@ function sculpture(id: number) {
   if (id === 8) {
     // A levitating seed inside a lotus, with freely rotating petals.
     b.rock(roof, 0, 0, 0, 0.84, 0.95, 0.84, 1);
+    b.ring(trim, 0, 0, 0.75, 0.48, 0.084);
     b.ring(gold, 0, 0, 0, 1.04, 0.08, 1.57);
     for (let j = 0; j < 9; j++) {
       const a = (j * TAU) / 9;
@@ -199,13 +200,47 @@ function sculpture(id: number) {
   const neck = new T.Group(),
     jaw = new T.Group();
   if (id !== 8) {
+    // Each species carries a different weapon on the articulated skull.
+    const weapon = new Kit();
+    for (const s of [-1, 1]) {
+      const base = new V(0.37 * s, y, 1.14);
+      if (id === 0)
+        weapon.beam(gold, base, new V(0.98 * s, y + 0.04, 2.34), 0.115, 0.03);
+      if (id === 1)
+        weapon.beam(trim, base, new V(0.9 * s, y + 0.97, 1.82), 0.095, 0.06);
+      if (id === 2)
+        weapon.beam(ivory, base, new V(0.23 * s, y - 0.32, 2.32), 0.22, 0.08);
+      if (id === 3)
+        weapon.beam(trim, base, new V(0.98 * s, y + 0.36, 2.14), 0.117, 0.03);
+      if (id === 4)
+        weapon.beam(gold, base, new V(0.21 * s, y - 0.61, 2.06), 0.158, 0.03);
+      if (id === 5)
+        weapon.beam(trim, base, new V(0.29 * s, y - 0.87, 1.92), 0.132, 0.025);
+      if (id === 6)
+        weapon.beam(trim, base, new V(0.82 * s, y + 0.71, 2.18), 0.196, 0.03);
+      if (id === 7)
+        weapon.beam(
+          0xff6022,
+          base,
+          new V(0.34 * s, y - 0.42, 2.11),
+          0.162,
+          0.04,
+        );
+    }
+    const teeth = weapon.mesh();
+    teeth.position.set(0, -y, -0.65);
+    teeth.userData.weapon = true;
+    neck.add(teeth);
     const head = skull.mesh();
+    head.userData.weapon = true;
     neck.position.set(0, y, 0.65);
     head.position.copy(neck.position).negate();
     const mandible = new Kit();
     mandible.rock(dark, 0, 0, 0.38, 0.32, 0.1, 0.39, 1);
     mandible.rock(roof, 0, -0.035, 0.51, 0.25, 0.093, 0.29);
-    jaw.add(mandible.mesh());
+    const lower = mandible.mesh();
+    lower.userData.weapon = true;
+    jaw.add(lower);
     jaw.position.set(0, -0.31, 0.95 - 0.65);
     neck.add(head, jaw);
     body.add(neck);
@@ -267,6 +302,7 @@ function sculpture(id: number) {
   fan.position.set(0, serpent ? -1.09 : 0, id === 8 ? 0 : -0.91);
   body.add(fan);
   const flare = glow(trim, 1);
+  flare.name = "Emitter";
   flare.position.set(0, id === 3 ? 0.88 : 0.49, id === 8 ? 0.84 : 1.53);
   if (id === 8) body.add(flare);
   else {
@@ -334,6 +370,7 @@ function sculpture(id: number) {
           a.side,
           1,
           enemy.p.y - enemy.base.p.y,
+          enemy.contactProfile?.[1],
         );
         if (sweep) {
           body.rotation.y += a.side * S.brace * a.swing * (1 - 2 * a.cut.hips);
@@ -453,48 +490,14 @@ export function bestiary(scene: T.Scene, g: Journey) {
           material.depthWrite = opacity === 1;
       }
       shadow.scale.setScalar(pose.scale);
-      const elapsed = g.r.time - actor.last;
-      actor.last = g.r.time;
-      root.rotation.order = "YXZ";
-      root.rotation.z = pose.down * 1.43;
-      const aim =
-        e.phase === "charge"
-          ? -Math.asin(
-              T.MathUtils.clamp(
-                e.vel.y / Math.max(0.001, e.vel.length()),
-                -1,
-                1,
-              ),
-            )
-          : 0;
-      const blend = 1 - Math.exp(-Math.max(0, elapsed) * B.turn);
-      root.rotation.x = T.MathUtils.lerp(root.rotation.x, aim, blend);
-      shadow.position.set(e.p.x, 0.052, e.p.z);
-      const to =
-        e.phase === "alert" || (e.released < 0.18 && e.attack !== "dive")
-          ? e.mark
-          : g.r.p;
-      const yaw =
-        e.phase === "charge"
-          ? Math.atan2(e.vel.x, e.vel.z)
-          : Math.atan2(to.x - e.p.x, to.z - e.p.z);
-      const offset = yaw - root.rotation.y;
-      if (
-        elapsed > B.reset ||
-        elapsed < 0 ||
-        (e.attack === "sweep" &&
-          ((e.phase === "alert" && e.clock <= 0.18) || e.released < S.follow))
-      ) {
-        root.rotation.y = yaw;
-        root.rotation.x = aim;
-      } else
-        root.rotation.y +=
-          Math.atan2(Math.sin(offset), Math.cos(offset)) *
-          blend *
-          (1 - pose.down) *
-          (e.phase === "recover" ? 1 - pose.dive : 1);
-      travel.sample(e, g.r.time, root.rotation.y);
-      model.animate(t, pose, e, travel);
+      shadow.position.set(e.p.x, e.base.p.y + 0.052, e.p.z);
+      if (e.rig && e.hp) {
+        root.rotation.set(e.rig.pitch, e.rig.yaw, 0, "YXZ");
+        model.animate(e.rig.reduced ? 0 : e.rig.time, pose, e, e.rig.walk);
+      } else {
+        root.rotation.z = pose.down * 1.43;
+        model.animate(t, pose, e, e.rig?.walk ?? travel);
+      }
     }
   };
 }

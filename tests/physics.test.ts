@@ -1,5 +1,5 @@
 import { Box3 } from "three";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import { deck, dt, keys, Runner, V } from "../src/game/movement";
 import { Physics } from "../src/game/physics";
 
@@ -71,3 +71,19 @@ it("replaces the Jolt world on restart without keeping previous terrain", () => 
     physics.dispose();
   }
 });
+
+it.each([false, true])(
+  "catches a 1.35 m mission ledge only with headroom (canopy=%s)",
+  (blocked) => {
+    const platform = deck(0, 1.35, -4, 3, 2);
+    const canopy = deck(0, 3, -3, 3, 1);
+    canopy.thickness = 0.2;
+    const physics = new Physics(blocked ? [platform, canopy] : [platform], []);
+    onTestFinished(() => physics.dispose());
+    const p = new V(0, 0, -1.59),
+      v = new V(0, 0, -14);
+    const floor = physics.move(p, v, dt, true);
+    expect(floor).toBe(blocked ? undefined : platform);
+    expect(p.y).toBeCloseTo(blocked ? 0 : platform.p.y, 2);
+  },
+);

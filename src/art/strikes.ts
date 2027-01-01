@@ -31,6 +31,7 @@ export function slashTrail() {
     S.edgeTravel,
   );
   const tip = glow(0xffac48, 1);
+  for (const mesh of [rim, flare, blade]) mesh.userData.decorative = true;
   pivot.add(rim, flare, blade, tip);
   pivot.rotation.y = Math.PI;
   return {

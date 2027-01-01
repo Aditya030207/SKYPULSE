@@ -848,6 +848,8 @@ function build(style: BossStyle) {
 // These are simulation values. The renderer cannot advance the stride or
 // change attack facing between collision samples, including at 30 Hz.
 export class RigMotion {
+  pitch = 0;
+  rotor = 0;
   walk = new ActorTravel();
   time = -Infinity;
   yaw = 0;
@@ -864,6 +866,28 @@ export class RigMotion {
       this.yaw +=
         Math.atan2(sin(dir - this.yaw), cos(dir - this.yaw)) *
         (1 - Math.exp(-dt * travel.turn));
+    if (m.kind !== "Guardian") {
+      const dive = m.phase === "charge";
+      if (m.kind === "Drone" && dt > 0 && dt < travel.reset)
+        this.rotor +=
+          dt *
+          (REALISM_CONFIG.minions.fanRate +
+            REALISM_CONFIG.minions.fanSurge * attackPose(m).charge);
+      if (dive) this.yaw = Math.atan2(m.vel.x, m.vel.z);
+      const pitch = dive
+        ? -Math.atan2(m.vel.y, Math.hypot(m.vel.x, m.vel.z))
+        : m.kind === "Sentinel" || m.species
+          ? 0
+          : -Math.atan2(
+              aim.y - m.p.y,
+              Math.hypot(aim.x - m.p.x, aim.z - m.p.z),
+            );
+      this.pitch +=
+        (pitch - this.pitch) *
+        (dive || committed || dt > travel.reset || dt < 0
+          ? 1
+          : 1 - Math.exp(-dt * travel.turn));
+    }
     this.walk.sample(m, time, this.yaw);
   }
 }

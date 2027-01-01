@@ -1,6 +1,50 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  minions: {
+    // Minimum ground separation and sweep reach. A zero reach disables melee.
+    profiles: {
+      Drone: [0, 0],
+      Warden: [0, 0],
+      Ravager: [0, 0],
+      Sentinel: [1.72, 3.66],
+      "Briar stag": [1.85, 3.95],
+    } as Record<string, [number, number]>,
+    cycles: {
+      Drone: ["shot", "volley", "shot"],
+      Sentinel: ["shot", "shot", "volley"],
+      Warden: ["blast", "volley", "blast"],
+      Ravager: ["dive", "shot", "dive"],
+      "Fog ray": ["shot", "shot", "blast"],
+      "Moon moth": ["blast", "shot", "volley"],
+      "Copper scarab": ["dive", "blast"],
+      "Briar stag": ["shot", "blast", "shot"],
+      "Crown gryphon": ["dive", "volley"],
+      "Silk viper": ["volley", "shot", "volley"],
+      "Shard drake": ["blast", "volley", "shot"],
+      "Cinder hound": ["dive", "dive", "shot"],
+      "Lotus wisp": ["blast", "shot", "blast", "volley"],
+    } as Record<string, ("dive" | "blast" | "volley" | "shot")[]>,
+    spread: {
+      Drone: 0.16,
+      Sentinel: 0.19,
+      Warden: 0.28,
+      "Moon moth": 0.3,
+      "Silk viper": 0.125,
+      "Shard drake": 0.24,
+      "Crown gryphon": 0.18,
+      "Lotus wisp": 0.32,
+    } as Record<string, number>,
+    chargeSpeed: {
+      "Copper scarab": 25,
+      "Cinder hound": 31,
+      "Crown gryphon": 32,
+      Ravager: 34,
+    } as Record<string, number>,
+    muzzleLead: 0.18,
+    fanRate: 31,
+    fanSurge: 29,
+  },
   bosses: {
     contact: {
       // Separation at ground level and maximum reach of the emitted sweep in metres.
@@ -667,7 +711,15 @@ export const REALISM_CONFIG = {
     clearLip: 0.15,
     landingInset: 1.02,
     headroom: 1.85,
-    minApproach: 0.25,
+    minApproach: 0.38,
+    kickGrace: 0.28,
+    roofClearance: 0.36,
+    wallGrace: 0.105,
+    climbSpeed: 10.6,
+    sprintClimb: 15,
+    wallKick: 13,
+    ceilingCooldown: 0.24,
+    maxCorrection: 0.08,
     maxCatchFall: 9,
     slideThreshold: 9,
     slideBrake: 20,

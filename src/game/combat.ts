@@ -4,6 +4,8 @@ import {
   bossNear,
   isBossTarget,
   sweepContact,
+  chargeContact,
+  muzzle,
 } from "./bossContact";
 import { stage, signature } from "./bosses";
 import { REALISM_CONFIG } from "../realism";
@@ -37,21 +39,18 @@ export function intent(m: Enemy, dist: number): Attack {
     return cycle[(m.hits + phase - 1) % cycle.length];
   }
   if (m.enraged && dist < 9 && m.hits % 2 === 1) return "slam";
-  if (m.kind === "Ravager") return "dive";
-  if ((m.kind === "Guardian" || m.kind === "Sentinel") && dist < 4.5)
-    return "sweep";
-  if (
-    m.kind === "Warden" ||
-    (["Guardian", "Core", "Siphon"].includes(m.kind) && m.hits % 2 === 1)
-  )
+  const cycle = REALISM_CONFIG.minions.cycles[m.species ?? m.kind];
+  if (cycle) {
+    if (m.kind === "Sentinel" && dist < (m.contactProfile?.[1] ?? 0))
+      return "sweep";
+    if (m.kind === "Drone" && !m.species && m.level >= 8 && m.hits % 3 === 2)
+      return "volley";
+    return cycle[m.hits % cycle.length];
+  }
+  if (m.kind === "Guardian" && dist < 4.5) return "sweep";
+  if (["Guardian", "Core", "Siphon"].includes(m.kind) && m.hits % 2 === 1)
     return "blast";
-  if (
-    m.species === "Silk viper" ||
-    m.kind === "Core" ||
-    m.enraged ||
-    (m.kind === "Drone" && !m.species && m.level >= 8 && m.hits % 3 === 2)
-  )
-    return "volley";
+  if (m.kind === "Core" || m.enraged) return "volley";
   return "shot";
 }
 export const warningLabel: Record<Attack, string> = {
@@ -94,6 +93,8 @@ export function evade(m: Enemy) {
 }
 export const spreadAngles = [-0.21, 0, 0.21];
 export function volley(m: Enemy) {
+  const angle = REALISM_CONFIG.minions.spread[m.species ?? m.kind];
+  if (angle) return [-angle, 0, angle];
   return m.style &&
     stage(m) > 1 &&
     (m.style.crest === 2 || (m.kind === "Core" && stage(m) === 3))
@@ -575,7 +576,15 @@ export class Combat {
         } else
           for (const m of this.enemies) {
             const range = a ? 14 : r.skills.includes("Surge") ? 12 : 8;
-            if (m.p.distanceTo(c) < range + m.radius)
+            const point = m.contactProfile ? bossNear(m, c, range) : m.p;
+            if (
+              point &&
+              (m.contactProfile
+                ? r.physics.clearance(c, point) >=
+                  point.distanceTo(c) -
+                    REALISM_CONFIG.bosses.contact.projectileMargin
+                : m.p.distanceTo(c) < range + m.radius)
+            )
               this.hit(
                 m,
                 a
@@ -593,9 +602,13 @@ export class Combat {
         this.ai(m);
         if (!m.contactProfile) continue;
         advanceBoss(m, r.time, c, reduced);
-        const contact = sweepContact(m, r.p);
+        const contact =
+          m.phase === "charge" ? chargeContact(m, r.p) : sweepContact(m, r.p);
         if (
           contact &&
+          r.physics.clearance(contact, c) >=
+            contact.distanceTo(c) -
+              REALISM_CONFIG.bosses.contact.projectileMargin &&
           r.physics.clearance(m.p, contact) >=
             m.p.distanceTo(contact) -
               REALISM_CONFIG.bosses.contact.projectileMargin
@@ -798,11 +811,6 @@ export class Combat {
           r.physics.clearance(m.p, end) < m.p.distanceTo(end) - 0.0001;
         if (blocked) m.clock = 0;
         else m.p.copy(end);
-        if (
-          m.p.distanceTo(r.chest) < 2.2 &&
-          r.physics.clearance(m.p, r.chest) >= m.p.distanceTo(r.chest) - 0.01
-        )
-          this.damage(damage, m.p);
       } else {
         const end = m.p.clone().addScaledVector(m.vel, dt);
         if (
@@ -823,7 +831,7 @@ export class Combat {
     }
     if (m.phase === "alert") {
       // Track through the first part of the warning, then commit so a dodge works.
-      if (m.clock > 0.18) {
+      if (m.clock > REALISM_CONFIG.minions.muzzleLead) {
         if (m.attack === "slam") m.mark.copy(m.p).setY(m.base.p.y);
         else if (m.attack === "blast") m.mark.copy(r.p);
         else if (m.attack === "sweep") m.mark.copy(r.chest);
@@ -853,9 +861,12 @@ export class Combat {
       m.phase = "recover";
       m.clock = m.attack === "slam" ? 0.82 : guard ? 0.48 : 0.32;
       if (m.attack === "dive") {
-        m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(34);
+        const speed =
+          REALISM_CONFIG.minions.chargeSpeed[m.species ?? m.kind] ??
+          REALISM_CONFIG.minions.chargeSpeed.Ravager;
+        m.vel.copy(m.mark).sub(m.p).normalize().multiplyScalar(speed);
         m.phase = "charge";
-        m.clock = Math.min(1.04, (m.p.distanceTo(m.mark) + 3) / 34);
+        m.clock = Math.min(1.04, (m.p.distanceTo(m.mark) + 3) / speed);
       } else if (m.attack === "slam") {
         this.wave(m.mark, damage, 11);
         if (m.style?.crest === 3) {
@@ -882,16 +893,25 @@ export class Combat {
           this.special(m, m.mark);
         else this.zone(m.mark, damage, blastRadius(m));
       } else {
-        for (const a of m.attack === "volley" ? volley(m) : [0])
+        for (const a of m.attack === "volley" ? volley(m) : [0]) {
+          const origin = muzzle(m, a);
+          if (
+            origin !== m.p &&
+            r.physics.clearance(m.p, origin) <
+              m.p.distanceTo(origin) -
+                REALISM_CONFIG.bosses.contact.projectileMargin
+          )
+            continue;
           this.fire(
-            m.p,
+            origin,
             m.mark
               .clone()
-              .sub(m.p)
+              .sub(origin)
               .applyAxisAngle(new V(0, 1, 0), a),
             damage,
             true,
           );
+        }
       }
       if (
         m.style?.crest === 0 &&

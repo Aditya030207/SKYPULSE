@@ -1,5 +1,6 @@
 import { REALISM_CONFIG } from "../realism";
 import * as T from "three";
+import { muzzle } from "../game/bossContact";
 import { blastRadius, volley } from "../game/combat";
 import type { Enemy } from "../game/levels";
 import { V } from "../game/movement";
@@ -28,7 +29,7 @@ export function warning() {
     update(m?: Enemy) {
       root.visible = !!m && m.active && m.hp > 0 && m.phase === "alert";
       if (!root.visible || !m) return;
-      const committed = m.clock <= 0.18;
+      const committed = m.clock <= REALISM_CONFIG.minions.muzzleLead;
       mat.color.set(committed ? 0xff4a27 : 0xffb349);
       mat.opacity = 0.45 + 0.44 * (1 - m.clock / m.warning);
       const sweep = m.attack === "sweep",
@@ -52,8 +53,9 @@ export function warning() {
       for (const [i, line] of paths.entries()) {
         line.visible = !sweep && !blast && i < angles.length;
         if (!line.visible) continue;
-        ray.copy(dir).applyAxisAngle(axis, angles[i]);
-        line.position.copy(m.p).addScaledVector(ray, 0.5);
+        const from = muzzle(m, angles[i]);
+        ray.subVectors(m.mark, from).applyAxisAngle(axis, angles[i]);
+        line.position.copy(from).addScaledVector(ray, 0.5);
         const width = m.attack === "dive" ? 2.24 : 1;
         line.scale.set(width, ray.length(), width);
         line.quaternion.setFromUnitVectors(axis, ray.normalize());

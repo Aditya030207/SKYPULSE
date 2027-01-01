@@ -9,11 +9,33 @@ import {
 } from "three";
 import { REALISM_CONFIG } from "../realism";
 import { guardian, RigMotion } from "../art/guardian";
+import { enemy as machineRig } from "../art/utopia";
+import { sculpture } from "../realm/beasts";
+import { customs } from "../realm/customs";
 import { attackPose } from "../art/attackPose";
 import type { Enemy } from "./levels";
 
 const C = REALISM_CONFIG.bosses.contact;
 const rigs = new WeakMap<Enemy, ReturnType<typeof guardian>>();
+const minionRigs = new WeakMap<Enemy, ReturnType<typeof buildMinion>>();
+function buildMinion(m: Enemy) {
+  const id = customs.findIndex((c) => c.beast === m.species);
+  if (id >= 0) {
+    const model = sculpture(id);
+    return () => {
+      const rig = m.rig!;
+      model.root.position.copy(m.p);
+      model.root.rotation.set(rig.pitch, rig.yaw, 0, "YXZ");
+      model.animate(rig.reduced ? 0 : rig.time, attackPose(m), m, rig.walk);
+      return model.root;
+    };
+  }
+  const actor = machineRig(m);
+  return (eye: V) => {
+    actor.animate(m.rig!.time, eye, null, m.rig!.reduced);
+    return actor.obj;
+  };
+}
 const cast = new Raycaster(),
   hits: Intersection[] = [],
   box = new Box3();
@@ -32,6 +54,29 @@ export function advanceBoss(
   motion.sample(m, time, target);
 }
 
+function minionPose(m: Enemy, eye: V) {
+  if (!m.rig) advanceBoss(m, 0, eye);
+  let pose = minionRigs.get(m);
+  if (!pose) {
+    pose = buildMinion(m);
+    minionRigs.set(m, pose);
+  }
+  const obj = pose(eye);
+  obj.updateMatrixWorld(true);
+  return obj;
+}
+// Warning and projectile use the same animated socket and committed target.
+export function muzzle(m: Enemy, angle: number) {
+  if (!m.contactProfile || m.kind === "Guardian" || m.attack === "dive")
+    return m.p;
+  const obj = minionPose(m, m.mark);
+  const side = Math.sign(angle) || attackPose(m).side;
+  return (
+    (
+      obj.getObjectByName("Muzzle" + side) ?? obj.getObjectByName("Emitter")
+    )?.getWorldPosition(new V()) ?? m.p
+  );
+}
 // Sample the original joint functions in simulation space. This separate
 // instance never goes to the GPU. Camera fading and hidden frames can't
 // alter a hit, and the floor shadow, sprites and warning meshes are excluded.
@@ -41,6 +86,18 @@ function surfaces(
   weapon: boolean,
   visit: (mesh: Mesh) => void,
 ) {
+  if (m.kind !== "Guardian") {
+    const obj = minionPose(m, eye);
+    obj.traverseVisible((o) => {
+      if (
+        o instanceof Mesh &&
+        !o.userData.decorative &&
+        (!weapon || o.userData.weapon)
+      )
+        visit(o);
+    });
+    return;
+  }
   let rig = rigs.get(m);
   if (!rig) {
     rig = guardian(m);
@@ -167,8 +224,16 @@ export function bossNear(
   return point;
 }
 
-// The bright energy sector is an extension of the weapon. Its angular
-// coordinates and radial span are identical to the live Three.js strip.
+export function chargeContact(m: Enemy, feet: V) {
+  if (m.phase !== "charge" || m.sweepSpent || m.stagger || !m.hp) return;
+  const p = feet.clone();
+  for (const h of C.samples) {
+    p.y = feet.y + h;
+    const hit = bossNear(m, p, C.runnerRadius, true);
+    if (hit) return hit;
+  }
+}
+// Match the angular and radial span of the rendered energy strip.
 export function sweepContact(m: Enemy, feet: V) {
   const profile = m.contactProfile;
   if (

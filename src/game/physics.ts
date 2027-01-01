@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "../realism";
 import initJolt from "jolt-physics/wasm-compat";
 import { Vector3, type Box3 } from "three";
 import type { Deck } from "./movement";
@@ -75,6 +76,8 @@ export class Physics extends TerrainWorld {
   private disposed = false;
   wallContact = false;
   wallDeck?: Deck;
+  readonly wallNormal = new Vector3();
+  ceiling = false;
 
   constructor(
     readonly decks: Deck[],
@@ -101,6 +104,7 @@ export class Physics extends TerrainWorld {
           d: (b.max.z - b.min.z) / 2,
           velocity: new Vector3(),
           kind: "wall",
+          thickness: b.max.y - b.min.y,
         },
         b.max.y - b.min.y,
         false,
@@ -137,6 +141,28 @@ export class Physics extends TerrainWorld {
     this.solids.push(body);
     this.platforms.set(body.GetID().GetIndexAndSequenceNumber(), deck);
     return body;
+  }
+
+  // The world colliders are axis-aligned boxes. Test the full swept
+  // footprint so a thin canopy cannot pass between the shoulder rays.
+  hasRoom(from: Vector3, to: Vector3, width: number, height: number) {
+    const xmin = Math.min(from.x, to.x) - width,
+      xmax = Math.max(from.x, to.x) + width,
+      zmin = Math.min(from.z, to.z) - width,
+      zmax = Math.max(from.z, to.z) + width,
+      ymin = Math.min(from.y, to.y),
+      ymax = Math.max(from.y, to.y) + height;
+    for (const b of this.platforms.values()) {
+      if (b.p.y <= ymin || b.p.y - (b.thickness ?? thickness) >= ymax) continue;
+      if (
+        b.p.x + b.w > xmin &&
+        b.p.x - b.w < xmax &&
+        b.p.z + b.d > zmin &&
+        b.p.z - b.d < zmax
+      )
+        return false;
+    }
+    return true;
   }
 
   clearance(from: Vector3, to: Vector3) {
@@ -197,6 +223,9 @@ export class Physics extends TerrainWorld {
         : undefined;
     this.wallContact = false;
     this.wallDeck = undefined;
+    this.ceiling = false;
+    this.wallNormal.setScalar(0);
+    let strongest = -Infinity;
     const contacts = c.GetActiveContacts();
     for (let i = 0; i < contacts.size(); i++) {
       const hit = contacts.at(i);
@@ -210,24 +239,40 @@ export class Physics extends TerrainWorld {
         hit.mBodyB.GetIndexAndSequenceNumber(),
       );
       if (!surface) continue;
+      if (ny < -0.7) this.ceiling = true;
       if (Math.abs(ny) < 0.3) {
-        this.wallDeck = surface;
-        this.wallContact =
-          surface.kind === "wall" || !!surface.thickness || this.wallContact;
+        // At a corner never mix one facade's normal with another roof's height.
+        const approach =
+          (surface.velocity.x - v.x) * nx + (surface.velocity.z - v.z) * nz;
+        if (
+          (surface.kind === "wall" || surface.thickness) &&
+          approach > strongest
+        ) {
+          strongest = approach;
+          this.wallDeck = surface;
+          this.wallNormal.set(nx, 0, nz).normalize();
+          this.wallContact = true;
+        }
         // Catch a near miss only on a deck that the capsule actually touched.
         const gap = surface.p.y - p.y;
         if (
           !floor &&
           assist &&
           gap > 0 &&
-          gap <= 1.15 &&
-          v.y > -9 &&
+          gap <= REALISM_CONFIG.parkour.maxMantle &&
+          v.y > -REALISM_CONFIG.parkour.maxCatchFall &&
           surface.kind !== "wall"
         ) {
-          floor = surface;
-          p.x -= nx * (radius + 0.04);
-          p.z -= nz * (radius + 0.04);
-          continue;
+          const landing = p.clone().setY(surface.p.y);
+          landing.x -= nx * (radius + 0.04);
+          landing.z -= nz * (radius + 0.04);
+          const P = REALISM_CONFIG.parkour;
+          if (this.hasRoom(landing, landing, P.roofClearance, P.headroom)) {
+            floor = surface;
+            p.x = landing.x;
+            p.z = landing.z;
+            continue;
+          }
         }
       }
       const u = surface.velocity;

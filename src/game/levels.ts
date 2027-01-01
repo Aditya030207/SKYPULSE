@@ -21,6 +21,9 @@ export class Enemy {
   portVelocity?: V;
   sweepSpent = false;
   get contactProfile() {
+    const minions = REALISM_CONFIG.minions.profiles;
+    if (minions[this.kind])
+      return minions[this.species ?? this.kind] ?? minions[this.kind];
     return this.kind === "Guardian" && this.style
       ? REALISM_CONFIG.bosses.contact.profiles[this.style.name]
       : undefined;

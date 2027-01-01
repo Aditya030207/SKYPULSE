@@ -108,20 +108,23 @@ export class Mantle {
     this.from.copy(r.p);
     this.inward.copy(normal).negate().setY(0).normalize();
     this.top.copy(r.p).setY(wall.p.y + P.clearLip);
-    const head = this.top.clone().add(new V(0, P.headroom, 0));
-    const clear = (a: V, b: V) =>
-      r.physics.clearance(a, b) >= a.distanceTo(b) - Number.EPSILON;
-    if (!clear(r.chest, head)) return false;
-    for (const a of [head, this.top, this.top.clone().lerp(head, 0.5)]) {
-      if (!clear(a, a.clone().addScaledVector(this.inward, P.landingInset)))
-        return false;
-    }
+    const landing = this.top
+      .clone()
+      .addScaledVector(this.inward, P.landingInset);
+    if (
+      !r.physics.hasRoom(r.chest, this.top, P.roofClearance, P.headroom) ||
+      !r.physics.hasRoom(this.top, landing, P.roofClearance, P.headroom)
+    )
+      return false;
     this.rise =
       P.riseTime * clamp(gap / P.maxMantle, P.vaultHeight / P.maxMantle, 1);
     this.elapsed = 0;
     this.active = true;
     r.ground = undefined;
     return true;
+  }
+  blocked(position: V) {
+    return this.target.distanceToSquared(position) > P.maxCorrection ** 2;
   }
   drive(r: Runner) {
     this.elapsed += dt;

@@ -104,6 +104,8 @@ export class Journey {
   jumpedAt = -Infinity;
   landedAt = -Infinity;
   kickedAt = -Infinity;
+  private ceilingUntil = -Infinity;
+  private blockedWall?: Deck;
   strikeAt = -Infinity;
   hitAt = -Infinity;
   takeoff = 0;
@@ -380,8 +382,10 @@ export class Journey {
     this.fight.slash = this.fight.shot = this.fight.hurt = 0;
     this.mantle.active = false;
     this.trip++;
+    this.blockedWall = undefined;
     this.jumpedAt =
       this.landedAt =
+      this.ceilingUntil =
       this.kickedAt =
       this.strikeAt =
       this.hitAt =
@@ -823,7 +827,18 @@ export class Journey {
     }
     this.slide = Math.max(0, this.slide - dt);
     this.roll = Math.max(0, this.roll - dt);
-    if (hit.has("jump") || hit.has("dodge") || hit.has("grapple") || !moving)
+    if (
+      r.wall &&
+      !hit.has("jump") &&
+      (!moving || wish.dot(this.wallNormal) >= -P.minApproach)
+    )
+      r.wall = 0;
+    if (
+      hit.has("jump") ||
+      hit.has("dodge") ||
+      hit.has("grapple") ||
+      (this.mantle.active && wish.dot(this.mantle.inward) < -P.minApproach)
+    )
       this.mantle.active = false;
     if (hit.has("jump")) r.buffer = P.jumpBuffer;
     const swing = down.has("grapple");
@@ -855,7 +870,7 @@ export class Journey {
       this.apex = !!r.coyote && !r.wall;
       if (r.wall) {
         this.kickedAt = r.time;
-        v.addScaledVector(this.wallNormal, 13);
+        v.addScaledVector(this.wallNormal, P.wallKick - v.dot(this.wallNormal));
         r.wall = 0;
       }
       v.y = r.coyote ? 11.7 : 10.3;
@@ -1048,15 +1063,27 @@ export class Journey {
         r.chest.distanceTo(r.rope) > r.length + C.maxStretch)
     )
       this.unhook(false);
+    if (!moving || this.blockedWall !== r.physics.wallDeck)
+      this.blockedWall = undefined;
+    if (r.physics.ceiling || (mantling && this.mantle.blocked(p))) {
+      this.ceilingUntil = r.time + P.ceilingCooldown;
+      this.blockedWall = r.physics.wallDeck;
+      this.mantle.active = false;
+      r.wall = 0;
+      v.y = Math.min(0, v.y);
+    }
     if (
       !mantling &&
+      !this.blockedWall &&
+      r.time >= this.ceilingUntil &&
+      r.time - this.kickedAt > P.kickGrace &&
       r.physics.wallContact &&
       moving &&
       !this.dive &&
       (!r.ground || r.ground === was)
     ) {
-      const n = v.clone().sub(original).setY(0);
-      if (n.lengthSq() > 0.00001 && n.normalize().dot(wish) < -P.minApproach) {
+      const n = r.physics.wallNormal;
+      if (original.dot(n) < 0 && n.dot(wish) < -P.minApproach) {
         this.wallNormal.copy(n);
         const wall = r.physics.wallDeck;
         this.surface = wall?.surface ?? "concrete";
@@ -1067,9 +1094,11 @@ export class Journey {
         ) {
           r.wall = 0;
         } else {
-          r.wall = 0.13;
+          r.wall = P.wallGrace;
+          r.launch = 0;
+          r.glide = false;
           // Redirect some of the speed lost at the wall into the first steps.
-          const climb = down.has("sprint") ? 15 : 10.6;
+          const climb = down.has("sprint") ? P.sprintClimb : P.climbSpeed;
           const impact = Math.max(0, -original.dot(n));
           v.y = Math.max(v.y, climb, Math.min(34, impact * 0.66));
           r.ground = undefined;
