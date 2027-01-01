@@ -155,7 +155,7 @@ export class RealmView {
     const h = this.heroes[g.data.hero];
     this.heroes.forEach((o) => (o.scene.visible = h === o));
     h.update(g, delta, alpha);
-    h.joints.blade.visible = g.fight.slash > 0;
+
     if (preview) {
       h.previewWind();
       this.portrait.render(
@@ -441,7 +441,13 @@ export class RealmView {
       c.lookAt(origin);
     }
     this.aerial(c.position);
-    this.effects(preview, c.position);
+    this.effects(
+      preview,
+      c.position,
+      h.joints.blade,
+      h.joints.foreR,
+      this.snap,
+    );
     h.scene.visible = !this.obscured;
     this.city.clearSightline(p, c.position);
     this.beacon(g, q.reduced ? 0 : t, c.position);

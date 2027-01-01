@@ -114,6 +114,11 @@ export function performanceLayer(scene: Object3D, j: Rig) {
     arm: /arm|fore/.test(key),
   }));
   const waistHistory = new V();
+  const legs = ["thighL", "thighR", "shinL", "shinR"].map((key) => ({
+    node: j[key],
+    last: new Quaternion(),
+  }));
+  let contactBlend = 0;
   let fresh = true;
   const saved = Object.entries(j)
     .filter(([name]) =>
@@ -138,6 +143,7 @@ export function performanceLayer(scene: Object3D, j: Rig) {
   function reset() {
     trip = -1;
     fresh = true;
+    contactBlend = 0;
     phase = lean = unwind = 0;
     grounded = false;
     mode = "";
@@ -227,6 +233,15 @@ export function performanceLayer(scene: Object3D, j: Rig) {
   }
   return {
     base,
+    // Keep view overrides (grapple, dive and release spin) out of the next
+    // frame's base animation, including in reduced-motion mode.
+    capture() {
+      for (const { o, r, p } of saved) {
+        r.copy(o.rotation);
+        p.copy(o.position);
+      }
+      restore = true;
+    },
     perform: (
       g: Journey,
       dt: number,
@@ -241,11 +256,6 @@ export function performanceLayer(scene: Object3D, j: Rig) {
         secondary?.();
         return;
       }
-      for (const { o, r, p } of saved) {
-        r.copy(o.rotation);
-        p.copy(o.position);
-      }
-      restore = true;
       const yaw = scene.rotation.y;
       if (g.trip !== trip || p.distanceToSquared(prev) > 9) {
         reset();
@@ -283,7 +293,8 @@ export function performanceLayer(scene: Object3D, j: Rig) {
         !attack;
       const running =
         ground && weight > 0 && !g.roll && !attack && !r.stun && !g.death;
-      const guarding = ground && fight.comboTime > 0 && !attack && !running;
+      const guarding =
+        ground && fight.comboTime > 0 && !fight.aiming && !attack && !running;
       const jump = r.time - g.jumpedAt;
       let state = "free";
       if (g.death) {
@@ -473,6 +484,14 @@ export function performanceLayer(scene: Object3D, j: Rig) {
         for (const [i, f] of feet.entries()) exit[i].copy(f.spot);
       }
       if (state !== "free" || !ground) unwind = 0;
+      if (
+        state !== mode &&
+        (state === "wall" ||
+          mode === "wall" ||
+          mode === "strike" ||
+          mode === "guard")
+      )
+        contactBlend = a.wallBlendTime;
       if (state !== mode) {
         for (const c of [...feet, ...hands]) c.reset();
         mode = state;
@@ -491,8 +510,8 @@ export function performanceLayer(scene: Object3D, j: Rig) {
       )
         transitions.apply(j, state, dt);
       else transitions.reset();
-      // Filter the final pose, before solving the planted feet. Never filter
-      // physics, contacts or the grip while it has a rope attached.
+      // The cable starts at the rendered wrist. Limit its turn during the
+      // catch, independently of the simulated anchor and runner velocity.
       const soften =
         !fresh &&
         !g.roll &&
@@ -529,15 +548,23 @@ export function performanceLayer(scene: Object3D, j: Rig) {
             ),
           );
         }
-        last.copy(node.quaternion);
       }
-      fresh = false;
       for (const { node, last } of guard) {
         if (state === "strike" || state === "guard")
           node.quaternion.copy(
             last.rotateTowards(node.quaternion, a.guardLimit * dt),
           );
-        last.copy(node.quaternion);
+      }
+      const trick = g.roll || r.launch || state === "jump";
+      if (!fresh && !g.death && !g.roll && state !== "vault") {
+        for (const { node, last, arm } of stable) {
+          const speed = arm
+            ? a.reachSpeed
+            : trick
+              ? a.trickTurnLimit
+              : a.bodyTurnLimit;
+          node.quaternion.copy(last.rotateTowards(node.quaternion, speed * dt));
+        }
       }
       if (state === "jump" && r.jump === 1 && jump < a.jumpLoad) {
         const lift = r.p.y - g.takeoff;
@@ -610,6 +637,21 @@ export function performanceLayer(scene: Object3D, j: Rig) {
           }
         }
       }
+      // Only blend feet while changing supports or airborne. Keep the
+      // contact solver authoritative for the planted part of a stride.
+      if (
+        !fresh &&
+        !g.death &&
+        !g.roll &&
+        state !== "vault" &&
+        (contactBlend > 0 || !ground || state === "strike" || state === "guard")
+      ) {
+        for (const { node, last } of legs)
+          node.quaternion.copy(
+            last.rotateTowards(node.quaternion, a.legTurnLimit * dt),
+          );
+      }
+      contactBlend = Math.max(0, contactBlend - dt);
       secondary?.();
       if (
         on(4) &&
@@ -668,6 +710,10 @@ export function performanceLayer(scene: Object3D, j: Rig) {
           reach(arm, fore, target, forward.clone().negate(), a.palmReach);
         }
       }
+      // Record the final solved pose, including guard and contact adjustments.
+      for (const list of [guard, stable, legs])
+        for (const { node, last } of list) last.copy(node.quaternion);
+      fresh = false;
     },
   };
 }

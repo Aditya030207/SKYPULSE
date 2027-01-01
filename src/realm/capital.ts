@@ -45,7 +45,48 @@ export function capital(map: Kingdom, scene: T.Scene) {
   const hidden = new T.Matrix4().makeScale(0, 0, 0),
     ray = new T.Ray(),
     hit = new V();
+  // Decorative spires and columns have no collision hull. Cut a corridor
+  // through the foreground only. Preserve solid floors and shadow casters.
+  const runner = { value: new V() },
+    patched = new Set<T.Material>();
+  const corridor = {
+    value: new T.Vector2(cfg.camera.sightRadius, cfg.camera.edgeFade),
+  };
+  function softenForeground(mat: T.Material) {
+    if (patched.has(mat)) return;
+    patched.add(mat);
+    const original = mat.onBeforeCompile.bind(mat),
+      key = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + "/runner-sight";
+    mat.onBeforeCompile = (shader, renderer) => {
+      original(shader, renderer);
+      shader.uniforms.runnerCentre = runner;
+      shader.uniforms.corridor = corridor;
+      shader.vertexShader =
+        "varying vec3 sightPosition;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          `#include <project_vertex>
+        sightPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
+        );
+      shader.fragmentShader =
+        "varying vec3 sightPosition; uniform vec3 runnerCentre; uniform vec2 corridor;\n" +
+        shader.fragmentShader.replace(
+          "#include <clipping_planes_fragment>",
+          `#include <clipping_planes_fragment>
+        vec3 lineToRunner=runnerCentre-cameraPosition;
+        vec3 toSurface=sightPosition-cameraPosition;
+        float along=dot(toSurface,lineToRunner)/max(.001,dot(lineToRunner,lineToRunner));
+        if(along>0. && along<1. && sightPosition.y>runnerCentre.y-.99){
+          float radius=length(toSurface-along*lineToRunner);
+          float visible=smoothstep(corridor.x,corridor.x+corridor.y,radius);
+          if(visible<1. && visible<=fract(dot(floor(gl_FragCoord.xy),vec2(.75487767,.56984029)))) discard;
+        }`,
+        );
+    };
+  }
   function clearSightline(player: V, eye: V) {
+    runner.value.copy(player).y += 1.04;
     ray.origin.copy(player).y += 1.04;
     const length = ray.direction.subVectors(eye, ray.origin).length();
     ray.direction.normalize();
@@ -101,6 +142,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
   function batch(district?: { x: number; z: number }, lod = false) {
     for (const [geo, groups] of batches)
       for (const [mat, items] of groups) {
+        softenForeground(mat);
         const m = new T.InstancedMesh(geo, mat, items.length);
         items.forEach(({ matrix, color, prop }, i) => {
           prop?.parts.push({ mesh: m, slot: i, transform: matrix });

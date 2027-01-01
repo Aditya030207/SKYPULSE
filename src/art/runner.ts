@@ -182,7 +182,9 @@ export async function character(male = false, sky?: T.Texture) {
   const wind = streamers(joints, male);
   const motion = performanceLayer(scene, joints);
   const equipment = handGear(joints.foreR);
-  let spread = 0;
+  let spread = 0,
+    draw = 0;
+  const bladeRest = joints.blade.scale.clone();
   let previous: Game | Journey | undefined;
   let secondary: (() => void) | undefined;
   function update(g: Game | Journey, t: number, alpha: number) {
@@ -215,7 +217,36 @@ export async function character(male = false, sky?: T.Texture) {
       weapon === fight.lastWeapon
         ? Math.max(0, 1 - fight.shotAge / cfg.arsenal.flashTime)
         : 0;
-    equipment(weapon, flash, fight.slash > 0 || g.death > 0, time);
+    const tuning = cfg.arsenal;
+    const age = weapon === fight.lastWeapon ? fight.shotAge : Infinity;
+    // Spring back through neutral after the kick. Duration follows the weapon.
+    const u = Math.min(1, age / tuning.recoilDuration[weapon]);
+    const spring = Math.sin(2 * Math.PI * u) * (1 - u) ** 2 * 1.65;
+
+    const melee =
+      !g.death &&
+      (fight.slash > 0 || (fight.comboTime > 0 && !fight.aiming && !r.rope));
+    draw = reset
+      ? Number(melee)
+      : clamp(
+          draw + (melee ? t / tuning.bladeDraw : -t / tuning.bladeRetract),
+          0,
+          1,
+        );
+    const edge = T.MathUtils.smoothstep(draw, 0, 1);
+    joints.blade.scale.copy(bladeRest);
+    joints.blade.scale.z *= Math.max(0.001, edge);
+    equipment(
+      weapon,
+      flash,
+      edge,
+      time,
+      t,
+      spring,
+      u,
+      fight.aiming,
+      g.death > 0,
+    );
     if (profile) {
       for (const [name, value] of Object.entries({
         porcelain: profile.skin ? skin.plate : male ? 0x798889 : 0xcbbca1,
@@ -249,7 +280,7 @@ export async function character(male = false, sky?: T.Texture) {
     const landing = clamp(r.land / (realm ? cfg.motion.landTime : 0.25), 0, 1);
     const squash = realm?.compression ?? 0;
     const shooting = fight.aiming || !!fight.focus;
-    const recoil = flash * cfg.arsenal.kick[weapon];
+    const recoil = spring * cfg.arsenal.kick[weapon];
     const cycle = (time + (male ? 0.27 : 0)) % 6.78;
     const blink = Math.max(
       0,
@@ -408,8 +439,8 @@ export async function character(male = false, sky?: T.Texture) {
       joints["wing" + k].scale.y =
         0.81 + spread * (2.6 + (profile?.wing ?? 0) * 0.48);
     }
-    joints.blade.visible = attack >= 0 || (!air && !fight.shot);
-    pose("blade", attack >= 0 ? Math.PI : 0, attack >= 0 ? -0.72 : 0.36);
+    joints.blade.visible = edge > 0;
+    pose("blade", melee ? Math.PI : 0, melee ? -0.72 : 0.36);
     core.scale.setScalar(
       (r.over ? 1.4 : 0.28) + r.energy * 0.001 + sin(time * 6) * 0.06,
     );
@@ -475,6 +506,7 @@ export async function character(male = false, sky?: T.Texture) {
       core.scale.multiplyScalar(1 - 0.93 * fold);
       joints.blade.visible = false;
     }
+    if (realm) motion.capture();
   }
   return {
     scene,

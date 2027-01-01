@@ -126,10 +126,160 @@ try {
         forearmY: peak(9).toFixed(2),
       });
     }
+    const exercise = await p.evaluate(() => {
+      const [view, k, frame] = window.testKit(),
+        g = view.g,
+        r = g.r,
+        h = view.heroes[g.data.hero],
+        j = h.joints;
+      // A mesh can be visible to Three.js yet completely behind a roof.
+      // Compare actual framebuffer pixels with and without the runner,
+      // replaying only the last draw call at exactly the same camera/time.
+      const draw = view.film.draw.bind(view.film);
+      let args;
+      view.film.draw = (...a) => {
+        args = a;
+        draw(...a);
+      };
+      function pixels() {
+        const gl = view.world.renderer.getContext(),
+          size = 96;
+        const hip = j.hips.getWorldPosition(r.p.clone()).project(view.camera);
+        const x = Math.floor(
+          ((hip.x + 1) * gl.drawingBufferWidth) / 2 - size / 2,
+        );
+        const y = Math.floor(
+          ((hip.y + 1) * gl.drawingBufferHeight) / 2 - size / 2,
+        );
+        const sample = () => {
+          const data = new Uint8Array(size * size * 4);
+          gl.readPixels(x, y, size, size, gl.RGBA, gl.UNSIGNED_BYTE, data);
+          return data;
+        };
+        const original = sample();
+        h.scene.visible = false;
+        draw(...args);
+        const empty = sample();
+        h.scene.visible = true;
+        let count = 0;
+        for (let i = 0; i < empty.length; i += 4) {
+          if (
+            Math.abs(original[i] - empty[i]) +
+              Math.abs(original[i + 1] - empty[i + 1]) +
+              Math.abs(original[i + 2] - empty[i + 2]) >
+            65
+          )
+            count++;
+        }
+        return count;
+      }
+      function trial(street) {
+        g.travel(4, street);
+        k.yaw = 0;
+        k.pitch = -0.142;
+        view.snap = true;
+        k.down.clear();
+        k.hit.clear();
+        let last,
+          changes = 0,
+          prevRope,
+          hidden = 0,
+          flips = 0,
+          bolts = 0,
+          slashes = 0,
+          prevSlash = 0;
+        const results = [],
+          samples = [];
+        for (let i = 0; i < 270; i++) {
+          const inputs = street
+            ? i < 24
+              ? ["forward"]
+              : i < 125
+                ? ["shoot", "forward"]
+                : i < 221
+                  ? ["blade"]
+                  : ["left", "shoot"]
+            : [
+                "forward",
+                "sprint",
+                ...(i < 19
+                  ? []
+                  : i < 85
+                    ? ["power"]
+                    : i < 199
+                      ? ["grapple"]
+                      : ["jump"]),
+              ];
+          if (street && i === 22) inputs.push("track");
+          for (const a of inputs) if (!k.down.has(a)) k.hit.add(a);
+          k.down.clear();
+          for (const a of inputs) k.down.add(a);
+          window.time += 1000 / 60;
+          frame(window.time);
+          if ((street ? [80, 148, 190] : [92, 169, 222, 235]).includes(i))
+            samples.push(pixels());
+          const x = [j.hips, j.chest, j.armR, j.armL, j.thighR, j.foreR].map(
+            (o) => o.quaternion.clone(),
+          );
+          const delta = x.map((q, n) => (last ? q.angleTo(last.x[n]) : 0));
+          const visible = h.scene.visible;
+          if (!visible) hidden++;
+          if (last && last.visible !== visible) flips++;
+          if (r.rope && r.rope !== prevRope) changes++;
+          if (g.fight.shotAge < 0.016) bolts++;
+          if (g.fight.slash > prevSlash) slashes++;
+          prevSlash = g.fight.slash;
+          prevRope = r.rope;
+          if (i > 2)
+            results.push({
+              d: delta,
+              wall: r.wall > 0,
+              blade: j.blade.visible,
+            });
+          last = { x, visible };
+        }
+        return { changes, hidden, flips, bolts, slashes, results, samples };
+      }
+      const output = [trial(false), trial(true)];
+      view.film.draw = draw;
+      return output;
+    });
+
+    const [swing, combat] = exercise;
+    assert.ok(
+      swing.changes >= 2 && swing.results.some((f) => f.wall),
+      "test must chain two hooks into a wall run",
+    );
+    assert.ok(
+      combat.bolts >= 4 && combat.slashes >= 3,
+      "test must include firing and a blade combo",
+    );
+    const draws = combat.results.filter(
+      (f, i) => f.blade && !combat.results[i - 1]?.blade,
+    );
+    assert.equal(draws.length, 1, "blade blinked between strikes");
+    for (const { results, hidden, samples } of exercise) {
+      console.log({ hero, samples });
+      assert.ok(
+        samples.every((count) => count > 150),
+        "runner occluded in captured WebGL frame",
+      );
+      assert.equal(hidden, 0, "runner hidden during traversal or combat");
+      const peak = Math.max(...results.flatMap((f) => f.d));
+      assert.ok(
+        peak < 0.55,
+        "joint snapped by " + peak + " radians in one frame",
+      );
+    }
     // Force the camera's rear clearance across the near threshold repeatedly.
     const shown = await p.evaluate(() => {
       const [view, k] = window.testKit(),
         g = view.g;
+      g.travel(4);
+      k.yaw = 0;
+      k.pitch = -0.142;
+      view.snap = true;
+      view.draw(k, 1 / 60, 1);
       const original = g.r.physics.clearance.bind(g.r.physics);
       let gap = 1.5;
       g.r.physics.clearance = (start, end) =>

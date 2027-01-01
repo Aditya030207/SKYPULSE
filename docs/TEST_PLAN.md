@@ -91,3 +91,10 @@ Run `CHECKDIR=/tmp/portraits node scripts/portraits.mjs` for WebGL inspections i
 Run `node scripts/motion-check.mjs` with Chrome installed. This drives both pilots at alternating 13, 21, 14 and 19 ms frame intervals in an isolated 1080 × 608 WebGL view. The reported head and forearm values are peak absolute changes in vertical pixel displacement between successive frames. They measure abrupt motion in this replay. A separate synthetic clearance sequence checks that crossing the camera hide threshold repeatedly produces just one hide and one reveal. No instrumentation ships with the game.
 
 Run `npx vitest run tests/arsenal.test.ts` to check upgrades, spread, penetration, shields, solid cover, tracking, stopping after fire and hitstop interpolation.
+
+### Swing and combat visibility
+
+The second part of `node scripts/motion-check.mjs` drives each hero from High Aurel through a sprint, dive, two catches, release and wall climb. It then engages the street Guardian with lock-on, ranged fire, a blade combo and strafing. At 60 Hz the script checks joint rotation between successive frames and counts blade draws. At selected frames it compares a 96 × 96 pixel patch around the projected hips against the same draw without the hero. A visibility flag alone missed a spire completely covering the character.
+
+- [Obstructed wall run](../evidence/61-spire-before.jpg) and [the same frame with the foreground cutaway](../evidence/62-spire-after.jpg)
+- [Blade sweep against the Guardian](../evidence/63-backhand.jpg)
