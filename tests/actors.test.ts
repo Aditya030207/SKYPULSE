@@ -188,3 +188,56 @@ it("directs the shorter ranged collapse toward the incoming bolt's travel", asyn
   expect(b.p[0].x).toBeLessThan(0);
   expect(Math.abs(a.p[0].x)).toBeLessThan(Math.abs(c.p[0].z));
 });
+
+it("keeps the pose on a lethal windup hit without leaving a live sweep", () => {
+  const { m, f } = setup();
+  m.phase = "alert";
+  m.attack = "sweep";
+  m.clock = 0.06;
+  m.warning = 0.46;
+  const before = attackPose(m);
+  f.hit(m, 999);
+  const last = attackPose(m);
+  expect(last.swing).toBeGreaterThan(0);
+  expect(last.wind).toBeCloseTo(before.wind);
+  expect(last.side).toBe(before.side);
+  expect(last.trail).toBe(0);
+  for (let i = 0; i < 30; i++) f.tick(keys());
+  expect(attackPose(m).swing).toBe(0);
+  expect(attackPose(m).down).toBeGreaterThan(0);
+});
+
+it("catches mid-step grazes but leaves near misses and invulnerable dodges clean", () => {
+  const { r, f } = setup();
+  const shoot = (x: number) => {
+    f.fire(r.chest.add(new V(x, 0, -0.1)), new V(0, 0, 1), 10, true);
+    f.tick(keys());
+  };
+  shoot(0);
+  expect(f.hurt).toBe(0);
+  r.immune = 0;
+  shoot(I.shotRadius + 0.001);
+  expect(r.hp).toBe(100);
+  shoot(I.shotRadius - 0.001);
+  expect(r.hp).toBe(90);
+  expect(f.contactPoint.distanceTo(r.chest)).toBeCloseTo(I.contactOffset);
+  expect(f.hurt).toBe(I.hurtTime);
+});
+
+it("respects the committed sweep edge even a few degrees behind the Guardian", () => {
+  for (const z of [-0.08, 0.08]) {
+    const { m, r, f } = setup();
+    r.immune = 0;
+    r.p
+      .copy(m.p)
+      .setY(0)
+      .add(new V(3, 0, z));
+    m.attack = "sweep";
+    m.phase = "alert";
+    m.clock = dt / 2;
+    m.mark.copy(m.p).add(new V(0, 0, 4));
+    f.tick(keys());
+    expect(m.hits).toBe(1);
+    expect(r.hp < 100).toBe(z > 0);
+  }
+});

@@ -235,7 +235,13 @@ export async function atlas() {
             Math.abs(shift),
           hit.forward * I.push + brace * (hips - hand) + S.brace * reach,
         );
-        cut?.update(a.sweep, sweep ? a.trail : 0, a.side, scale);
+        cut?.update(
+          a.sweep,
+          sweep ? a.trail : 0,
+          a.side,
+          scale,
+          obj.position.y - m.base.p.y,
+        );
       } else if (m.kind !== "Engine") {
         obj.rotateZ(
           (m.kind === "Warden"
@@ -296,7 +302,13 @@ export async function atlas() {
                 : (lead || m.attack === "volley" ? 1 : 0.34) *
                   (0.95 * wind + 1.26 * reach);
           arm.rotation.set(
-            step * travel.z - raised - 0.18 + hit.echo * I.pitch - 0.79 * down,
+            step * travel.z -
+              raised -
+              0.18 +
+              hit.echo * I.pitch -
+              0.79 * down -
+              (slam ? -1 : lead ? 1 : 0) * S.armDrive * a.snap +
+              a.echo * I.twist * (1 - sign * hit.side),
             sign *
               (sweep && lead
                 ? S.sweepArc * a.swing * (1 - 2 * hand)
@@ -325,10 +337,13 @@ export async function atlas() {
             sign *
             (Math.sin(t * 5.6) * 0.22 * (1 - dive) +
               B.downbeat * wind +
-              I.roll * hit.echo -
+              I.roll * hit.echo +
+              S.wingFold * (a.echo - a.snap) -
               0.62 * dive -
               down);
           wing.rotation.z += travel.bank * B.bankWing;
+          wing.rotation.x =
+            I.twist * (hit.forward + sign * hit.side) - S.armDrive * kick;
           wing.rotation.y =
             sign * (0.78 * dive - 0.24 * wind + 0.43 * reach - kick * S.recoil);
         }
@@ -337,7 +352,7 @@ export async function atlas() {
         !m.hp
           ? 0xff6b21
           : m.flash
-            ? 0x9d4526
+            ? 0x522912
             : alert
               ? 0x702809
               : m.enraged
@@ -346,9 +361,11 @@ export async function atlas() {
       );
       mat.emissiveIntensity = !m.hp
         ? 1 - down
-        : alert
-          ? 0.22 + 0.78 * a.charge
-          : 1;
+        : m.flash
+          ? 1 - T.MathUtils.smoothstep(m.impactAge, I.rise, I.flashTime)
+          : alert
+            ? 0.22 + 0.78 * a.charge
+            : 1;
       lamp.scale.setScalar(
         (1.25 + Math.sin(t * 6) * 0.13 + 1.92 * a.charge + 2.14 * a.trail) *
           (1 - down),

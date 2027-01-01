@@ -1,3 +1,4 @@
+import { REALISM_CONFIG } from "../realism";
 import * as T from "three";
 import { blastRadius, spreadAngles } from "../game/combat";
 import type { Enemy } from "../game/levels";
@@ -37,7 +38,7 @@ export function warning() {
       dir.subVectors(m.mark, m.p);
       if (sweep) {
         arc.rotation.set(-Math.PI / 2, 0, Math.atan2(-dir.x, -dir.z), "YXZ");
-        arc.scale.setScalar(4.5);
+        arc.scale.setScalar(REALISM_CONFIG.actors.strike.sweepRadius);
         arc.position.copy(m.p).setY(m.base.p.y + 0.09);
       } else if (blast) {
         ring.rotation.x = -Math.PI / 2;

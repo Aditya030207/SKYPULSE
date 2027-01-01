@@ -98,3 +98,9 @@ The second part of `node scripts/motion-check.mjs` drives each hero from High Au
 
 - [Obstructed wall run](../evidence/61-spire-before.jpg) and [the same frame with the foreground cutaway](../evidence/62-spire-after.jpg)
 - [Blade sweep against the Guardian](../evidence/63-backhand.jpg)
+
+## Enemy contact and recoil
+
+Run `node scripts/actors.mjs` for staged encounters using the game clock in headless Chrome. Each accepted hit must have a contact point near the runner. The Guardian sweep, stag, hound and unopposed drone each hit once. Jumping across the slam and dashing out of a dive must produce no hit. The isolated Leviathan scenes start without checkpoint immunity to expose the first projectile. The campaign retains its normal spawn protection.
+
+`tests/actors.test.ts` checks the committed half-disc from either side of its boundary, a shot grazing the runner between ticks, immunity, a near miss and loss of attack energy on a lethal interruption. Recoil timings, sweep dimensions and contact effects are under `REALISM_CONFIG.actors`.

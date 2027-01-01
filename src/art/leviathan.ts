@@ -231,7 +231,8 @@ export function leviathan(game: Game) {
       const rock =
         phase === 3
           ? 0
-          : S.facePitch * (a.wind - a.kick) + hit.forward * S.facePitch;
+          : S.facePitch * (a.wind - a.kick - a.echo) +
+            hit.forward * S.facePitch;
       // Rotate around the target rather than displacing the vulnerable core.
       face.position.copy(boss);
       // Pitch the head back on rupture, then roll and take the entire tail down.
@@ -253,7 +254,8 @@ export function leviathan(game: Game) {
       iris.rotation.z = 0.32 * t + reveal * 1.32;
       for (const panel of shutters) {
         panel.position.set(reveal * 1.21, reveal * 0.24, -reveal * 0.55);
-        panel.rotation.y = -reveal * 1.35;
+        panel.rotation.y =
+          -reveal * 1.35 + reveal * (S.jawSnap * a.snap - I.twist * a.echo);
       }
       light.visible = phase >= 2;
       light.material.color.set(
@@ -281,9 +283,15 @@ export function leviathan(game: Game) {
         jaws[i].rotation.set(
           -S.recoil * power + I.pitch * hit.echo,
           0,
-          sign * (S.finSnap * power - recoil - S.recoil * a.kick),
+          sign *
+            (S.finSnap * power -
+              recoil -
+              S.recoil * a.kick +
+              S.jawSnap * (a.snap - a.echo)),
         );
-        rotor.root.rotation.x = -spin.flinch;
+        rotor.root.rotation.x = -spin.flinch - I.pitch * spin.echo;
+        rotor.root.rotation.y =
+          sign * (S.jawSnap * spin.snap - I.twist * spin.echo);
 
         rotor.root.position.z =
           0.46 * spin.wind -

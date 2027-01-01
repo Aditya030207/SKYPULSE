@@ -323,12 +323,18 @@ function sculpture(id: number) {
         -body.rotation.x * B.tailLag +
           I.pitch * reaction.echo -
           S.recoil * a.kick,
-        -body.rotation.y,
+        -body.rotation.y + I.twist * reaction.side,
         -body.rotation.z * B.tailLag,
       );
       if (antlers) {
         const sweep = enemy.attack === "sweep";
-        antlers.update(a.sweep, sweep ? a.trail : 0, a.side, 1);
+        antlers.update(
+          a.sweep,
+          sweep ? a.trail : 0,
+          a.side,
+          1,
+          enemy.p.y - enemy.base.p.y,
+        );
         if (sweep) {
           body.rotation.y += a.side * S.brace * a.swing * (1 - 2 * a.cut.hips);
           neck.rotation.y +=
@@ -337,7 +343,9 @@ function sculpture(id: number) {
         }
       }
       jaw.rotation.x =
-        B.jaw * (a.wind + a.dive + a.trail) + I.pitch * reaction.echo;
+        B.jaw * (a.wind + a.dive + a.trail) +
+        I.pitch * reaction.echo +
+        S.jawSnap * (a.echo - a.snap);
       wings.forEach((w, i) => {
         const side = i ? 1 : -1;
         w.rotation.z =
@@ -349,7 +357,8 @@ function sculpture(id: number) {
                 a.wind * B.downbeat -
                 B.downbeat * a.dive -
                 a.down +
-                reaction.echo * I.roll) -
+                reaction.echo * I.roll +
+                S.wingFold * (a.echo - a.snap)) -
           bank * B.bankWing;
         w.rotation.y = side * (B.tailLag * a.dive + S.recoil * a.kick);
       });
@@ -470,7 +479,12 @@ export function bestiary(scene: T.Scene, g: Journey) {
           ? Math.atan2(e.vel.x, e.vel.z)
           : Math.atan2(to.x - e.p.x, to.z - e.p.z);
       const offset = yaw - root.rotation.y;
-      if (elapsed > B.reset || elapsed < 0) {
+      if (
+        elapsed > B.reset ||
+        elapsed < 0 ||
+        (e.attack === "sweep" &&
+          ((e.phase === "alert" && e.clock <= 0.18) || e.released < S.follow))
+      ) {
         root.rotation.y = yaw;
         root.rotation.x = aim;
       } else

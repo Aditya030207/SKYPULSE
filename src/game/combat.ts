@@ -151,6 +151,7 @@ export class Combat {
   anchor?: V;
   life = 0;
   hurt = 0;
+  contactPoint = new V();
   direction = 0;
   freeze = 0;
   constructor(
@@ -266,11 +267,11 @@ export class Combat {
         ? cfg.heavy
         : cfg.base + cfg.damage * Math.min(1, n / m.max),
     );
-    m.flash = 0.12;
+    m.flash = cfg.flashTime;
     this.confirm = m.hp ? 0.11 : 0.2;
     const breakArmor = plated && m.enraged && m.hp > 0;
     const knockback = force && !["Siphon", "Core", "Engine"].includes(m.kind);
-    if ((breakArmor || knockback) && !m.stagger) {
+    if ((!m.hp || breakArmor || knockback) && !m.stagger) {
       m.interrupted = {
         age: 0,
         time: m.phase === "alert" ? -m.clock : m.released,
@@ -317,7 +318,14 @@ export class Combat {
     );
     r.immune = 0.85;
     r.stun = 0.15;
-    this.hurt = 0.42;
+    const cfg = REALISM_CONFIG.actors.impact;
+    this.hurt = cfg.hurtTime;
+    this.contactPoint
+      .copy(source)
+      .sub(r.chest)
+      .normalize()
+      .multiplyScalar(cfg.contactOffset)
+      .add(r.chest);
     this.direction = Math.atan2(source.x - r.p.x, r.p.z - source.z);
     r.fx("damage", r.p);
   }
@@ -529,7 +537,18 @@ export class Combat {
       const wall = clear < length - 0.001;
       if (wall) b.p.lerpVectors(old, b.p, clear / length);
       if (b.bad) {
-        if (!wall && b.p.distanceTo(c) < 0.97) {
+        // Check the full path up to cover, including grazing contacts
+        // between samples. Never let the hit sphere extend through a wall.
+        const ray = b.v.clone().normalize();
+        const along = c.clone().sub(old).dot(ray);
+        const closest = ray
+          .multiplyScalar(clamp(along, 0, Math.min(clear, length)))
+          .add(old);
+        if (
+          (!wall || along <= clear) &&
+          closest.distanceTo(c) < REALISM_CONFIG.actors.impact.shotRadius &&
+          r.physics.clearance(closest, c) >= closest.distanceTo(c) - 0.001
+        ) {
           this.damage(b.damage, old.sub(b.v));
           b.time = 0;
         }
@@ -717,7 +736,12 @@ export class Combat {
         this.wave(m.mark, damage, 11);
       } else if (m.attack === "sweep") {
         const forward = m.mark.clone().sub(m.p).setY(0).normalize();
-        if (dist < 4.5 && forward.dot(dir) >= -0.05) this.damage(damage, m.p);
+        if (
+          dist < REALISM_CONFIG.actors.strike.sweepRadius &&
+          forward.dot(dir) >= 0 &&
+          r.physics.clearance(m.p, r.chest) >= dist - 0.001
+        )
+          this.damage(damage, m.p);
         r.fx("slash", m.p);
       } else if (m.attack === "blast")
         this.zone(m.mark, damage, blastRadius(m));

@@ -14,6 +14,7 @@ export function attackPose(m: Enemy) {
   const time = m.interrupted?.time ?? (alert ? -m.clock : m.released);
   const winding = time < 0;
   const lift = winding ? ease(1 + time / (m.warning || 1), 0, S.chamber) : 0;
+  const echo = impulse(m.impactAge - I.recoilDelay) * m.impact.length();
   const drive = ease(time, -S.contactLead, S.contactDelay);
   const cut = swingChannels(time);
   const settle =
@@ -33,6 +34,11 @@ export function attackPose(m: Enemy) {
   return {
     side: (m.hits + (winding ? 0 : 1)) % 2 === 0 ? 1 : -1,
     cut,
+    echo,
+    // Let the recoil run down the chain after the primary joint stops.
+    snap: live
+      ? ease(time, -S.contactDelay, 0) * (1 - ease(time, 0, S.follow))
+      : 0,
     swing: weight * (winding ? lift : 1) * settle,
     wind: weight * lift * (1 - drive),
     reach: weight * drive * settle,

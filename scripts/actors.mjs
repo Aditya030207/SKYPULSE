@@ -15,6 +15,7 @@ const scenes = [
   ["counter", 4, 5, 4, 300],
   ["slam", 4, 5, 6, 240],
   ["finish", 4, 5, 6, 220],
+  ["incoming", 4, 4, 13, 212],
   ["drone", 4, 4, 13, 192],
   ["viper", 5, 6, 9, 180],
   ["stag", 3, 6, 5, 156],
@@ -53,7 +54,8 @@ await inScene(async (page, snap) => {
       else if (name === "hound") look(local(-8.5, 0.8, 8), local(0, 0, 6));
       else if (name === "stag") look(local(-8, 0.8, 5), local(0, 0.25, 2));
       else return draw(renderer, scene, c, ...args);
-      view.effects(false, cam.position);
+      const { blade, foreR } = view.heroes[g.data.hero].joints;
+      view.effects(false, cam.position, blade, foreR, false);
       view.residents(g.active, g.cityTime, cam.position, g.r.p);
       return draw(renderer, scene, cam, ...args);
     };
@@ -65,7 +67,7 @@ await inScene(async (page, snap) => {
       async ({ name, ward, index, range }) => {
         const probe = window.probe,
           { g, k, view, world } = probe;
-        Object.assign(probe, { name, index, peak: 0, tick: 0 });
+        Object.assign(probe, { name, index, peak: 0, tick: 0, contacts: 0 });
         k.down.clear();
         k.hit.clear();
         k.yaw = 0;
@@ -87,6 +89,8 @@ await inScene(async (page, snap) => {
             ],
           }));
           world.load(game);
+          // Exercise the first volley without checkpoint spawn protection.
+          game.r.immune = 0;
           game.fight.focus = game.map.mobs[index];
           return;
         }
@@ -141,7 +145,16 @@ await inScene(async (page, snap) => {
             if (name === "counter" && t === 88) k.down.add("blade");
             if (["core", "siphon", "viper", "drone"].includes(name) && t === 83)
               k.down.add("shoot");
+            const hp = sim.r.hp;
             sim.tick(k, false);
+            if (sim.r.hp < hp) {
+              if (
+                !sim.fight.hurt ||
+                sim.fight.contactPoint.distanceTo(sim.r.chest) > 0.6
+              )
+                throw Error(name + " damage without a nearby contact");
+              probe.contacts = (probe.contacts || 0) + 1;
+            }
             k.hit.clear();
             if (!game)
               for (const n of g.active)
@@ -160,6 +173,7 @@ await inScene(async (page, snap) => {
             hits: m.hits,
             hp: m.hp,
             max: m.max,
+            contacts: probe.contacts,
             runner: sim.r.hp,
             brace: probe.peak,
             image: record
@@ -185,7 +199,14 @@ await inScene(async (page, snap) => {
     if (name === "finish") assert.equal(summary.hp, 0);
     else if (name === "plaza") assert.ok(summary.brace > 0.6);
     else if (name !== "walk") assert.ok(summary.hits > 0);
-    if (["dodge", "slam"].includes(name)) assert.equal(summary.runner, 100);
+    if (["dodge", "slam"].includes(name)) {
+      assert.equal(summary.runner, 100);
+      assert.equal(summary.contacts, 0);
+    }
+    if (
+      ["counter", "stag", "hound", "incoming", "siphon", "core"].includes(name)
+    )
+      assert.equal(summary.contacts, 1, name + " single contact");
     if (["counter", "drone", "viper", "siphon", "core"].includes(name))
       assert.ok(summary.hp < summary.max);
   }
