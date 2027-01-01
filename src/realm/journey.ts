@@ -290,7 +290,6 @@ export class Journey {
   dialogue = 0;
   release = 0;
   held = false;
-  occluded = 0;
   shotAge = 0;
   shotTime = 0;
   catchAge = 1;
@@ -664,7 +663,6 @@ export class Journey {
     this.cable.reset(eye);
     this.powered = false;
     r.length = eye.distanceTo(choice);
-    this.occluded = 0;
     this.shotAge = 0;
     this.shotTime = clamp(r.length / C.shotSpeed, C.minShotTime, C.maxShotTime);
     this.lastAnchor = choice;
@@ -849,6 +847,7 @@ export class Journey {
     if (
       swing &&
       !this.held &&
+      !this.mantle.active &&
       !r.wall &&
       !r.rope &&
       this.release <= 0 &&
@@ -992,18 +991,8 @@ export class Journey {
         len = d.length(),
         forward = d.dot(dir);
       d.normalize();
-      if (r.step % 5 === 0)
-        this.occluded =
-          r.physics.clearance(eye, r.rope) < len - 0.6
-            ? this.occluded + dt * 5
-            : 0;
-      if (
-        this.occluded > 0.16 ||
-        len < 3.6 ||
-        forward < -19 ||
-        (r.step > 0 && len > 135)
-      ) {
-        this.unhook(this.occluded <= 0.16);
+      if (len < 3.6 || forward < -19 || (r.step > 0 && len > 135)) {
+        this.unhook(true);
       } else {
         // Turn falling momentum into travel along the arc, without resetting
         // the vertical component at latch. Increase pull close to a surface.
@@ -1059,8 +1048,12 @@ export class Journey {
     if (
       r.rope &&
       this.shotProgress === 1 &&
+      // Check after the Jolt sweep, before the line can pull around a corner.
       (r.physics.wallContact ||
-        r.chest.distanceTo(r.rope) > r.length + C.maxStretch)
+        r.physics.ceiling ||
+        r.chest.distanceTo(r.rope) > r.length + C.maxStretch ||
+        r.physics.clearance(r.chest, r.rope) <
+          r.chest.distanceTo(r.rope) - C.obstructionMargin)
     )
       this.unhook(false);
     if (!moving || this.blockedWall !== r.physics.wallDeck)
@@ -1080,6 +1073,7 @@ export class Journey {
       r.physics.wallContact &&
       moving &&
       !this.dive &&
+      !r.physics.ceiling &&
       (!r.ground || r.ground === was)
     ) {
       const n = r.physics.wallNormal;
@@ -1092,8 +1086,12 @@ export class Journey {
           falling > -P.maxCatchFall &&
           this.mantle.begin(r, wall, n)
         ) {
+          this.unhook(false);
+          r.launch = 0;
+          r.glide = false;
           r.wall = 0;
         } else {
+          this.unhook(false);
           r.wall = P.wallGrace;
           r.launch = 0;
           r.glide = false;

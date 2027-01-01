@@ -67,7 +67,11 @@ export function capital(map: Kingdom, scene: T.Scene) {
         shader.vertexShader.replace(
           "#include <project_vertex>",
           `#include <project_vertex>
-        sightPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
+        #ifdef USE_INSTANCING
+          sightPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+        #else
+          sightPosition=(modelMatrix*vec4(transformed,1.)).xyz;
+        #endif`,
         );
       shader.fragmentShader =
         "varying vec3 sightPosition; uniform vec3 runnerCentre; uniform vec2 corridor;\n" +
@@ -103,6 +107,40 @@ export function capital(map: Kingdom, scene: T.Scene) {
       }
     }
   }
+  // Preserve the order of projecting trim while keeping its outside
+  // surface within the capsule clearance. Fit rotated pieces in world axes
+  // once at batch creation, leaving walkable decks and bridges untouched.
+  let facade: import("../game/movement").Deck | undefined;
+  const bounds = new T.Box3();
+  function fitTrim(
+    matrix: T.Matrix4,
+    geo: T.BufferGeometry,
+    b: NonNullable<typeof facade>,
+  ) {
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    bounds.copy(geo.boundingBox!).applyMatrix4(matrix);
+    const e = matrix.elements;
+    for (const axis of ["x", "z"] as const) {
+      const centre = b.p[axis],
+        span = axis === "x" ? b.w : b.d;
+      const lo = bounds.min[axis] - centre,
+        hi = bounds.max[axis] - centre;
+      if ((lo >= -span && hi <= span) || hi - lo < 1e-7) continue;
+      const fit = (n: number) =>
+        Math.abs(n) <= span
+          ? n
+          : Math.sign(n) *
+            (span +
+              cfg.parkour.facadeDepth *
+                (1 - Math.exp((span - Math.abs(n)) / cfg.parkour.trimFalloff)));
+      const scale = (fit(hi) - fit(lo)) / (hi - lo),
+        j = axis === "x" ? 0 : 2;
+      e[j] *= scale;
+      e[j + 4] *= scale;
+      e[j + 8] *= scale;
+      e[j + 12] = centre + fit(lo) + (e[j + 12] - centre - lo) * scale;
+    }
+  }
   const batches = new Map<T.BufferGeometry, Map<T.Material, Item[]>>();
   function add(
     geo: T.BufferGeometry,
@@ -125,6 +163,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       .makeRotationFromEuler(new T.Euler(rx, ry, rz))
       .scale(new V(w, h, d))
       .setPosition(x, y, z);
+    if (facade) fitTrim(matrix, geo, facade);
     m.get(mat)!.push({ matrix, color, prop });
   }
   const dress = architecture(add, {
@@ -855,6 +894,7 @@ export function capital(map: Kingdom, scene: T.Scene) {
       const tile = new T.Color(paint)
         .lerp(new T.Color(roof), h.style >= 6 ? 1 : 0.78)
         .getHex();
+      facade = b;
       dress(h, tile, wall);
       add(
         box,
@@ -1058,7 +1098,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
           new T.TorusGeometry(7, 0.45, 10, 64),
           new T.MeshStandardMaterial({ color: gold, emissive: 0x93521a }),
         );
-        disc.position.set(X, H * 0.63, Z + l * 0.5 + 2.1);
+        disc.position.set(X, H * 0.63, Z + l * 0.5 + 0.135);
+        disc.scale.z = 0.085;
+        softenForeground(disc.material);
         scene.add(disc);
         add(
           orb,
@@ -1167,9 +1209,11 @@ export function capital(map: Kingdom, scene: T.Scene) {
           add(box, brick, id === 4 ? cream : tile, ax, H / 2, az, 1, H, 1);
           add(box, metal, gold, ax, H - 0.4, az, 1.28, 1.26, 1.28);
           if ((id === 4 || id === 8) && (h.style === 7 || h.style === 0)) {
-            add(drum, brick, cream, ax, H * 0.53, az, 1.22, H * 1.07, 1.22);
-            add(spire, metal, tile, ax, H * 1.065 + 3.45, az, 1.65, 7, 1.65);
-            add(spire, metal, gold, ax, H * 1.065 + 6.85, az, 0.4, 2, 0.4);
+            const tx = X + sign * (b.w - cfg.parkour.turretInset),
+              tz = Z + end * (b.d - cfg.parkour.turretInset);
+            add(drum, brick, cream, tx, H * 0.53, tz, 1.22, H * 1.07, 1.22);
+            add(spire, metal, tile, tx, H * 1.065 + 3.45, tz, 1.65, 7, 1.65);
+            add(spire, metal, gold, tx, H * 1.065 + 6.85, tz, 0.4, 2, 0.4);
           }
         }
         // The east and west faces frame the long avenues. Quarter colours
@@ -1359,9 +1403,47 @@ export function capital(map: Kingdom, scene: T.Scene) {
           );
         }
       }
+      facade = undefined;
       if (h.top) {
         const R = h.top.w,
           high = H + h.roof * 0.62;
+        // Solid square stairwell inside the lantern, including its walkable corners.
+        add(
+          box,
+          brick,
+          wall,
+          X,
+          H + h.roof * 0.31,
+          Z,
+          R * 2,
+          h.roof * 0.62,
+          R * 2,
+        );
+        for (const step of h.crown ?? []) {
+          const height = step.thickness!;
+          add(
+            box,
+            metal,
+            tile,
+            X,
+            step.p.y - height / 2,
+            Z,
+            step.w * 2,
+            height,
+            step.d * 2,
+          );
+          add(
+            box,
+            metal,
+            gold,
+            X,
+            step.p.y - 0.065,
+            Z,
+            step.w * 2 + 0.08,
+            0.13,
+            step.d * 2 + 0.08,
+          );
+        }
         add(drum, brick, cream, X, H + h.roof * 0.31, Z, R, h.roof * 0.62, R);
         for (let i = 0; i < 10; i++) {
           const a = (i * TAU) / 10;
@@ -1396,7 +1478,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
         const landmarkSite =
           palace || (Math.abs(X - x) === 22 && Z - z === 110);
         if (landmarkSite && id !== 3 && (palace || id !== 4))
-          animation.push(landmark(scene, id, X, high, Z, palace));
+          animation.push(
+            landmark(scene, id, X, high, Z, palace, softenForeground),
+          );
         // Vary the silhouette from street to skyline, leaving the walkable
         // strip and the terrace around every central lantern unobstructed.
         if (id === 0 || id === 2 || id === 7) {
@@ -1685,8 +1769,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
           (h.style === 3 || h.style === 2)
         ) {
           for (const side of [-1, 1]) {
-            for (const t of [-1, 0, 1]) {
-              const fx = X + side * (w / 2 - 1.4),
+            // Leave the centre of each wall open for skyway traffic.
+            for (const t of [-1, 1]) {
+              const fx = X + side * (w / 2 - cfg.parkour.dormerInset),
                 fz = Z + l * t * 0.29;
               add(
                 box,
@@ -1749,42 +1834,38 @@ export function capital(map: Kingdom, scene: T.Scene) {
               );
           }
         }
-        // A low slate mansard leaves a clear landing court on the roof.
+        // Inlaid slate at deck height leaves the whole perimeter runnable.
         for (const side of [-1, 1]) {
           add(
             box,
             stonework.slate,
             tile,
             X + side * (w * 0.5 - 1.5),
-            H + 0.48,
+            H - 0.03,
             Z,
-            3.2,
-            0.28,
+            3,
+            0.1,
             l,
-            0,
-            0,
-            -side * 0.31,
           );
           add(
             box,
             stonework.slate,
             tile,
             X,
-            H + 0.48,
+            H - 0.03,
             Z + side * (l * 0.5 - 1.5),
-            w - 5.3,
-            0.28,
-            3.2,
-            side * 0.31,
+            w - 6,
+            0.1,
+            3,
           );
         }
         add(
           box,
           brick,
           0x876e62,
-          X + w * 0.28,
+          X + b.w * cfg.parkour.chimneyX,
           H + 1.34,
-          Z - l * 0.24,
+          Z + b.d * cfg.parkour.chimneyZ,
           1.23,
           2.68,
           1.2,
@@ -1793,9 +1874,9 @@ export function capital(map: Kingdom, scene: T.Scene) {
           box,
           brick,
           cream,
-          X + w * 0.28,
+          X + b.w * cfg.parkour.chimneyX,
           H + 2.65,
-          Z - l * 0.24,
+          Z + b.d * cfg.parkour.chimneyZ,
           1.5,
           0.29,
           1.5,

@@ -1,3 +1,4 @@
+import { REALISM_CONFIG as cfg } from "../realism";
 import { Activity } from "./life";
 import { CitizenMotion } from "./gait";
 import { customs, residentsPerWard } from "./customs";
@@ -32,6 +33,7 @@ export type House = {
   style: number;
   ward: number;
   top?: Deck;
+  crown?: Deck[];
 };
 export type District = {
   id: number;
@@ -45,6 +47,32 @@ export type District = {
   anchors: V[];
   seals: V[];
 };
+function turretHeight(
+  id: number,
+  tower: boolean,
+  diagonal: boolean,
+  height: number,
+) {
+  const rise = tower ? 4 : -1.49;
+  switch (id) {
+    case 0:
+      return rise + 1.93;
+    case 1:
+    case 6:
+      return tower ? 5 : 0;
+    case 2:
+      return rise + 0.83;
+    case 4:
+    case 8:
+      return tower ? height * 0.065 : 0;
+    case 5:
+      return rise + 3;
+    case 7:
+      return rise + (diagonal ? 5 : 0.55) + 0.28;
+    default:
+      return 0;
+  }
+}
 export function buildKingdom() {
   const decks: Deck[] = [],
     bridges: Deck[] = [],
@@ -102,7 +130,6 @@ export function buildKingdom() {
       for (const side of [-1, 1])
         for (const end of [-1, 1])
           anchors.push(new V(X + side * w, h + 0.45, Z + end * d));
-      if (roof > 0) anchors.push(new V(X, h + roof, Z));
       return base;
     }
     for (let i = -5; i < 5; i++)
@@ -184,6 +211,83 @@ export function buildKingdom() {
         "lantern",
       );
       h.top = cap;
+      // Taper the collision above the lantern. The terraces on these two
+      // tiers match the visible ledges, with room to run around the rim.
+      const palace = h.style === 7;
+      const rise = [
+        8,
+        radius * 1.26,
+        8,
+        palace ? 26 : 8,
+        h.style === 1 || palace ? radius * 1.26 : h.roof * 0.38,
+        palace ? 16 : 9,
+        palace ? 26 : 11,
+        12,
+        9,
+      ][id];
+      const width =
+        id === 3 ? (palace ? 4.9 : 1.55) : radius * cfg.parkour.crownWidth;
+      h.crown = [0, 1].map((i) => {
+        const half = width * (i ? cfg.parkour.crownStep : 1);
+        return solid(
+          b.p.x,
+          cap.p.y + ((i + 1) * rise) / 2,
+          b.p.z,
+          half,
+          half,
+          rise / 2,
+          "crown",
+        );
+      });
+      const summit = h.crown[1];
+      anchors.push(
+        new V(b.p.x, Math.max(b.p.y + h.roof, summit.p.y + 0.4), b.p.z),
+      );
+    }
+    // Keep a clear running strip around rooftop obstacles. These use
+    // the same offsets as the instanced masonry in capital and architecture.
+    for (const h of houses) {
+      if (h.style === 6) continue;
+      const b = h.base,
+        { x: X, y: H, z: Z } = b.p;
+      if (!h.top) {
+        solid(
+          X + b.w * cfg.parkour.chimneyX,
+          H + 2.795,
+          Z + b.d * cfg.parkour.chimneyZ,
+          0.65,
+          0.63,
+          2.795,
+          "chimney",
+        );
+        if ([1, 3, 4].includes(id) && [2, 3].includes(h.style))
+          for (const side of [-1, 1])
+            for (const t of [-1, 1])
+              solid(
+                X + side * (b.w - cfg.parkour.dormerInset),
+                H + 3.53,
+                Z + b.d * t * 0.58,
+                1.55,
+                1.45,
+                3.53,
+                "dormer",
+              );
+      }
+      const tower = h.style === 0 || h.style === 7;
+      for (const side of [-1, 1])
+        for (const e of [-1, 1]) {
+          const height = turretHeight(id, tower, side === e, H);
+          if (height > 0)
+            solid(
+              X + (b.w - cfg.parkour.turretInset) * e,
+              H + height,
+              Z + (b.d - cfg.parkour.turretInset) * side,
+              1,
+              1,
+              height,
+              "turret",
+            );
+        }
     }
     // High galleries give aerial shortcuts above the outer streets. Each
     // endpoint touches a separate solid, so Jolt can also catch the line.

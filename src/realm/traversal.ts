@@ -96,6 +96,7 @@ export class Mantle {
   readonly inward = new V();
   lip = 0;
   private target = new V();
+  private stepOver = new V();
   private rise = 0;
   active = false;
   get progress() {
@@ -111,6 +112,13 @@ export class Mantle {
     const landing = this.top
       .clone()
       .addScaledVector(this.inward, P.landingInset);
+    // At a rounded outside corner, moving only along one face normal
+    // can leave the trailing foot suspended past the adjoining edge.
+    const sx = Math.max(0, wall.w - P.cornerSupport),
+      sz = Math.max(0, wall.d - P.cornerSupport);
+    landing.x = clamp(landing.x, wall.p.x - sx, wall.p.x + sx);
+    landing.z = clamp(landing.z, wall.p.z - sz, wall.p.z + sz);
+    this.stepOver.subVectors(landing, this.top);
     if (
       !r.physics.hasRoom(r.chest, this.top, P.roofClearance, P.headroom) ||
       !r.physics.hasRoom(this.top, landing, P.roofClearance, P.headroom)
@@ -132,7 +140,7 @@ export class Mantle {
     const over = clamp((this.elapsed - this.rise) / P.overTime, 0, 1);
     this.target
       .lerpVectors(this.from, this.top, rise * (2 - rise))
-      .addScaledVector(this.inward, P.landingInset * over * over * (2 - over));
+      .addScaledVector(this.stepOver, over * over * (3 - 2 * over));
     this.target.y -= P.clearLip * over * over;
     r.v.subVectors(this.target, r.p).divideScalar(dt);
     if (over >= 1) this.active = false;

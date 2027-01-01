@@ -1,4 +1,5 @@
 import type * as T from "three";
+import { REALISM_CONFIG as cfg } from "../realism";
 import { customs } from "./customs";
 import type { House } from "./kingdom";
 
@@ -345,8 +346,9 @@ export function architecture(
         }
       }
       for (const e of [-1, 1]) {
-        const cx = x + w * e,
-          cz = z + d * side;
+        const inset = cfg.parkour.turretInset;
+        const cx = x + (w - inset) * e,
+          cz = z + (d - inset) * side;
         const top = tower ? H + 4 : H - 1.49;
         if (id === 0) {
           add(drum, brick, white, cx, top * 0.49, cz, 1.38, top * 0.98, 1.38);

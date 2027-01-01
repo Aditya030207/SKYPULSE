@@ -310,6 +310,9 @@ export async function character(male = false, sky?: T.Texture) {
       attack = fight.slash
         ? (fight.combo === 2 ? 0.44 : 0.29) - fight.slash
         : -1;
+    // Climb and vault poses offset the pelvis from the wall for one frame.
+    // Reset the depth channel along with the lateral and vertical channels.
+    joints.hips.position.z = 0;
     joints.hips.position.x = 0.024 * shift + 0.017 * swing * (1 - leap);
     joints.chest.position.y =
       (joints.chest.userData.rest ??= joints.chest.position.y) +

@@ -12,6 +12,7 @@ export function landmark(
   y: number,
   z: number,
   central: boolean,
+  soften: (mat: T.Material) => void,
 ) {
   const { roof, trim } = customs[id],
     gold = 0xedb658;
@@ -29,6 +30,7 @@ export function landmark(
     phase = 0,
   ) {
     const wheel = kit.mesh(true, false);
+    soften(wheel.material);
     wheel.position.copy(offset);
     group.add(wheel);
     movement.push((t) => (wheel.rotation[axis] = t * speed + phase));

@@ -280,3 +280,53 @@ it("plays a directional collapse before returning to the same gate and retaining
   expect(g.r.ground).toBe(g.map.districts[6].gate);
   expect(g.data.profile.xp).toBe(550);
 });
+
+it("keeps both feet supported after climbing a corner with one shoulder outside the roof", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    k = keys(),
+    r = g.r;
+  onTestFinished(() => r.physics.dispose());
+  g.travel(4, true);
+  const b = g.district.houses.find(
+    (h) => h.base.p.x === 22 && h.base.p.z === 110,
+  )!.base;
+  r.p.set(b.p.x + b.w - 0.12, b.p.y - 5, b.p.z + b.d + 1.8);
+  r.ground = undefined;
+  k.down.add("forward");
+  let vaulted = false;
+  for (let i = 0; i < 180; i++) {
+    g.tick(k);
+    if (g.mantle.active) {
+      vaulted = true;
+      k.down.clear();
+    }
+  }
+  expect(vaulted).toBe(true);
+  expect(r.ground).toBe(b);
+  expect(r.p.x).toBeLessThan(b.p.x + b.w - 0.5);
+  expect(r.p.z).toBeLessThan(b.p.z + b.d - 0.5);
+});
+
+it("releases a blocked line in the same step with no slingshot through the wall", ({
+  onTestFinished,
+}) => {
+  const g = new Journey(),
+    r = g.r,
+    k = keys();
+  onTestFinished(() => r.physics.dispose());
+  g.travel(4, true);
+  r.p.set(9, 24, 110);
+  r.ground = undefined;
+  r.rope = r.p.clone().add({ x: 24, y: 12, z: 0 });
+  r.length = r.chest.distanceTo(r.rope);
+  g.shotAge = 1;
+  g.shotTime = 0.1;
+  k.down.add("grapple");
+  k.down.add("right");
+  expect(r.physics.clearance(r.chest, r.rope)).toBeLessThan(3);
+  g.tick(k);
+  expect(r.rope).toBeUndefined();
+  expect(r.launch).toBe(0);
+});

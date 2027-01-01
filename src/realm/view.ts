@@ -23,6 +23,9 @@ export class RealmView {
   private probe: Skyline;
   private roll = 0;
   private contact = new V();
+  private probeStart = new V();
+  private probeEnd = new V();
+  private probeHead = new V();
   private sunlight = new V().fromArray(A.sunDirection);
   scene = new T.Scene();
   portrait = new Portrait();
@@ -292,6 +295,41 @@ export class RealmView {
       j["fore" + free].rotation.x = 0.44 + 0.28 * rise;
     }
     h.perform(g, delta, world.settings.reduced);
+    // The upper body can lean beyond the capsule on a fast wall entry.
+    // Correct the render pose in local space, never teleport the Jolt body.
+    if (!g.death) {
+      const centre = this.contact.copy(p);
+      centre.y += 1.12;
+      const head = h.joints.head.getWorldPosition(this.probeHead);
+      const clearance = cfg.parkour.headClearance;
+      // Probe the silhouette too. The centre ray alone misses glancing contact
+      // when the animation leads the capsule by a frame during a vault.
+      const length = head.distanceTo(centre);
+      let fraction = 1;
+      // Keep all rays parallel so the shortest clear fraction describes
+      // the same translation of the head, even on nearly parallel walls.
+      for (let i = 0; i < 7 && length > 0; i++) {
+        const start = this.probeStart.copy(centre),
+          end = this.probeEnd.copy(head);
+        if (i < 6) {
+          const axis = i >> 1,
+            margin = i % 2 ? clearance : -clearance;
+          start.setComponent(axis, start.getComponent(axis) + margin);
+          end.setComponent(axis, end.getComponent(axis) + margin);
+        }
+        fraction = Math.min(fraction, r.physics.clearance(start, end) / length);
+      }
+      if (fraction < 1) {
+        const joint = h.joints.hips;
+        const offset = head
+          .sub(centre)
+          .multiplyScalar(fraction - 1)
+          .applyQuaternion(
+            joint.parent!.getWorldQuaternion(new T.Quaternion()).invert(),
+          );
+        joint.position.add(offset);
+      }
+    }
     this.sky(g, t, h.joints, world.settings.reduced || preview);
 
     this.city.update(t, p);
