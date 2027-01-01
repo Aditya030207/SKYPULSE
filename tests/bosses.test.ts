@@ -1,3 +1,5 @@
+import { courts, keepers, stage, signature, tempest } from "../src/game/bosses";
+import { volley } from "../src/game/combat";
 import { it, expect, onTestFinished } from "vitest";
 import { Combat, waveRadius, waveETA, intent } from "../src/game/combat";
 import { keys, Runner, deck, dt, V } from "../src/game/movement";
@@ -239,4 +241,104 @@ it("brakes a locked sidestep on a narrow deck and preserves the full air dash", 
     expect(r.p.x).toBeGreaterThan(4);
     expect(r.p.x).toBeLessThan(6.9);
   }
+});
+
+it("gives all fourteen Guardians distinct lanes and committed phases", () => {
+  const { guard, r } = plaza();
+  const patterns = new Set();
+  for (const style of [...courts, ...keepers]) {
+    guard.style = style;
+    guard.hp = guard.max;
+    expect(stage(guard)).toBe(1);
+    guard.hp = guard.max / 2;
+    expect(stage(guard)).toBe(2);
+    const marks = signature(guard, r.p);
+    patterns.add(JSON.stringify(marks.map((z) => [z.p.toArray(), z.t])));
+    guard.hp = guard.max / 5;
+    expect(stage(guard)).toBe(3);
+    expect(signature(guard, r.p)[0].damage).toBeGreaterThan(marks[0].damage);
+  }
+  expect(patterns.size).toBe(14);
+});
+
+it("commits the lane before a dodge and clears pending hazards when a Guardian falls", () => {
+  const { f, r, guard, tick } = plaza();
+  guard.style = courts[4];
+  f.hit(guard, 225);
+  expect(f.zones.length).toBe(5);
+  const mark = f.zones[0].p.clone();
+  r.p.x += 8;
+  tick(3);
+  expect(f.zones[0].p.equals(mark)).toBe(true);
+  f.hit(guard, 999);
+  tick();
+  expect(f.zones.length).toBe(0);
+});
+it("drains Pulse only if an eclipse actually connects", () => {
+  for (const immune of [true, false]) {
+    const { f, r, guard, tick } = plaza();
+    guard.style = courts[1];
+    guard.hp = 100;
+    guard.cool = 10;
+    r.immune = immune ? 5 : 0;
+    const energy = r.energy;
+    f.special(guard);
+    tick(284);
+    expect(r.energy < energy).toBe(!immune);
+    expect(r.hp < 100).toBe(!immune);
+  }
+});
+it("fires the predicted five lanes and no more in the final storm", () => {
+  const { guard, f } = plaza();
+  guard.kind = "Core";
+  guard.style = tempest;
+  expect(volley(guard)).toHaveLength(3);
+  guard.hp = guard.max * 0.32;
+  guard.phase = "alert";
+  guard.attack = "volley";
+  guard.clock = dt / 2;
+  guard.mark.copy(f.r.chest);
+  f.ai(guard);
+  expect(f.bolts).toHaveLength(5);
+  expect(f.bolts.map((b) => Math.atan2(b.v.x, b.v.z))).toEqual(
+    volley(guard).map((v) => expect.closeTo(v, 5)),
+  );
+});
+it("gives winged armor lateral recoil and antlered armor a delayed second slam", () => {
+  for (const i of [0, 3]) {
+    const { guard, f, r } = plaza();
+    guard.style = courts[i];
+    guard.hp = 100;
+    guard.phase = "alert";
+    guard.clock = dt / 2;
+    guard.attack = i ? "slam" : "shot";
+    guard.mark.copy(r.chest);
+    f.ai(guard);
+    if (!i) expect(Math.abs(guard.vel.x)).toBeGreaterThan(0);
+    else {
+      expect(f.zones).toHaveLength(2);
+      expect(f.zones[1].t).toBeGreaterThan(0.85);
+    }
+  }
+});
+
+it("reserves Storm Eye for the final core and allows escape from its center", () => {
+  const { guard, r, f, tick } = plaza();
+  guard.kind = "Core";
+  guard.style = tempest;
+  guard.phase = "alert";
+  guard.attack = "blast";
+  guard.mark.copy(r.p);
+  f.ai(guard);
+  expect(f.zones).toHaveLength(1);
+  expect(f.zones[0].owner).toBeUndefined();
+  f.clearAttacks();
+  guard.cool = 10;
+  f.hit(guard, guard.max * 0.7, true);
+  expect(f.zones).toHaveLength(5);
+  const center = f.zones.find((z) => z.p.equals(r.p));
+  expect(center?.t).toBe(Math.min(...f.zones.map((z) => z.t)));
+  r.p.add(new V(6, 0, 6));
+  tick(270);
+  expect(r.hp).toBe(100);
 });

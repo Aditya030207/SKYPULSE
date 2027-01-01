@@ -23,6 +23,7 @@ const scenes = [
   ["dodge", 4, 6, 13, 180],
   ["siphon", 0, 2, 0, 264],
   ["core", 0, 4, 0, 264],
+  ["storm", 0, 4, 0, 600],
 ];
 let frameNumber = 0;
 await inScene(async (page, snap) => {
@@ -67,12 +68,19 @@ await inScene(async (page, snap) => {
       async ({ name, ward, index, range }) => {
         const probe = window.probe,
           { g, k, view, world } = probe;
-        Object.assign(probe, { name, index, peak: 0, tick: 0, contacts: 0 });
+        Object.assign(probe, {
+          name,
+          index,
+          peak: 0,
+          stormTick: 0,
+          tick: 0,
+          contacts: 0,
+        });
         k.down.clear();
         k.hit.clear();
         k.yaw = 0;
         k.pitch = -0.076;
-        if (name === "core" || name === "siphon") {
+        if (["core", "siphon", "storm"].includes(name)) {
           const { Game } = await import("/src/game/game.ts");
           const { blank } = await import("/src/game/progress.ts");
           probe.game?.r.physics.dispose();
@@ -85,7 +93,7 @@ await inScene(async (page, snap) => {
               "m0",
               "m1",
               "pursuit",
-              ...(name === "core" ? ["m2", "m3"] : []),
+              ...(name !== "siphon" ? ["m2", "m3"] : []),
             ],
           }));
           world.load(game);
@@ -145,8 +153,25 @@ await inScene(async (page, snap) => {
             if (name === "counter" && t === 88) k.down.add("blade");
             if (["core", "siphon", "viper", "drone"].includes(name) && t === 83)
               k.down.add("shoot");
+            if (name === "storm") {
+              if (t === 83) k.down.add("shoot");
+              if (m.hp <= m.max * probe.cfg.bosses.coreLimit) {
+                k.down.clear();
+                if (!probe.stormTick) probe.stormTick = t;
+                if (t === probe.stormTick + 80) {
+                  k.hit.add("dodge");
+                  k.down.add("right");
+                  k.down.add("forward");
+                }
+              }
+            }
             const hp = sim.r.hp;
             sim.tick(k, false);
+            if (name === "storm")
+              probe.marks = Math.max(
+                probe.marks || 0,
+                sim.fight.zones.filter((z) => z.owner === m).length,
+              );
             if (sim.r.hp < hp) {
               if (
                 !sim.fight.hurt ||
@@ -173,6 +198,7 @@ await inScene(async (page, snap) => {
             hits: m.hits,
             hp: m.hp,
             max: m.max,
+            marks: probe.marks,
             contacts: probe.contacts,
             runner: sim.r.hp,
             brace: probe.peak,
@@ -191,11 +217,15 @@ await inScene(async (page, snap) => {
           dir + "/" + String(frameNumber++).padStart(5, "0") + ".jpg",
           Buffer.from(image, "base64"),
         );
-      if ([20, 64, 80, 88, 100, 132, 188, 204, 240, 292].includes(tick))
+      if (
+        (name === "storm" && [320, 360, 400, 440, 480, 520].includes(tick)) ||
+        [20, 64, 80, 88, 100, 132, 188, 204, 240, 292].includes(tick)
+      )
         await snap(name + "-" + tick);
       summary = state;
     }
     console.log(name, summary);
+    if (name === "storm") assert.equal(summary.marks, 5);
     if (name === "finish") assert.equal(summary.hp, 0);
     else if (name === "plaza") assert.ok(summary.brace > 0.6);
     else if (name !== "walk") assert.ok(summary.hits > 0);

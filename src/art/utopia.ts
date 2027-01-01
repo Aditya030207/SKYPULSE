@@ -1,3 +1,4 @@
+import { regalia } from "./regalia";
 import * as T from "three";
 import { model } from "./model";
 import { V, clamp } from "../game/movement";
@@ -92,6 +93,7 @@ export async function atlas() {
       }
       obj.add(pack.mesh());
     }
+    const crest = m.kind === "Guardian" ? regalia(obj) : undefined;
     const torso = new T.Group();
     const cut = heavy ? slashTrail() : undefined;
     if (cut) {
@@ -160,6 +162,7 @@ export async function atlas() {
       last = t;
       const a = attackPose(m),
         { wind, reach, kick, dive, down, slump: stagger } = a;
+      crest?.(m, t, wind, down, reduced);
       const alert = m.phase === "alert",
         rushing = m.phase === "charge";
 

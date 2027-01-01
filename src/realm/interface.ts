@@ -1,3 +1,4 @@
+import { bossTitle } from "../game/bosses";
 import { favor } from "./favors";
 import { REALISM_CONFIG as cfg } from "../realism";
 import { chapterTitle, questLabel } from "./story";
@@ -281,8 +282,10 @@ function combatHud(view: RealmView, yaw: number) {
       ? evade(m)
       : open
         ? "Counter +" + recoveryBonus(p) + "%"
-        : "LV " + m.level;
-    html += `<div class="hostile ${alert ? "preparing" : open ? "exposed" : ""}" style="left:${50 + q.x * 50}%;top:${50 - q.y * 50}%">${m === f.focus ? "◆ " : ""}${m.species ?? m.kind} <b>${title}</b><div><i style="width:${(100 * m.hp) / m.max}%"></i></div>${alert ? '<em style="width:' + 100 * (1 - m.clock / m.warning) + '%"></em>' : ""}</div>`;
+        : m.specialTime && m.style
+          ? m.style.skill + " · Move"
+          : "LV " + m.level;
+    html += `<div class="hostile ${alert ? "preparing" : open ? "exposed" : ""}" style="left:${50 + q.x * 50}%;top:${50 - q.y * 50}%">${m === f.focus ? "◆ " : ""}${bossTitle(m)} <b>${title}</b><div><i style="width:${(100 * m.hp) / m.max}%"></i></div>${alert ? '<em style="width:' + 100 * (1 - m.clock / m.warning) + '%"></em>' : ""}</div>`;
   }
   const hp = health(p);
   return (

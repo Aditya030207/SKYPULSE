@@ -1,6 +1,6 @@
 import { REALISM_CONFIG } from "../realism";
 import * as T from "three";
-import { blastRadius, spreadAngles } from "../game/combat";
+import { blastRadius, volley } from "../game/combat";
 import type { Enemy } from "../game/levels";
 import { V } from "../game/movement";
 
@@ -19,7 +19,7 @@ export function warning() {
     depthWrite: false,
   });
   const beam = new T.CylinderGeometry(0.029, 0.021, 1, 5);
-  const paths = spreadAngles.map(() => new T.Mesh(beam, mat));
+  const paths = REALISM_CONFIG.bosses.barrage.map(() => new T.Mesh(beam, mat));
   const ring = new T.Mesh(new T.RingGeometry(0.96, 1, 64), mat);
   const arc = new T.Mesh(new T.RingGeometry(0.92, 1, 48, 1, 0, Math.PI), mat);
   root.add(...paths, ring, arc);
@@ -46,10 +46,11 @@ export function warning() {
         ring.position.y += 0.11;
         ring.scale.setScalar(m.attack === "slam" ? 2.1 : blastRadius(m));
       }
+      const angles = m.attack === "volley" ? volley(m) : [0];
       for (const [i, line] of paths.entries()) {
-        line.visible = !sweep && !blast && (m.attack === "volley" || i === 1);
+        line.visible = !sweep && !blast && i < angles.length;
         if (!line.visible) continue;
-        ray.copy(dir).applyAxisAngle(axis, spreadAngles[i]);
+        ray.copy(dir).applyAxisAngle(axis, angles[i]);
         line.position.copy(m.p).addScaledVector(ray, 0.5);
         const width = m.attack === "dive" ? 2.24 : 1;
         line.scale.set(width, ray.length(), width);

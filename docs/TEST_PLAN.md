@@ -104,3 +104,7 @@ The second part of `node scripts/motion-check.mjs` drives each hero from High Au
 Run `node scripts/actors.mjs` for staged encounters using the game clock in headless Chrome. Each accepted hit must have a contact point near the runner. The Guardian sweep, stag, hound and unopposed drone each hit once. Jumping across the slam and dashing out of a dive must produce no hit. The isolated Leviathan scenes start without checkpoint immunity to expose the first projectile. The campaign retains its normal spawn protection.
 
 `tests/actors.test.ts` checks the committed half-disc from either side of its boundary, a shot grazing the runner between ticks, immunity, a near miss and loss of attack energy on a lethal interruption. Recoil timings, sweep dimensions and contact effects are under `REALISM_CONFIG.actors`.
+
+## Boss phase coverage
+
+Run `node scripts/boss-run.mjs` for the nine city courts. The script stages an encounter ten metres from each Guardian and uses shooting, a backward dodge and forward movement through both armor thresholds and defeat. Set CHECKDIR for stills and RECORD=1 for a 30 fps image sequence. WARDS accepts comma-separated district indices. The script uses a separate headless browser. Run the campaign suite for the five mission Guardians and Storm Leviathan. See [the field guide](BOSSES.md) for attack tells.

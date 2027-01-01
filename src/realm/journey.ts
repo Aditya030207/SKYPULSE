@@ -1,3 +1,4 @@
+import { courts } from "../game/bosses";
 import { Game } from "../game/game";
 import { Current, skyways, insideRoute } from "./skyways";
 import { favor, takeFavor, deliverFavor } from "./favors";
@@ -156,6 +157,7 @@ export class Journey {
     foes.push(
       new Enemy("m" + (d.id * 10 + 5), "Guardian", d.ground, 0, 1.9, 14),
     );
+    foes[5].style = courts[d.id];
     const city = customs[d.id];
     for (let i = 0; i < city.count; i++) {
       const e = new Enemy(
@@ -362,6 +364,7 @@ export class Journey {
       enemy.steering.setScalar(0);
       enemy.vel.setScalar(0);
       enemy.phase = "idle";
+      enemy.specialTime = 0;
       enemy.clock = enemy.falling = enemy.stagger = 0;
       enemy.impactAge = enemy.released = Infinity;
       enemy.impact.setScalar(0);

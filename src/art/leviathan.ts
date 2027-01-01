@@ -1,3 +1,4 @@
+import { stormCrown } from "./regalia";
 import * as T from "three";
 import { Kit, navy, gold, ivory, iron, red, TAU, glow, cyan } from "./mesh";
 import { V } from "../game/movement";
@@ -47,6 +48,7 @@ export function leviathan(game: Game) {
     energy: T.Object3D;
     flash: T.Sprite;
   }> = [];
+  const crown = stormCrown(face);
   const ports = game.map.mobs.filter((m) => m.kind === "Siphon");
   const core = game.map.mobs.find((m) => m.kind === "Core")!;
   k.rock(navy, 0, 0, 0, 5.2, 3.4, 4.4, 1);
@@ -220,6 +222,7 @@ export function leviathan(game: Game) {
       const open = phase < 2 ? 0 : 1 - game.opening;
       const reveal = smooth(open, 0.04, 0.99);
       const pulse = phase === 3 ? 1 - smooth(age, 0, 0.97) : 0;
+      crown(t, open, core);
       const a = attackPose(core);
       const elapsed = Math.max(0, Math.min(B.reset, t - last));
       last = t;

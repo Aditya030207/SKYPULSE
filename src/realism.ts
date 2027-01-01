@@ -1,6 +1,28 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  bosses: {
+    sideThrust: 16,
+    echoDelay: 1.03,
+    drain: 12,
+    barrage: [-0.42, -0.21, 0, 0.21, 0.42],
+    armor: 0.55,
+    lastStand: 0.25,
+    coreLimit: 0.38,
+    spacing: 4.8,
+    radius: 2.45,
+    fuse: 1.18,
+    beat: 0.26,
+    damage: 13,
+    highDamage: 17,
+    tempo: 0.81,
+    finalTempo: 0.69,
+    displayTime: 1.5,
+    reach: 26,
+    flare: 0.47,
+    spin: 0.38,
+    zonePool: 16,
+  },
   streaming: { timeoutMs: 8000, retries: 2, parallelPerModel: 2 },
   skyways: {
     enterDetail: 85,

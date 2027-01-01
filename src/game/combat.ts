@@ -1,3 +1,4 @@
+import { stage, signature } from "./bosses";
 import { REALISM_CONFIG } from "../realism";
 import {
   type Profile,
@@ -13,6 +14,21 @@ import { type Save, abilities, costs } from "./progress";
 // Pick an attack at wind-up. Its warning, visuals and eventual hit all
 // describe the same move, including when the player dodges during the cue.
 export function intent(m: Enemy, dist: number): Attack {
+  if (m.style) {
+    const phase = stage(m);
+    if (m.kind === "Guardian" && dist < 9 && phase > 1 && m.hits % 2 === 1)
+      return "slam";
+    if (
+      m.kind === "Guardian" &&
+      dist < 4.5 &&
+      (phase === 1 || m.hits % 3 !== 2)
+    )
+      return "sweep";
+    if (m.kind === "Core" && phase === 2)
+      return m.hits % 2 ? "blast" : "volley";
+    const cycle = m.style.cycle;
+    return cycle[(m.hits + phase - 1) % cycle.length];
+  }
   if (m.enraged && dist < 9 && m.hits % 2 === 1) return "slam";
   if (m.kind === "Ravager") return "dive";
   if ((m.kind === "Guardian" || m.kind === "Sentinel") && dist < 4.5)
@@ -48,9 +64,18 @@ export function waveETA(z: Zone, p: V) {
   if (!z.wave || z.struck || d > z.r) return Infinity;
   return z.t + Math.max(0, d - 0.61) / waveSpeed;
 }
+function awakened(m: Enemy) {
+  return m.kind === "Core" ? stage(m) === 3 : m.enraged;
+}
 export function evade(m: Enemy) {
   return (
-    warningLabel[m.attack] +
+    (m.attack === "slam" && m.style?.crest === 3
+      ? "Twin slam"
+      : m.attack === "blast" && m.style && awakened(m)
+        ? m.style.skill
+        : m.attack === "volley" && volley(m).length > 3
+          ? "Barrage"
+          : warningLabel[m.attack]) +
     (m.attack === "slam"
       ? m.clock > 0.35
         ? " · Brace"
@@ -61,6 +86,13 @@ export function evade(m: Enemy) {
   );
 }
 export const spreadAngles = [-0.21, 0, 0.21];
+export function volley(m: Enemy) {
+  return m.style &&
+    stage(m) > 1 &&
+    (m.style.crest === 2 || (m.kind === "Core" && stage(m) === 3))
+    ? REALISM_CONFIG.bosses.barrage
+    : spreadAngles;
+}
 export function blastRadius(m: Enemy) {
   return m.kind === "Core" ? 5 : m.species === "Shard drake" ? 4.7 : 3.8;
 }
@@ -76,6 +108,8 @@ export interface Bolt {
   bad: boolean;
 }
 export interface Zone {
+  owner?: Enemy;
+  duration?: number;
   wave?: boolean;
   struck?: boolean;
   p: V;
@@ -243,18 +277,20 @@ export class Combat {
   }
   hit(m: Enemy, n: number, force = false, incoming?: V) {
     if (m.hp <= 0 || !m.active || m.shield) return;
+    const previous = stage(m);
     const plated = m.kind === "Guardian" && !m.enraged;
     const { r } = this;
     if (
       !force &&
       ((m.kind === "Sentinel" && m.phase === "ready") ||
-        (m.kind === "Guardian" && m.hp > m.max * 0.55))
+        (m.kind === "Guardian" && !m.enraged))
     )
       n *= 0.55;
     if ((m.kind === "Core" || m.kind === "Siphon") && !force)
       n *= r.speed >= 7 || !r.ground ? 1.3 : 0.52;
     if (m.phase === "recover") n *= 1 + recoveryBonus(this.profile) / 100;
     m.hp = Math.max(0, m.hp - Math.round(n * (r.over ? 1.65 : 1)));
+    if (m.style && m.hp > 0 && stage(m) > previous) this.special(m);
     // Keep the actual incoming trajectory when the shooter has already
     // moved. This impulse only feeds articulation, never the hit volume.
     const cfg = REALISM_CONFIG.actors.impact;
@@ -303,6 +339,23 @@ export class Combat {
       r.gain(13);
       r.hp = Math.min(health(this.profile), r.hp + 12);
     }
+  }
+  special(m: Enemy, mark = this.r.p) {
+    const B = REALISM_CONFIG.bosses;
+    const r = this.r;
+    if (
+      !m.style ||
+      m.p.distanceTo(r.chest) > B.reach ||
+      this.zones.some((z) => z.owner === m && !z.wave)
+    )
+      return;
+    // Project onto the arena, never stick a delayed hazard to a jumping player.
+    const target = mark.clone().setY(m.base.p.y);
+    const marks = signature(m, target);
+    if (this.zones.length + marks.length > B.zonePool) return;
+    this.zones.push(...marks);
+    m.specialTime = B.displayTime;
+    r.fx("warn", target);
   }
   damage(n: number, source: V) {
     const r = this.r;
@@ -367,6 +420,7 @@ export class Combat {
     if (this.sparks.length)
       this.sparks = this.sparks.filter((s) => s.age < arsenal.sparkTime);
     for (const m of this.map.mobs) {
+      m.specialTime = Math.max(0, m.specialTime - dt);
       m.impactAge += dt;
       if (
         m.interrupted &&
@@ -593,6 +647,10 @@ export class Combat {
     for (const z of this.impacts) z.t -= dt;
     this.impacts = this.impacts.filter((z) => z.t > -0.32);
     for (const z of this.zones) {
+      if (z.owner && (!z.owner.hp || !z.owner.active)) {
+        z.t = 0;
+        continue;
+      }
       z.t -= dt;
       if (z.t > 0 || z.struck) continue;
       if (z.wave) {
@@ -609,8 +667,16 @@ export class Combat {
       if (
         r.physics.clearance(source, r.chest) >=
         source.distanceTo(r.chest) - 0.01
-      )
+      ) {
+        const oldHp = r.hp;
         this.damage(z.damage, z.p);
+        if (
+          r.hp < oldHp &&
+          z.owner?.style?.crest === 1 &&
+          z.owner.kind === "Guardian"
+        )
+          r.energy = Math.max(0, r.energy - REALISM_CONFIG.bosses.drain);
+      }
     }
     this.zones = this.zones.filter((z) =>
       z.wave ? waveRadius(z) < z.r : z.t > 0,
@@ -720,7 +786,11 @@ export class Combat {
       m.released = 0;
       m.cool =
         delay *
-        (m.enraged ? 0.85 : 1) *
+        (m.style && stage(m) === 3
+          ? REALISM_CONFIG.bosses.finalTempo
+          : m.enraged
+            ? REALISM_CONFIG.bosses.tempo
+            : 1) *
         (m.species === "Cinder hound"
           ? 0.75
           : m.species === "Lotus wisp"
@@ -734,6 +804,10 @@ export class Combat {
         m.clock = Math.min(1.04, (m.p.distanceTo(m.mark) + 3) / 34);
       } else if (m.attack === "slam") {
         this.wave(m.mark, damage, 11);
+        if (m.style?.crest === 3) {
+          this.wave(m.mark, damage, 11, REALISM_CONFIG.bosses.echoDelay);
+          this.zones[this.zones.length - 1].owner = m;
+        }
       } else if (m.attack === "sweep") {
         const forward = m.mark.clone().sub(m.p).setY(0).normalize();
         if (
@@ -743,10 +817,17 @@ export class Combat {
         )
           this.damage(damage, m.p);
         r.fx("slash", m.p);
-      } else if (m.attack === "blast")
-        this.zone(m.mark, damage, blastRadius(m));
-      else {
-        for (const a of m.attack === "volley" ? spreadAngles : [0])
+      } else if (m.attack === "blast") {
+        if (
+          m.style &&
+          awakened(m) &&
+          !this.zones.some((z) => z.owner === m && !z.wave) &&
+          m.p.distanceTo(r.chest) <= REALISM_CONFIG.bosses.reach
+        )
+          this.special(m, m.mark);
+        else this.zone(m.mark, damage, blastRadius(m));
+      } else {
+        for (const a of m.attack === "volley" ? volley(m) : [0])
           this.fire(
             m.p,
             m.mark
@@ -756,6 +837,16 @@ export class Combat {
             damage,
             true,
           );
+      }
+      if (
+        m.style?.crest === 0 &&
+        m.enraged &&
+        m.attack !== "slam" &&
+        m.attack !== "sweep"
+      ) {
+        m.vel
+          .set(-dir.z, 0, dir.x)
+          .setLength(REALISM_CONFIG.bosses.sideThrust * (m.hits % 2 ? 1 : -1));
       }
       return;
     }

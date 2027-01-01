@@ -1,3 +1,4 @@
+import { bossTitle, stage } from "../game/bosses";
 import { health, weapons } from "../realm/loadout";
 import { evade, waveETA, type Combat } from "../game/combat";
 import { icon } from "./icons";
@@ -147,9 +148,11 @@ export function hud(
         m.p.clone().add(new V(0, m.radius + 1, 0)),
         (m.phase === "alert"
           ? '<b class="evade">' + evade(m).toUpperCase() + "</b>"
-          : aimed
-            ? '<b class="lockName">' + m.kind + "</b>"
-            : "") +
+          : m.specialTime && m.style
+            ? '<b class="evade">' + m.style.skill + " · MOVE</b>"
+            : aimed || m.style
+              ? '<b class="lockName">' + bossTitle(m) + "</b>"
+              : "") +
           '<div style="width:4rem;font-size:.62rem;color:#ff6347">' +
           rail(m.hp / m.max) +
           "</div>",
@@ -236,7 +239,13 @@ export function hud(
     );
     html +=
       '<div class="boss">Storm Leviathan &nbsp; / &nbsp; ' +
-      (g.phase === 1 ? "Siphons" : g.opening ? "Opening" : "Exposed core") +
+      (g.phase === 1
+        ? "Siphons"
+        : g.opening
+          ? "Opening"
+          : list[0] && stage(list[0]) === 3
+            ? "III · Storm Eye"
+            : "II · Exposed core") +
       '<div class="turbines">' +
       (g.opening
         ? rail(1 - g.opening)

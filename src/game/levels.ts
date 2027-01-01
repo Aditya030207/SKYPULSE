@@ -1,3 +1,5 @@
+import { keepers, tempest, type BossStyle } from "./bosses";
+import { REALISM_CONFIG } from "../realism";
 import type { Route } from "./routes";
 import { Box3 } from "three";
 import { deck, V, type Deck } from "./movement";
@@ -14,6 +16,8 @@ export const types = {
 export type Kind = keyof typeof types;
 export type Attack = "shot" | "volley" | "dive" | "blast" | "sweep" | "slam";
 export class Enemy {
+  style?: BossStyle;
+  specialTime = 0;
   level = 1;
   attack: Attack = "shot";
   warning = 0;
@@ -26,7 +30,10 @@ export class Enemy {
   bladeAt = -Infinity;
   shield = 0;
   get enraged() {
-    return this.kind === "Guardian" && this.hp <= this.max * 0.55;
+    return (
+      this.kind === "Guardian" &&
+      this.hp <= this.max * REALISM_CONFIG.bosses.armor
+    );
   }
   species?: string;
   hp: number;
@@ -194,6 +201,11 @@ export class MapData {
       this.mobs[3].hits = 1;
       this.enemy(4, "Core", 0, 5, -9);
       this.current.push(new V(-2, 3, -59), new V(4, 8, -95), new V(3, 6, -138));
+    }
+    for (const m of this.mobs) {
+      if (m.kind === "Guardian")
+        m.style = keepers[route?.slot ? region + 1 : 0];
+      if (m.kind === "Core") m.style = tempest;
     }
     for (let i = 1; i < this.decks.length; i++) {
       const b = this.decks[i],

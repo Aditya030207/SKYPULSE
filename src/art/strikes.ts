@@ -59,7 +59,7 @@ export function slashTrail() {
 // and a contracting fuse. A shockwave's leading edge is the actual hit test.
 export function strikes(fight: Combat) {
   const root = new T.Group();
-  const pool = Array.from({ length: 8 }, () => {
+  const pool = Array.from({ length: REALISM_CONFIG.bosses.zonePool }, () => {
     const group = new T.Group(),
       rim = circle(0.956, 0xff4923),
       fuse = circle(0.966, 0xffce72),
@@ -135,7 +135,8 @@ export function strikes(fight: Combat) {
       fuse.scale.setScalar(
         z.wave
           ? radius * 0.98
-          : radius * (blast ? 1 - decay : Math.max(0.08, z.t / 1.45)),
+          : radius *
+              (blast ? 1 - decay : Math.max(0.08, z.t / (z.duration ?? 1.45))),
       );
       fuse.material.opacity = 0.98 * decay;
       fuse.position.y = z.wave ? 0.32 : 0.04;
