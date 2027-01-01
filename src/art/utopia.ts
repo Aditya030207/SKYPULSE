@@ -1,4 +1,4 @@
-import { regalia } from "./regalia";
+import { guardian } from "./guardian";
 import * as T from "three";
 import { model } from "./model";
 import { V, clamp } from "../game/movement";
@@ -38,8 +38,9 @@ export async function atlas() {
     return root;
   }
   function enemy(m: Enemy) {
+    if (m.kind === "Guardian") return guardian(m);
     const { travel: B, impact: I, strike: S } = REALISM_CONFIG.actors;
-    const heavy = m.kind === "Guardian" || m.kind === "Sentinel",
+    const heavy = m.kind === "Sentinel",
       drone = m.kind === "Drone";
     const model =
       heavy || drone ? prefab(heavy ? "Bulwark" : "Kestrel", 0.32) : undefined;
@@ -77,23 +78,6 @@ export async function atlas() {
         wing: obj.getObjectByName("Foil" + side),
       };
     });
-    if (m.kind === "Guardian") {
-      const pack = new Kit();
-      for (const s of [-1, 1]) {
-        pack.cyl(navy, 0.64 * s, 0.51, -0.62, 0.24, 1.51);
-        pack.cyl(gold, 0.64 * s, 1.18, -0.62, 0.26, 0.12);
-        pack.box(ivory, 1.05 * s, 0.73, -0.38, 0.64, 0.16, 1.28, -0.23 * s);
-        pack.beam(
-          gold,
-          new V(s * 0.63, 0.88, -0.36),
-          new V(s * 1.1, 1.53, -0.61),
-          0.2,
-          0.01,
-        );
-      }
-      obj.add(pack.mesh());
-    }
-    const crest = m.kind === "Guardian" ? regalia(obj) : undefined;
     const torso = new T.Group();
     const cut = heavy ? slashTrail() : undefined;
     if (cut) {
@@ -162,7 +146,7 @@ export async function atlas() {
       last = t;
       const a = attackPose(m),
         { wind, reach, kick, dive, down, slump: stagger } = a;
-      crest?.(m, t, wind, down, reduced);
+
       const alert = m.phase === "alert",
         rushing = m.phase === "charge";
 

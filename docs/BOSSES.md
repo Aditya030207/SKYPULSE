@@ -36,3 +36,27 @@ The Roman numeral beside a Guardian tracks its phase. Breaking armor at 55% heal
 ## Storm Leviathan
 
 Break both Siphons, jump the wave as the armor opens and fire into the exposed core. At 38% core health the crown expands. Storm Eye starts at the center and spreads out along two axes. Step diagonally and watch for five projectile paths.
+
+## Body and weapon silhouettes
+
+The armor families above describe the combat rules. Each Guardian now has a separate body and weapon rig, so use the following silhouettes to identify them.
+
+| Opponent | Body | Weapon movement |
+| --- | --- | --- |
+| Tidewatch | Manta | Folds its fins and thrusts two retracting harpoons. |
+| Orrery | Floating astrolabe | Three intersecting rings contract and fling spiked counterweights outward. |
+| Gearlord | Six-legged crawler | Elevates twin mortars and spins toothed saws. |
+| Briar King | Mechanical stag | Bows its neck and rakes the ground with branching antlers. |
+| Sun Regent | Suspended sun effigy | Fans six chakrams out from its shoulders. |
+| Silkblade | Mantis | Folds two serrated scythes at the elbows. |
+| Onyx Spire | Levitating crystal | Sends seven orbiting shards outward. |
+| Furnace | Walking boiler | Alternates piston punches and strikes with both fists. |
+| Pearl Empress | Jellyfish | Contracts its bell and lashes with jointed stingers. |
+| Aegis | Low quadruped | Brings its two shield faces together and rams forward. |
+| Orchard Knight | Centaur | Lowers a long leaf-tipped lance. |
+| Iron Admiral | Flying gunship | Turns two triple cannon batteries inward and recoils. |
+| Tempest | Coiled sky serpent | Twists paired lightning forks around the target. |
+| Dawn Marshal | Caped lancer | Winds up a two-edged polearm for a descending strike. |
+| Storm Leviathan | Winged sea serpent | Extends twin rails from the split lower jaw as the core opens. |
+
+The glowing core and amber warning arcs are the combat references. Ornamental parts and extended weapons do not enlarge the damage volumes.

@@ -38,6 +38,19 @@
       "scripts/actors.mjs"
     ]
   },
+  "bossModels": {
+    "source": [
+      "src/art/guardian.ts",
+      "src/art/leviathan.ts",
+      "src/art/regalia.ts"
+    ],
+    "provenance": "Original procedural Three.js geometry and articulated animation. No external downloads or asset fees.",
+    "coverage": [
+      "scripts/guardian-check.mjs",
+      "scripts/boss-run.mjs",
+      "scripts/actors.mjs"
+    ]
+  },
   "sceneryAndMachines": {
     "source": "assets-source/utopia.py",
     "editable": "assets-source/utopia.blend",
@@ -547,7 +560,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13010,
+      "bytesInSharedFile": 13102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -562,7 +575,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13010,
+      "bytesInSharedFile": 13102,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -603,11 +616,11 @@
     },
     {
       "id": "enemies/guardian",
-      "path": "src/art/utopia.ts",
+      "path": "src/art/guardian.ts",
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 13010,
+      "bytesInSharedFile": 29624,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -622,7 +635,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 11325,
+      "bytesInSharedFile": 13803,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -637,7 +650,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 11325,
+      "bytesInSharedFile": 13803,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -652,7 +665,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 11325,
+      "bytesInSharedFile": 13803,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1558,7 +1571,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 8219,
+      "bytesInSharedFile": 8518,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1570,7 +1583,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 8219,
+      "bytesInSharedFile": 8518,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1594,7 +1607,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 8219,
+      "bytesInSharedFile": 8518,
       "status": "integrated",
       "dependencies": [],
       "verified": false,
@@ -1780,7 +1793,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 3252,
+      "bytesInSharedFile": 5063,
       "status": "integrated",
       "dependencies": [
         "three",
@@ -1816,7 +1829,7 @@
       "format": "ts",
       "source": "Original project code",
       "rights": "Project original",
-      "bytesInSharedFile": 11325,
+      "bytesInSharedFile": 13803,
       "status": "shared or simplified",
       "dependencies": [
         "three",

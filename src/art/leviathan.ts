@@ -48,6 +48,51 @@ export function leviathan(game: Game) {
     energy: T.Object3D;
     flash: T.Sprite;
   }> = [];
+  // A split lower jaw carries the storm rails. They frame the weak point,
+  // so the core remains targetable even with both mandibles extended.
+  const rails = [-1, 1].map((s) => {
+    const pivot = new T.Group(),
+      slide = new T.Group(),
+      bone = new Kit(),
+      rail = new Kit(),
+      arc = new Kit();
+    pivot.position.set(s * 2.66, -1.36, 2.52);
+    const a = new V(),
+      elbow = new V(s * 1.73, -1.45, 1.3),
+      tip = new V(s * 0.98, -1.66, 4.08);
+    bone.beam(navy, a, elbow, 0.89, 0.81);
+    bone.beam(ivory, elbow, tip, 0.71, 0.26);
+    bone.rock(iron, elbow.x, elbow.y, elbow.z, 0.9, 0.93, 0.95, 1);
+    bone.ring(gold, elbow.x, elbow.y, elbow.z + 0.74, 0.51, 0.09);
+    for (let j = 0; j < 5; j++) {
+      const p = elbow.clone().lerp(tip, j / 5);
+      bone.beam(
+        gold,
+        p,
+        p.clone().add(new V(-s * 0.48, 1.43 - j * 0.14, 0.44)),
+        0.26,
+        0.02,
+      );
+    }
+    for (const side of [-1, 1]) {
+      const p = new V(side * 0.32, 0, 0);
+      rail.beam(iron, p, p.clone().setZ(2.63), 0.23, 0.46);
+      arc.beam(
+        cyan,
+        p.clone().setY(0.13),
+        p.clone().setY(0.13).setZ(2.62),
+        0.068,
+      );
+    }
+    for (let j = 0; j < 3; j++) rail.ring(gold, 0, 0, j * 0.41, 0.52, 0.072);
+    const spark = glow(cyan, 1);
+    spark.position.z = 2.59;
+    slide.add(rail.mesh(), arc.mesh(false), spark);
+    slide.position.copy(tip);
+    pivot.add(bone.mesh(), slide);
+    face.add(pivot);
+    return { slide, pivot, spark };
+  });
   const crown = stormCrown(face);
   const ports = game.map.mobs.filter((m) => m.kind === "Siphon");
   const core = game.map.mobs.find((m) => m.kind === "Core")!;
@@ -273,6 +318,19 @@ export function leviathan(game: Game) {
           rotor = turbines[i],
           spin = i ? right : left;
         const power = phase === 2 ? a.charge : spin.charge;
+        const { slide, pivot, spark } = rails[i];
+        const drive = phase === 2 ? a : spin;
+        pivot.rotation.x = S.jawSnap * (fold + drive.kick - drive.wind * 0.5);
+        pivot.rotation.y =
+          sign *
+          (0.44 * (1 - open) + S.jawSnap * drive.wind - I.twist * drive.echo);
+        slide.position.z =
+          2.1 + open * 1.54 + drive.charge - S.portRetreat * drive.kick;
+        slide.rotation.y = -sign * 0.25;
+        spark.scale.setScalar(
+          (drive.charge * 1.8 + drive.snap * 4.5 + drive.trail * 1.4) *
+            (1 - fold),
+        );
         rotor.energy.visible = !!port.hp;
         // Integrate spin instead of multiplying world time by charge.
         // When a port breaks, let its rotor coast down from the last angle.

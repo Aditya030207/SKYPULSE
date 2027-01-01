@@ -2,6 +2,18 @@
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
   bosses: {
+    bodies: {
+      rate: 1.34,
+      metal: 0.39,
+      rough: 0.38,
+      hover: 0.13,
+      flash: 1.18,
+      spin: 0.48,
+      sweep: 1.12,
+      hitGlow: 0.11,
+      twist: 0.14,
+      chargeGlow: 0.085,
+    },
     sideThrust: 16,
     echoDelay: 1.03,
     drain: 12,

@@ -37,7 +37,7 @@ const known = {
   "wild/waterfall": "src/art/world.ts",
   "industrial/lift": "src/art/port.ts",
   "enemies/drone": "src/art/utopia.ts",
-  "enemies/guardian": "src/art/utopia.ts",
+  "enemies/guardian": "src/art/guardian.ts",
   "enemies/sentinel": "src/art/utopia.ts",
   "enemies/armor-siphon": "src/art/leviathan.ts",
   "enemies/boss-core": "src/art/leviathan.ts",
@@ -157,6 +157,20 @@ fs.writeFileSync(
         coverage: [
           "scripts/realm.mjs",
           "scripts/districts.mjs",
+          "scripts/actors.mjs",
+        ],
+      },
+      bossModels: {
+        source: [
+          "src/art/guardian.ts",
+          "src/art/leviathan.ts",
+          "src/art/regalia.ts",
+        ],
+        provenance:
+          "Original procedural Three.js geometry and articulated animation. No external downloads or asset fees.",
+        coverage: [
+          "scripts/guardian-check.mjs",
+          "scripts/boss-run.mjs",
           "scripts/actors.mjs",
         ],
       },

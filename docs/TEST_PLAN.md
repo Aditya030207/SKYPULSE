@@ -108,3 +108,7 @@ Run `node scripts/actors.mjs` for staged encounters using the game clock in head
 ## Boss phase coverage
 
 Run `node scripts/boss-run.mjs` for the nine city courts. The script stages an encounter ten metres from each Guardian and uses shooting, a backward dodge and forward movement through both armor thresholds and defeat. Set CHECKDIR for stills and RECORD=1 for a 30 fps image sequence. WARDS accepts comma-separated district indices. The script uses a separate headless browser. Run the campaign suite for the five mission Guardians and Storm Leviathan. See [the field guide](BOSSES.md) for attack tells.
+
+## Guardian geometry
+
+Run `ALL_POSES=1 CHECKDIR=/tmp/guardian-poses node scripts/guardian-check.mjs`. This renders idle, sweep contact, slam contact and hit poses on the same city proxy in a separate headless browser. The camera is staged and the hero is hidden for inspection. Each model must have a distinct geometry and part count pair, finite joint matrices, different transforms for each pose and no vertex deeper than 8 cm below the floor at the sampled instants. This samples 56 poses, not continuous collision detection. Use the court fights and campaign tests above to exercise the gameplay camera and real damage timing.
