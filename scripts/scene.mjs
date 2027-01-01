@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { launchProbe } from "./headless.mjs";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,11 +11,7 @@ export async function inScene(run) {
   const output = process.env.CHECKDIR;
   try {
     await server.listen();
-    browser = await chromium.launch({
-      channel: "chrome",
-      headless: true,
-      args: ["--mute-audio"],
-    });
+    browser = await launchProbe();
     const page = await browser.newPage({
       viewport: { width: 1280, height: 720 },
     });

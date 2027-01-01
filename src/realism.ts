@@ -1,6 +1,29 @@
 // SKYPULSE tuning. Metres, seconds and radians unless a name specifies otherwise.
 // Reload after editing so fixed-size pools and GPU resources are recreated.
 export const REALISM_CONFIG = {
+  street: {
+    treeHeight: 8.4,
+    heightRange: 3.1,
+    stem: 0.023,
+    fork: 0.715,
+    crown: 0.267,
+    planter: 1.33,
+    planterRow: 32.6,
+    slideMin: 5,
+    slideMax: 11,
+    redirect: 0.63,
+    pedestrianRadius: 0.385,
+    runnerGap: 0.87,
+    fightingGap: 1.35,
+    anticipation: 0.32,
+    lookAhead: 6,
+    yieldSpeed: 4.9,
+    returnSpeed: 2.3,
+    passes: 4,
+    enemyShoulder: 0.54,
+    enemyHeight: 0.6,
+    shoulderCameraHeight: 16,
+  },
   minions: {
     // Minimum ground separation and sweep reach. A zero reach disables melee.
     profiles: {

@@ -280,7 +280,8 @@ export function objective(g: Journey) {
       close:
         here &&
         distance <
-          (kind === "meet" ? cfg.life.talkRange : cfg.life.beaconRange),
+          (kind === "meet" ? cfg.life.talkRange : cfg.life.beaconRange) &&
+        (kind !== "meet" || g.canSpeak(point)),
     };
   };
   if (g.route)

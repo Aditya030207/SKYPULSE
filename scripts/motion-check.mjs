@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { launchProbe } from "./headless.mjs";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 const server = await createServer({
@@ -7,16 +7,13 @@ const server = await createServer({
 await server.listen();
 const errors = [];
 
-const browser = await chromium.launch({
-  channel: "chrome",
-  headless: true,
-  args: ["--mute-audio"],
-});
+const browser = await launchProbe();
 try {
   const p = await browser.newPage({ viewport: { width: 1080, height: 608 } });
   p.on("pageerror", (e) => errors.push(e.message));
   await p.addInitScript(() => {
     HTMLCanvasElement.prototype.requestPointerLock = undefined;
+    localStorage.setItem("sky.muted", "true");
     window.requestAnimationFrame = (f) => {
       window.step = f;
       return 1;
@@ -266,9 +263,13 @@ try {
       );
       assert.equal(hidden, 0, "runner hidden during traversal or combat");
       const peak = Math.max(...results.flatMap((f) => f.d));
+      const frame = results.findIndex((f) => f.d.includes(peak));
+      const joint = ["hips", "chest", "armR", "armL", "thighR", "foreR"][
+        results[frame].d.indexOf(peak)
+      ];
       assert.ok(
         peak < 0.55,
-        "joint snapped by " + peak + " radians in one frame",
+        joint + " snapped by " + peak + " radians at frame " + (frame + 3),
       );
     }
     // Force the camera's rear clearance across the near threshold repeatedly.

@@ -156,3 +156,26 @@ The scenery check stages 25 approaches per district and alternates heroes. It co
 At each display update, the test samples the torso, limbs, head, chest-to-camera line, near-plane corners and visible cable against the instanced geometry. It derives planes from the rendered boxes, cylinders, spheres and faceted stones and tests the segments in the local coordinates of each instance. A frame with an intersection, a hidden or off-screen hero, or 12 consecutive physics ticks without progress fails the run. The check also requires successful catches, climbs and vaults on designated routes. Each route rasterizes a sample with and without the hero and checks that the hip area changes by more than 100 pixels. The JSON reports offsets from the district centre in metres. Hook, wall and mantle counts measure physics ticks.
 
 The three replays use simulated display intervals. They do not measure rendering throughput. The checks sample the body and nearby rigid scenery. Flexible leaf cards, fabric, hair and particle effects are outside the intersection tests. The landmark test in `tests/scenery.test.ts` samples the animated rooftop assemblies separately. This suite also checks both ends of every elevated walkway, central and outer landing lanes, the terrace undersides and the camera escape beside a pillar.
+
+## Street collisions and market traffic
+
+These commands launch isolated, headless Playwright WebKit contexts. They run the game with pointer capture disabled. For a single district set `IDS=4` before a scenery run. The existing Chrome runner remains available with `SKY_BROWSER=chrome`.
+
+```sh
+export SKY_BROWSER=webkit
+npm test -- --maxWorkers=2
+node scripts/street-angles.mjs
+STREETS=1 FPS=60 CHECKDIR=/tmp/street-60 node scripts/scenery-check.mjs
+STREETS=1 FPS=30 IDS=4,7 CHECKDIR=/tmp/street-30 node scripts/scenery-check.mjs
+STREETS=1 FPS=120 IDS=6,3 CHECKDIR=/tmp/street-120 node scripts/scenery-check.mjs
+node scripts/motion-check.mjs
+npm run portable
+PORTABLE=1 node scripts/market.mjs
+PORTABLE=1 REPORT=/tmp/expeditions.json node scripts/full.mjs
+```
+
+The angle sweep varies the approach to lamps, masts, planters and counters in all nine cities. It skips blocked starting positions and runs the Jolt controller with forward and sprint held. It detects oscillation by comparing positions 36 fixed steps apart. The sweep isolates terrain from actors.
+
+Street mode in the WebGL scenery check stages 28 routes in each city. These include the two directions through the narrow planter gap, the seller row, tree trunks and a park, a double jump at a stall, seven grapple approaches and four fights. The two close-range market encounters relocate a local patrol in the test session only. The test checks damage, successful blade hits, the avenue patrol defeat, crowd spacing, prop clearance, progress while holding movement, camera framing and the visible cable. Some obstructed grapple attempts can legitimately fail to attach. Four clear swing routes require a successful latch.
+
+The display intervals are simulated. Geometry is checked on each display update and selected frames are rasterized for visibility and inspection. The tests sample rigid shapes, joints and actor clearances. They do not prove every triangle on cloth, loose leaves, hair or a weapon is clear at every angle. The campaign check starts the opening mission and replays the remaining expeditions from their entrances using alternating heroes.

@@ -164,6 +164,7 @@ export class Combat {
     const from = r.chest;
     if (
       !inside(dest, r.ground ?? m.base, -0.42) ||
+      (m.base.streetProps && !r.physics.hasRoom(r.p, dest, 0.35, 1.66)) ||
       r.physics.clearance(from, dest.clone().setY(from.y)) < gap - d - 0.001 ||
       r.physics.clearance(from, m.p) < from.distanceTo(m.p) - 0.01
     )
@@ -583,7 +584,10 @@ export class Combat {
                 ? r.physics.clearance(c, point) >=
                   point.distanceTo(c) -
                     REALISM_CONFIG.bosses.contact.projectileMargin
-                : m.p.distanceTo(c) < range + m.radius)
+                : m.p.distanceTo(c) < range + m.radius &&
+                  (!m.base.streetProps ||
+                    r.physics.clearance(c, point) >=
+                      c.distanceTo(point) - 0.001))
             )
               this.hit(
                 m,
@@ -748,7 +752,41 @@ export class Combat {
       z.wave ? waveRadius(z) < z.r : z.t > 0,
     );
   }
+  // A centre ray alone lets a circling enemy put its body through a
+  // post. Clip just the entering component, including during homecoming,
+  // knockback and the low part of a dive. Never drag the target through cover.
+  private beforeStep = new V();
   ai(m: Enemy) {
+    const props = m.base.streetProps;
+    if (!props) return this.steer(m);
+    const from = this.beforeStep.copy(m.p);
+    this.steer(m);
+    const to = m.p;
+    if (from.equals(to)) return;
+    const width = m.radius * REALISM_CONFIG.street.enemyShoulder;
+    const height = m.radius * REALISM_CONFIG.street.enemyHeight;
+    for (const b of props) {
+      const w = b.w + width,
+        d = b.d + width;
+      if (
+        Math.abs(to.x - b.p.x) >= w ||
+        Math.abs(to.z - b.p.z) >= d ||
+        to.y - height >= b.p.y ||
+        to.y + height <= b.p.y - b.thickness!
+      )
+        continue;
+      if (Math.abs(from.x - b.p.x) >= w) to.x = from.x;
+      else if (Math.abs(from.z - b.p.z) >= d) to.z = from.z;
+      else if (
+        from.y - height >= b.p.y ||
+        from.y + height <= b.p.y - b.thickness!
+      )
+        to.y = from.y;
+      else continue;
+      if (m.phase === "charge") m.clock = 0;
+    }
+  }
+  private steer(m: Enemy) {
     const { r, map } = this,
       t = r.time,
       kind = m.kind,

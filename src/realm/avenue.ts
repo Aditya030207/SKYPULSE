@@ -1,4 +1,4 @@
-import { blocksView } from "./pedestrians";
+import { rigging } from "./street";
 import * as T from "three";
 import { Kit, halo, TAU } from "../art/mesh";
 import { V } from "../game/movement";
@@ -154,7 +154,11 @@ export function avenue(scene: T.Scene) {
     bays.count = 0;
     for (const p of panels) p.count = 0;
     function bay(x: number, z: number, yaw: number) {
-      matrix.makeRotationY(yaw).setPosition(x, 0.02, z);
+      // Recess the kit so that even the cornice clears a wall run.
+      matrix
+        .makeRotationY(yaw)
+        .scale(new V(1, 1, 0.095))
+        .setPosition(x + 0.04 * Math.sin(yaw), 0.02, z + 0.04 * Math.cos(yaw));
       const p = panels[(bays.count + d.id) % 4];
       p.setMatrixAt(p.count++, matrix);
       bays.setMatrixAt(bays.count++, matrix);
@@ -167,13 +171,13 @@ export function avenue(scene: T.Scene) {
       const sx = Math.sign(x),
         sz = Math.sign(z);
       if (Math.abs(x) === 18) {
-        bay(x, 22.33, 0);
-        bay(sx * 11.74, z, -sx * Math.PI * 0.5);
+        bay(x, 22, 0);
+        bay(sx * 12, z, -sx * Math.PI * 0.5);
         continue;
       }
       for (const off of [-4, 4]) {
-        bay(x - sx * (b.w + 0.34), z + off, -sx * Math.PI * 0.5);
-        bay(x + off, z - sz * (b.d + 0.34), sz > 0 ? Math.PI : 0);
+        bay(x - sx * b.w, z + off, -sx * Math.PI * 0.5);
+        bay(x + off, z - sz * b.d, sz > 0 ? Math.PI : 0);
       }
     }
     for (const item of [...panels, bays]) {
@@ -182,7 +186,6 @@ export function avenue(scene: T.Scene) {
     }
   }
 
-  const uprights: { mesh: T.Mesh; foot: V; tip: V }[] = [];
   const structure = new Kit(),
     sails = new Kit(),
     lamps = new Kit(),
@@ -228,19 +231,12 @@ export function avenue(scene: T.Scene) {
     }
   }
   for (const s of [-1, 1]) {
-    const a = new V(s * 11.94, 11.36, 19),
-      b = new V(s * 7.42, 5.75, 30),
-      c = new V(s * 13.44, 9.64, 34.6);
-    canopy(a, b, c, false);
-    canopy(c, b, new V(s * 7.92, 4.45, 45), true);
-    canopy(new V(s * 7.92, 4.45, 45), c, new V(s * 22, 6.7, 45), false);
-    for (const p of [
-      b,
-      c,
-      new V(s * 13.44, 8.2, 25),
-      new V(s * 7.92, 4.45, 45),
-      new V(s * 22, 6.7, 45),
-    ]) {
+    const posts = rigging(s),
+      [b, c, , left, right] = posts;
+    canopy(new V(s * 11.94, 11.36, 19), b, c, false);
+    canopy(c, b, left, true);
+    canopy(left, c, right, false);
+    for (const p of posts) {
       const pole = new Kit();
       pole.cyl(ink, p.x, p.y / 2, p.z, 0.082, p.y, 0.61);
       for (const y of [0.2, 0.61, p.y - 0.23, p.y])
@@ -248,7 +244,6 @@ export function avenue(scene: T.Scene) {
       pole.cyl(trim, p.x, p.y + 0.32, p.z, 0.08, 0.73, 0.06);
       const mesh = pole.mesh();
       root.add(mesh);
-      uprights.push({ mesh, foot: new V(p.x, 0, p.z), tip: p.clone() });
     }
     structure.beam(
       ink,
@@ -453,11 +448,6 @@ export function avenue(scene: T.Scene) {
         shops(d);
         silk.color.set(customs[d.id].roof);
         rays.value = [4, 6, 12, 5, 16, 9, 3, 8, 7][d.id];
-      }
-      // The sail rig has its own posts just in front of the booths.
-      for (const { mesh, foot, tip } of uprights) {
-        foot.set(d.x + tip.x, 0, d.z + tip.z);
-        mesh.visible = !blocksView(eye, player, foot, tip.y);
       }
       flagTime.value = t;
       flock.visible = player.y > 14;

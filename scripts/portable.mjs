@@ -61,4 +61,6 @@ html = html
       licenses +
       "</script></body>",
   );
-writeFileSync("SKYPULSE.html", html);
+// Some file viewers guess a legacy encoding when opening a local alias.
+// Jolt's embedded WASM string must decode as UTF-8 before the module starts.
+writeFileSync("SKYPULSE.html", "\uFEFF" + html);

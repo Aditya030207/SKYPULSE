@@ -1,3 +1,5 @@
+import { FootTraffic } from "./foot-traffic";
+import { brushPast } from "./street";
 import { courts } from "../game/bosses";
 import { Game } from "../game/game";
 import { Current, skyways, insideRoute } from "./skyways";
@@ -137,6 +139,7 @@ export class Journey {
 
   people = crowd();
   life = new StreetLife(this.people);
+  private traffic = new FootTraffic();
   active: Citizen[] = [];
   nearby?: Citizen;
   data = restore(read("realm"), read("slot"));
@@ -358,6 +361,7 @@ export class Journey {
     this.prompt = undefined;
     this.death = 0;
     this.last = id;
+    this.traffic = new FootTraffic();
     this.data.ward = id;
     this.fight.map.mobs = this.mobs[id];
     for (const enemy of this.fight.map.mobs) {
@@ -429,6 +433,14 @@ export class Journey {
     k.pitch = -0.065;
     this.locals();
   }
+  canSpeak(point: V) {
+    const chest = this.r.chest,
+      head = point.clone();
+    head.y += 1.43;
+    return (
+      this.r.physics.clearance(chest, head) >= chest.distanceTo(head) - 0.001
+    );
+  }
   locals() {
     this.active = [];
     this.nearby = undefined;
@@ -473,19 +485,28 @@ export class Journey {
           } else n.pause -= cfg.actors.crowd.fleePace * dt;
         }
       }
+      if (n.p.distanceToSquared(p) < 92 * 92) this.active.push(n);
+    }
+    this.traffic.update(
+      d,
+      this.active,
+      this.r,
+      this.fight.map.mobs,
+      this.fight.slash > 0,
+    );
+    for (const n of this.active) {
+      const engaged = n.activity.partner >= 0;
       const dist = n.p.distanceTo(p);
       n.greeting =
         dist < 5.2 &&
         ((!engaged && n.stride === null) ||
           (this.speaking === n && this.dialogue > 0));
       if (n.greeting) n.rotation = Math.atan2(n.p.x - p.x, n.p.z - p.z);
-      if (dist < 92) {
-        n.motion.update(n, this.cityTime, this.fight);
-        this.active.push(n);
-      }
+      n.motion.update(n, this.cityTime, this.fight);
       if (
         dist < cfg.life.talkRange &&
-        (!this.nearby || dist < this.nearby.p.distanceTo(p))
+        (!this.nearby || dist < this.nearby.p.distanceTo(p)) &&
+        this.canSpeak(n.p)
       )
         this.nearby = n;
     }
@@ -1073,7 +1094,9 @@ export class Journey {
       r.wall = 0;
       v.y = Math.min(0, v.y);
     }
-    if (
+    if (moving && !mantling && r.physics.wallDeck?.street) {
+      brushPast(r, wish, original, r.physics.wallDeck);
+    } else if (
       !mantling &&
       !this.blockedWall &&
       r.time >= this.ceilingUntil &&

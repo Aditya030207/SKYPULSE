@@ -1,3 +1,4 @@
+import { buildStreet } from "./street";
 import { REALISM_CONFIG as cfg } from "../realism";
 import { Activity } from "./life";
 import { CitizenMotion } from "./gait";
@@ -46,6 +47,7 @@ export type District = {
   gardens: { bed: Deck; shrubs: Deck[] }[];
   houses: House[];
   parks: V[];
+  street: ReturnType<typeof buildStreet>;
   anchors: V[];
   seals: V[];
 };
@@ -439,6 +441,16 @@ export function buildKingdom() {
       bridges.push(
         solid(x, 0, z + span / 2, 7, span / 2 - half + 0.05, 4, "bridge"),
       );
+    const street = buildStreet(
+      x,
+      z,
+      half,
+      parks,
+      houses.map((h) => h.base),
+      rng(2081 + id),
+      solid,
+    );
+    ground.streetProps = street.props;
     districts.push({
       id,
       x,
@@ -450,6 +462,7 @@ export function buildKingdom() {
       terraces,
       gardens,
       parks,
+      street,
       anchors,
       seals,
     });
@@ -560,7 +573,7 @@ export function walk(n: Citizen, d: District, time: number) {
       n.p.set(
         d.x + (clock < 66 ? 1 : -1) * (Math.min(t, 64) - 32),
         0,
-        d.z + [26, 28, 35, 27, 34, 29, 36][j],
+        d.z + [26, 28, 35.3, 27, 34.5, 29, 37.1][j],
       );
       n.rotation = t > 64 ? Math.PI : clock < 66 ? -Math.PI / 2 : Math.PI / 2;
       n.stride = t >= 64 ? null : t;

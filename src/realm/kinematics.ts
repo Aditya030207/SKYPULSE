@@ -131,8 +131,13 @@ export function fitLimbs(
       solved.copy(lower.quaternion);
       lower.quaternion.copy(prior.rotateTowards(solved, a.reachSpeed * dt));
       lower.localToWorld(target.set(0, -length, 0));
+      // Keep the soft hand padding on the IK goal. Only a real crossing
+      // overrides the angular rate limit. Check the bent forearm too, as it
+      // can cross a counter corner even when the shoulder ray is clear.
       solids.constrain(centre, desired.copy(target), 0, floor);
       solids.constrain(root, desired, 0, floor);
+      lower.getWorldPosition(bend);
+      solids.constrain(bend, desired, 0, floor);
       if (!desired.equals(target)) lower.quaternion.copy(solved);
     }
   }

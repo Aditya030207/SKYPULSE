@@ -51,7 +51,11 @@ export function favor(g: Journey) {
     : seal
       ? "Recover the " + (job === 2 ? "eastern" : "southwest") + " seal"
       : "Meet " + receiver.name + " at the market stall";
-  const close = ready && here && point.distanceTo(g.r.p) < cfg.life.talkRange;
+  const close =
+    ready &&
+    here &&
+    point.distanceTo(g.r.p) < cfg.life.talkRange &&
+    g.canSpeak(point);
   const item = trades[city][0].toLowerCase();
   const request = [
     "Carry this " + item + " to the market.",

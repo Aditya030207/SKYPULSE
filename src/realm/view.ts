@@ -439,7 +439,7 @@ export class RealmView {
     this.arm.place(r.physics, shoulder, r.v, c.position, delta, this.snap);
     const origin = this.arm.local.constrain(shoulder, this.focus.clone());
     const shift =
-      g.fight.focus || preview
+      (g.fight.focus || preview) && p.y > cfg.street.shoulderCameraHeight
         ? 0
         : this.arm.frameTurn(
             shoulder,
@@ -452,6 +452,7 @@ export class RealmView {
     const clear = this.contact.subVectors(shoulder, c.position).dot(direction);
     this.pinned =
       !!g.fight.focus &&
+      !shift &&
       clear < (this.pinned && !this.snap ? C.unpinDistance : C.pinDistance);
     this.obscured =
       this.pinned ||

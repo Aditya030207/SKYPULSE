@@ -1,5 +1,5 @@
 import { createServer } from "vite";
-import { chromium } from "playwright";
+import { launchProbe } from "./headless.mjs";
 import fs from "node:fs";
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -13,11 +13,7 @@ const { pages } = await server.ssrLoadModule("/src/realm/story.ts");
 await server.close();
 console.log(plan.map(({ frames, ...o }) => ({ ...o, n: frames.length })));
 if (process.env.TRACE) process.exit(0);
-const browser = await chromium.launch({
-  channel: "chrome",
-  headless: true,
-  args: ["--mute-audio"],
-});
+const browser = await launchProbe();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const offline = process.env.PORTABLE === "1";
 const base = process.env.URL || "http://localhost:4173";
@@ -32,6 +28,7 @@ page.on("requestfailed", (r) =>
 );
 await page.addInitScript(() => {
   HTMLCanvasElement.prototype.requestPointerLock = undefined;
+  localStorage.setItem("sky.muted", "true");
   let timestamp = 1000,
     callback;
   window.requestAnimationFrame = (fn) => {

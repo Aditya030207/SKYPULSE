@@ -1,11 +1,7 @@
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { launchProbe } from "./headless.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({
-  headless: true,
-  channel: "chrome",
-  args: ["--mute-audio"],
-});
+const browser = await launchProbe();
 try {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
@@ -15,6 +11,7 @@ try {
   });
   await p.addInitScript(() => {
     HTMLCanvasElement.prototype.requestPointerLock = undefined;
+    localStorage.setItem("sky.muted", "true");
   });
   await p.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await p.clock.pauseAt(new Date("2026-01-01T00:00:02Z"));
